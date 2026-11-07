@@ -95,6 +95,7 @@ e2e              Playwright end-to-end tests
 pnpm install
 pnpm dev            # local worker (wrangler dev, local D1) + ng serve, no Cloudflare account needed
 pnpm dev:mock       # client only, in-browser mock backend
+pnpm dev:reset      # wipe the local D1 used by `pnpm dev` (stop it first); keeps .dev.vars
 pnpm test           # all unit tests (packages, worker, Angular via `ng test`)
 pnpm e2e            # Playwright against local worker + built client
 pnpm lint

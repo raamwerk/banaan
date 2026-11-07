@@ -12,6 +12,10 @@
 - `pnpm dev`: local D1 migrations, `wrangler dev --local` on :8787 and `ng serve` on :4200
   (proxying `/api`). Local secrets are generated into git-ignored `apps/server/.dev.vars`, and the
   local bootstrap token is printed when the file is created.
+- `pnpm dev:reset`: deletes the local D1 state (`apps/server/.wrangler/state`) so the next
+  `pnpm dev` starts empty and shows first-run setup. Stop `pnpm dev` first. It never contacts
+  Cloudflare and keeps `.dev.vars`, so the setup token is unchanged. The browser keeps its own
+  encrypted cache; clear the site data for `localhost:4200` if it had signed in before.
 - `pnpm dev:mock`: client only. The in-browser `MockApi` runs the real OPAQUE server code over
   in-memory state, so a reload starts fresh. Setup token: `MOCK_BOOTSTRAP_TOKEN` in
   `apps/client/src/app/core/api/mock-api.ts`.

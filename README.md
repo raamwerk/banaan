@@ -22,7 +22,8 @@ pnpm dev          # local Worker + D1 on :8787, Angular on :4200
 ```
 
 Open <http://localhost:4200>. The first-admin setup token is printed when
-`apps/server/.dev.vars` is generated. To work on the UI only, run `pnpm dev:mock`; its token is in
+`apps/server/.dev.vars` is generated (it is the `BOOTSTRAP_TOKEN` line in that file). To start
+over with an empty local instance, stop `pnpm dev` and run `pnpm dev:reset`. To work on the UI only, run `pnpm dev:mock`; its token is in
 `apps/client/src/app/core/api/mock-api.ts`.
 
 ## Host your own

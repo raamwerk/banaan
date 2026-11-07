@@ -5,6 +5,7 @@
     "dev": "node scripts/dev.mjs",
     "dev:mock": "ng serve --configuration mock",
     "dev:server": "pnpm --filter @banaan/server dev",
+    "dev:reset": "node scripts/dev-reset.mjs",
     "build:web": "ng build && node scripts/csp-hashes.mjs",
     "test": "pnpm run test:packages && pnpm run test:server && pnpm run test:client",
     "test:packages": "pnpm --filter ./packages/* test",
