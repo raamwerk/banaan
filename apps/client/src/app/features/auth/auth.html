@@ -4,9 +4,8 @@
   <form
     class="w-full max-w-sm animate-pop rounded-[1.75rem] bg-banana-50/95 p-7 shadow-2xl shadow-banana-900/30 ring-1 ring-white/70 backdrop-blur sm:p-8"
     [class.animate-shake]="shake()"
-    (ngSubmit)="submit()"
+    [formRoot]="authForm"
     autocomplete="off"
-    novalidate
   >
     <div class="mb-7 flex flex-col items-center gap-3 text-center">
       <bn-logo [peeled]="mode() === 'kit'" class="size-16 drop-shadow-md" [class.animate-wobble]="busy()" />
@@ -54,9 +53,7 @@
               type="url"
               inputmode="url"
               placeholder="https://banaan.example.com"
-              [ngModel]="serverUrl()"
-              (ngModelChange)="serverUrl.set($event)"
-              name="server"
+              [formField]="authForm.serverUrl"
               autocapitalize="off"
               spellcheck="false"
             />
@@ -77,12 +74,12 @@
           <p class="text-[0.8125rem] leading-snug text-ink-500">
             Store it offline, e.g. printed in a safe place or in another password manager. It is shown only now. The clipboard is cleared automatically.
           </p>
-          <bn-switch name="saved" [checked]="kitSaved()" (checkedChange)="kitSaved.set($event)">I have stored my recovery key safely</bn-switch>
+          <bn-switch [formField]="authForm.kitSaved">I have stored my recovery key safely</bn-switch>
         }
 
         @case ('unlock') {
           <bn-field label="Master password" for="password">
-            <bn-password-input inputId="password" [(value)]="password" autocomplete="current-password" />
+            <bn-password-input inputId="password" [formField]="authForm.password" autocomplete="current-password" />
           </bn-field>
         }
 
@@ -91,9 +88,7 @@
             <input
               bnInput
               id="username"
-              name="username"
-              [ngModel]="username()"
-              (ngModelChange)="username.set($event)"
+              [formField]="authForm.username"
               autocomplete="username"
               autocapitalize="off"
               spellcheck="false"
@@ -102,12 +97,12 @@
 
           @if (mode() === 'setup') {
             <bn-field label="Setup token" for="code" hint="Shown once when this server was deployed (pnpm cf:setup).">
-              <input bnInput mono id="code" name="code" [ngModel]="code()" (ngModelChange)="code.set($event)" autocomplete="off" spellcheck="false" />
+              <input bnInput mono id="code" [formField]="authForm.code" autocomplete="off" spellcheck="false" />
             </bn-field>
           }
           @if (mode() === 'register') {
             <bn-field label="Invite code" for="code">
-              <input bnInput mono id="code" name="code" [ngModel]="code()" (ngModelChange)="code.set($event)" autocomplete="off" spellcheck="false" />
+              <input bnInput mono id="code" [formField]="authForm.code" autocomplete="off" spellcheck="false" />
             </bn-field>
           }
           @if (mode() === 'recover') {
@@ -116,10 +111,8 @@
                 bnInput
                 mono
                 id="rk"
-                name="rk"
                 rows="3"
-                [ngModel]="recoveryKey()"
-                (ngModelChange)="recoveryKey.set($event)"
+                [formField]="authForm.recoveryKey"
                 autocomplete="off"
                 spellcheck="false"
               ></textarea>
@@ -134,18 +127,18 @@
           >
             <bn-password-input
               inputId="password"
-              [(value)]="password"
+              [formField]="authForm.password"
               [autocomplete]="mode() === 'signin' ? 'current-password' : 'new-password'"
               [describedBy]="needsStrength() ? 'pw-hint' : ''"
             />
             @if (needsStrength()) {
-              <bn-strength-meter [score]="password() ? (strength()?.score ?? null) : null" />
+              <bn-strength-meter [score]="credentials().password ? (strength()?.score ?? null) : null" />
             }
           </bn-field>
 
           @if (needsStrength()) {
-            <bn-field label="Repeat password" for="confirm" [error]="confirm() && confirm() !== password() ? 'The passwords don’t match.' : ''">
-              <bn-password-input inputId="confirm" [(value)]="confirm" autocomplete="new-password" />
+            <bn-field label="Repeat password" for="confirm" [control]="authForm.confirm">
+              <bn-password-input inputId="confirm" [formField]="authForm.confirm" autocomplete="new-password" />
             </bn-field>
           }
         }

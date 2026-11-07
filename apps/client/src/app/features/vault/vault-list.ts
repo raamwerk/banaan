@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormField, form } from '@angular/forms/signals';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import type { Item, ItemType } from '../../core/model';
 import { SessionService } from '../../core/session.service';
@@ -14,7 +14,7 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
 @Component({
   selector: 'bn-vault-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, RouterLinkActive, Avatar, Banner, Button, Chip, Control, EmptyState, Icon, IconButton],
+  imports: [FormField, RouterLink, RouterLinkActive, Avatar, Banner, Button, Chip, Control, EmptyState, Icon, IconButton],
   host: { class: 'relative flex min-h-full flex-col' },
   template: `
     <div class="sticky top-0 z-20 flex flex-col gap-3 bg-banana-50/90 px-4 pt-5 pb-3 backdrop-blur-lg md:px-6" [class]="pane() ? '' : 'md:pt-8'">
@@ -30,8 +30,7 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
           class="pr-12 pl-11"
           placeholder="Search your vault"
           aria-label="Search"
-          [ngModel]="query()"
-          (ngModelChange)="query.set($event)"
+          [formField]="search"
           autocomplete="off"
           spellcheck="false"
         />
@@ -125,6 +124,7 @@ export class VaultList {
   private readonly router = inject(Router);
 
   protected readonly query = signal('');
+  protected readonly search = form(this.query);
   protected readonly filter = signal<Filter>('all');
   protected readonly filterOpen = signal(false);
   protected readonly fabOpen = signal(false);

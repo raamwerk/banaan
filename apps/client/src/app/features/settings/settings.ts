@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { API, type InviteInfo, type SessionInfo } from '../../core/api/api';
 import { ClipboardService } from '../../core/clipboard.service';
 import { KdbxError } from '../../core/import/kdbx-import';
@@ -25,7 +25,7 @@ const IMPORT_ERRORS: Record<KdbxError['kind'], string> = {
 @Component({
   selector: 'bn-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, Button, Card, Control, Disclosure, Field, Icon, Page, PageHeader, PasswordInput, Row, SecretBlock, Spinner],
+  imports: [DatePipe, FormField, Button, Card, Control, Disclosure, Field, Icon, Page, PageHeader, PasswordInput, Row, SecretBlock, Spinner],
   template: `
     <bn-page>
       <bn-page-header heading="Settings" />
@@ -44,7 +44,7 @@ const IMPORT_ERRORS: Record<KdbxError['kind'], string> = {
       <bn-disclosure summary="Advanced" (toggled)="onAdvanced($event)">
         <bn-card heading="Auto-lock">
           <bn-field label="Lock after inactivity" for="autolock" hint="The mobile app always locks as soon as it goes to the background.">
-            <select bnInput id="autolock" [ngModel]="session.preferences().autoLockMinutes" (ngModelChange)="setAutoLock(+$event)">
+            <select bnInput id="autolock" [formField]="autoLockForm" (change)="saveAutoLock()">
               @for (m of autoLockChoices; track m) {
                 <option [value]="m">{{ m }} minute{{ m === 1 ? '' : 's' }}</option>
               }
@@ -60,7 +60,7 @@ const IMPORT_ERRORS: Record<KdbxError['kind'], string> = {
             <input bnInput id="kdbx-key" type="file" (change)="pick($event, 'key')" />
           </bn-field>
           <bn-field label="Database password" for="kdbx-pw">
-            <bn-password-input inputId="kdbx-pw" [(value)]="kdbxPassword" [required]="false" />
+            <bn-password-input inputId="kdbx-pw" [formField]="kdbxPasswordForm" />
           </bn-field>
           @if (importStatus()) {
             <p class="text-sm text-ink-600" role="status">{{ importStatus() }}</p>
@@ -150,6 +150,10 @@ export class Settings {
   protected readonly kdbxFile = signal<File | undefined>(undefined);
   protected readonly kdbxKey = signal<File | undefined>(undefined);
   protected readonly kdbxPassword = signal('');
+  protected readonly kdbxPasswordForm = form(this.kdbxPassword);
+  /** The select's value (a string), following the stored preference. */
+  protected readonly autoLock = linkedSignal(() => String(this.session.preferences().autoLockMinutes));
+  protected readonly autoLockForm = form(this.autoLock);
   protected readonly importing = signal(false);
   protected readonly importStatus = signal<string | undefined>(undefined);
 
@@ -166,7 +170,10 @@ export class Settings {
     }
   }
 
-  protected async setAutoLock(minutes: number): Promise<void> {
+  /** Runs on the select's change event, after [formField] synced the value on input. */
+  protected async saveAutoLock(): Promise<void> {
+    const minutes = Number(this.autoLock());
+    if (!this.autoLockChoices.includes(minutes) || minutes === this.session.preferences().autoLockMinutes) return;
     await this.session.savePreferences({ autoLockMinutes: minutes });
     this.toast.show('Auto-lock updated');
   }

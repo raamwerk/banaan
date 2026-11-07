@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { FormField, disabled, form, max, min } from '@angular/forms/signals';
 import type { PasswordOptions } from '@banaan/crypto';
 import { ClipboardService } from '../../core/clipboard.service';
 import { CRYPTO_ENGINE } from '../../core/crypto/crypto-engine';
@@ -17,6 +17,8 @@ const DEFAULTS: PasswordOptions = {
   avoidAmbiguous: false,
 };
 
+const CHARACTER_SETS = ['lowercase', 'uppercase', 'digits', 'symbols'] as const;
+
 /**
  * Password generator. Generation runs in the crypto worker (libsodium, unbiased sampling).
  * The common control (length) is visible; character-set options are tucked into "Options".
@@ -24,7 +26,7 @@ const DEFAULTS: PasswordOptions = {
 @Component({
   selector: 'bn-generator-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Button, Disclosure, Field, IconButton, StrengthMeter, Switch],
+  imports: [FormField, Button, Disclosure, Field, IconButton, StrengthMeter, Switch],
   host: { class: 'flex flex-col gap-5' },
   template: `
     <div class="flex items-center gap-2 rounded-2xl bg-ink-900 py-2 pr-2 pl-5 shadow-inner">
@@ -43,13 +45,13 @@ const DEFAULTS: PasswordOptions = {
     </div>
 
     <bn-field [label]="'Length: ' + options().length" for="gen-length">
-      <input id="gen-length" type="range" min="8" max="64" class="w-full cursor-pointer accent-ink-900" [ngModel]="options().length" (ngModelChange)="set('length', +$event)" />
+      <input id="gen-length" type="range" class="w-full cursor-pointer accent-ink-900" [formField]="optionsForm.length" />
     </bn-field>
 
     <bn-disclosure summary="Options">
       <div class="flex flex-col divide-y divide-ink-900/[0.06]">
         @for (o of toggles; track o.key) {
-          <bn-switch [checked]="options()[o.key]" (checkedChange)="set(o.key, $event)">{{ o.label }}</bn-switch>
+          <bn-switch [formField]="optionsForm[o.key]">{{ o.label }}</bn-switch>
         }
       </div>
     </bn-disclosure>
@@ -67,7 +69,17 @@ export class GeneratorPanel {
 
   private readonly engine = inject(CRYPTO_ENGINE);
   private readonly clipboard = inject(ClipboardService);
-  protected readonly options = signal<PasswordOptions>(DEFAULTS);
+  protected readonly options = signal<PasswordOptions>({ ...DEFAULTS });
+  protected readonly optionsForm = form(this.options, (s) => {
+    min(s.length, 8);
+    max(s.length, 64);
+    // At least one character set stays on: the last one that is on can't be switched off.
+    for (const set of CHARACTER_SETS) {
+      disabled(s[set], ({ valueOf }) => valueOf(s[set]) && CHARACTER_SETS.every((other) => other === set || !valueOf(s[other])));
+    }
+  });
+  /** Discards results of generations that were overtaken by a newer one. */
+  private generation = 0;
   protected readonly value = signal('');
   protected readonly bits = signal(0);
   /** Strength bar from entropy: <40 very weak … ≥100 very strong. */
@@ -84,19 +96,17 @@ export class GeneratorPanel {
   ];
 
   constructor() {
-    void this.generate();
-  }
-
-  protected set<K extends keyof PasswordOptions>(key: K, value: PasswordOptions[K]): void {
-    const next = { ...this.options(), [key]: value };
-    // Never allow all character sets off.
-    if (!next.lowercase && !next.uppercase && !next.digits && !next.symbols) return;
-    this.options.set(next);
-    void this.generate();
+    // A new password whenever the options change (and once at start).
+    effect(() => {
+      this.options();
+      if (this.optionsForm().valid()) untracked(() => void this.generate());
+    });
   }
 
   protected async generate(): Promise<void> {
+    const ticket = ++this.generation;
     const r = await this.engine.generatePassword(this.options());
+    if (ticket !== this.generation) return;
     this.value.set(r.password);
     this.bits.set(r.bits);
   }

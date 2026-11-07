@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { FormField, FormRoot, form, validate } from '@angular/forms/signals';
 import { SessionError, SessionService } from '../../core/session.service';
 import { measure, type Strength } from '../../core/strength';
 import { PlatformService } from '../../core/platform.service';
@@ -12,6 +12,18 @@ import { Logo } from '../../ui/logo';
 import { PasswordInput } from '../../ui/password-input';
 
 type Mode = 'server' | 'setup' | 'signin' | 'register' | 'recover' | 'unlock' | 'kit';
+
+/** HTTPS, or plain HTTP only to this machine (local development). No credentials in the URL. */
+export function isServerUrl(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    return false;
+  }
+  if (url.username || url.password || !url.hostname) return false;
+  return url.protocol === 'https:' || (url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1'));
+}
 
 const MESSAGES: Record<SessionError['kind'], string> = {
   'wrong-credentials': 'That didn’t work. Check your username and password.',
@@ -30,7 +42,7 @@ const MESSAGES: Record<SessionError['kind'], string> = {
 @Component({
   selector: 'bn-auth',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Banner, Button, Control, Field, Logo, PasswordInput, SecretBlock, Spinner, StrengthMeter, Switch],
+  imports: [FormField, FormRoot, Banner, Button, Control, Field, Logo, PasswordInput, SecretBlock, Spinner, StrengthMeter, Switch],
   templateUrl: './auth.html',
 })
 export class Auth {
@@ -55,41 +67,65 @@ export class Auth {
     }
   });
 
-  // form state
-  protected readonly serverUrl = signal('');
-  protected readonly username = signal('');
-  protected readonly password = signal('');
-  protected readonly confirm = signal('');
-  protected readonly code = signal('');
-  protected readonly recoveryKey = signal('');
-  protected readonly kitSaved = signal(false);
-
   protected readonly busy = signal(false);
   protected readonly error = signal<string | undefined>(undefined);
   protected readonly shake = signal(false);
-  protected readonly strength = signal<Strength | undefined>(undefined);
   protected readonly needsStrength = computed(() => ['setup', 'register', 'recover'].includes(this.mode()));
+
+  /** Form model. Which fields count depends on the mode; the others are ignored by validation. */
+  protected readonly credentials = signal({ serverUrl: '', username: '', password: '', confirm: '', code: '', recoveryKey: '', kitSaved: false });
+  /** Last strength estimate (computed asynchronously) and the input it was computed for. */
+  private readonly measured = signal<{ password: string; username: string; strength: Strength } | undefined>(undefined);
+  /** The estimate, only while it still belongs to the current password and username. */
+  protected readonly strength = computed(() => {
+    const m = this.measured();
+    const { password, username } = this.credentials();
+    return m && m.password === password && m.username === username ? m.strength : undefined;
+  });
+  protected readonly authForm = form(
+    this.credentials,
+    (s) => {
+      const inMode = (...modes: Mode[]) => modes.includes(this.mode());
+      validate(s.serverUrl, ({ value }) => (inMode('server') && !isServerUrl(value()) ? { kind: 'server-url' } : undefined));
+      validate(s.username, ({ value }) => (inMode('signin', 'setup', 'register', 'recover') && !value() ? { kind: 'required' } : undefined));
+      validate(s.password, ({ value }) => {
+        if (inMode('server', 'kit')) return undefined;
+        if (!value()) return { kind: 'required' };
+        // The meter and hint explain a weak password; no extra message.
+        return this.needsStrength() && !this.strength()?.acceptable ? { kind: 'weak' } : undefined;
+      });
+      validate(s.confirm, ({ value, valueOf }) =>
+        this.needsStrength() && value() !== valueOf(s.password) ? { kind: 'mismatch', message: 'The passwords don’t match.' } : undefined,
+      );
+      validate(s.code, ({ value }) => (inMode('setup', 'register') && !value().trim() ? { kind: 'required' } : undefined));
+      validate(s.recoveryKey, ({ value }) => (inMode('recover') && !value().trim() ? { kind: 'required' } : undefined));
+      validate(s.kitSaved, ({ value }) => (inMode('kit') && !value() ? { kind: 'required' } : undefined));
+    },
+    { submission: { action: () => this.submit() } },
+  );
+  protected readonly canSubmit = computed(() => !this.busy() && this.authForm().valid());
 
   constructor() {
     // Live strength meter for new passwords.
     effect(() => {
-      const pw = this.password();
-      const user = this.username();
+      const pw = this.authForm.password().value();
+      const user = this.authForm.username().value();
       if (!this.needsStrength()) return;
-      void measure(pw, [user]).then((s) => {
-        if (this.password() === pw) this.strength.set(s);
-      });
+      void measure(pw, [user]).then((strength) => this.measured.set({ password: pw, username: user, strength }));
     });
     effect(() => {
       const acc = this.session.account();
-      if (acc && !this.username()) this.username.set(acc.username);
+      if (acc && !untracked(this.credentials).username) this.patch({ username: acc.username });
     });
     effect(() => {
       // Reset transient state when the screen changes.
       this.mode();
-      this.error.set(undefined);
-      this.password.set('');
-      this.confirm.set('');
+      untracked(() => {
+        this.error.set(undefined);
+        this.measured.set(undefined);
+        this.patch({ password: '', confirm: '', code: '', recoveryKey: '' });
+        this.authForm().reset();
+      });
     });
   }
 
@@ -97,64 +133,43 @@ export class Auth {
     this.signedOutMode.set(mode);
   }
 
-  private readonly newPasswordOk = computed(
-    () => !!this.username() && !!this.strength()?.acceptable && this.password() === this.confirm(),
-  );
+  private patch(p: Partial<ReturnType<typeof this.credentials>>): void {
+    this.credentials.update((c) => ({ ...c, ...p }));
+  }
 
-  protected readonly canSubmit = computed((): boolean => {
-    if (this.busy()) return false;
-    switch (this.mode()) {
-      case 'server':
-        return /^https:\/\/[^\s/]+/.test(this.serverUrl().trim()) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(this.serverUrl().trim());
-      case 'unlock':
-        return this.password().length > 0;
-      case 'signin':
-        return !!this.username() && !!this.password();
-      case 'kit':
-        return this.kitSaved();
-      case 'setup':
-      case 'register':
-        return this.newPasswordOk() && !!this.code().trim();
-      case 'recover':
-        return this.newPasswordOk() && !!this.recoveryKey().trim();
-    }
-  });
-
-  protected async submit(): Promise<void> {
-    if (!this.canSubmit()) return;
+  /** Form submission action; runs only when the form is valid. */
+  private async submit(): Promise<undefined> {
+    if (this.busy()) return;
+    const { serverUrl, username, password, code, recoveryKey } = this.credentials();
     this.busy.set(true);
     this.error.set(undefined);
     try {
       switch (this.mode()) {
         case 'server':
-          await this.session.savePreferences({ serverUrl: new URL(this.serverUrl().trim()).origin });
+          await this.session.savePreferences({ serverUrl: new URL(serverUrl.trim()).origin });
           await this.session.chooseEntry();
           break;
         case 'setup':
-          await this.session.register(this.username(), this.password(), { kind: 'bootstrap', token: this.code().trim() });
+          await this.session.register(username, password, { kind: 'bootstrap', token: code.trim() });
           break;
         case 'register':
-          await this.session.register(this.username(), this.password(), { kind: 'invite', code: this.code().trim() });
+          await this.session.register(username, password, { kind: 'invite', code: code.trim() });
           break;
         case 'signin':
-          await this.session.login(this.username(), this.password());
+          await this.session.login(username, password);
           break;
         case 'unlock':
-          await this.session.unlock(this.password());
+          await this.session.unlock(password);
           break;
         case 'recover':
-          await this.session.recover(this.username(), this.recoveryKey(), this.password());
+          await this.session.recover(username, recoveryKey, password);
           this.signedOutMode.set('signin');
           break;
         case 'kit':
           this.session.acknowledgeRecoveryKit();
-          this.kitSaved.set(false);
           break;
       }
-      this.password.set('');
-      this.confirm.set('');
-      this.code.set('');
-      this.recoveryKey.set('');
+      this.patch({ password: '', confirm: '', code: '', recoveryKey: '', kitSaved: false });
     } catch (e) {
       this.error.set(e instanceof SessionError ? MESSAGES[e.kind] : 'Something went wrong. Please try again.');
       this.shake.set(true);
@@ -162,6 +177,7 @@ export class Auth {
     } finally {
       this.busy.set(false);
     }
+    return undefined;
   }
 
   protected async copyKit(): Promise<void> {

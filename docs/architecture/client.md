@@ -51,6 +51,22 @@ decrypted signals are cleared and the whole app shell leaves the DOM. Then the w
 token refreshes check a lock epoch, so none of them can bring decrypted data or a token back. Only
 the peel and the unlock form remain; a recovery kit being shown is the one exception.
 
+## Forms
+
+Every form uses Angular Signal Forms (`@angular/forms/signals`). A component keeps its form model
+in a signal, builds the field tree with `form(model, schema, { submission })` and binds controls
+with `[formField]`; `<form [formRoot]>` runs the submission action only when the form is valid.
+
+| Form | Where | Notes |
+|---|---|---|
+| Sign-in, setup, invite, recovery, unlock, recovery kit | `features/auth` | One model; validators depend on the current mode (and on the async strength estimate). |
+| Item editor | `features/vault/item-edit.ts` | Flat draft model (name, username, password, websites, notes, TOTP); type, favourite and timestamps stay on the base item. |
+| Generator options | `features/generator` | Length via `min`/`max` rules; a `disabled` rule keeps at least one character set on. |
+| Search, auto-lock, KeePass password | `vault-list.ts`, `settings.ts` | Single-field forms over a signal. |
+
+`bn-password-input` and `bn-switch` are custom controls (`FormValueControl`,
+`FormCheckboxControl`).
+
 ## Build configurations
 
 - `production`: real server (`environments/backend.ts`), SRI, no critical-CSS inlining

@@ -1,29 +1,36 @@
-import { ChangeDetectionStrategy, Component, input, model, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, ElementRef, input, model, output, signal, viewChild } from '@angular/core';
+import type { FormValueControl } from '@angular/forms/signals';
 import { IconButton } from './button';
 import { Control } from './form';
 
-/** Password field with reveal toggle. Never autocompletes into the browser's password store. */
+/**
+ * Password field with reveal toggle, bound with `[formField]` (signal forms custom control).
+ * Never autocompletes into the browser's password store unless `autocomplete` says so.
+ */
 @Component({
   selector: 'bn-password-input',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Control, IconButton],
+  imports: [Control, IconButton],
   host: { class: 'relative block' },
   template: `
     <input
+      #field
       bnInput
       class="pr-12"
       [mono]="revealed()"
       [id]="inputId()"
       [type]="revealed() ? 'text' : 'password'"
-      [(ngModel)]="value"
-      [ngModelOptions]="{ standalone: true }"
+      [value]="value()"
+      (input)="value.set(field.value)"
+      (blur)="touch.emit()"
+      [disabled]="disabled()"
+      [required]="required()"
+      [attr.aria-invalid]="invalid() && touched() ? 'true' : null"
       [attr.autocomplete]="autocomplete()"
       [attr.aria-describedby]="describedBy() || null"
       [placeholder]="placeholder()"
       spellcheck="false"
       autocapitalize="off"
-      [required]="required()"
     />
     <button
       bnIconButton
@@ -35,12 +42,23 @@ import { Control } from './form';
     ></button>
   `,
 })
-export class PasswordInput {
+export class PasswordInput implements FormValueControl<string> {
+  // FormValueControl: kept in sync by the [formField] directive.
   readonly value = model('');
+  readonly disabled = input(false);
+  readonly required = input(false);
+  readonly invalid = input(false);
+  readonly touched = input(false);
+  readonly touch = output<void>();
+
   readonly inputId = input('password');
   readonly placeholder = input('');
   readonly autocomplete = input('off');
   readonly describedBy = input('');
-  readonly required = input(true);
   protected readonly revealed = signal(false);
+  private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
+
+  focus(options?: FocusOptions): void {
+    this.field().nativeElement.focus(options);
+  }
 }

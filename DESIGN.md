@@ -59,14 +59,17 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
   | `button[bnButton]`, `a[bnButton]` | text buttons: `primary`, `secondary`, `ghost`, `danger`; `sm`; `block`; optional `icon` |
   | `button[bnIconButton]`, `a[bnIconButton]` | round icon buttons: `plain`, `tinted`, `inverse` (on dark); sizes `sm`/`md`/`lg` |
   | `input/textarea/select[bnInput]` | text fields, selects and file pickers; `mono` for keys and codes |
-  | `bn-field` | label + control + hint or error |
-  | `bn-password-input` | password field with reveal toggle |
-  | `bn-switch` | on/off switch (a real checkbox) |
+  | `bn-field` | label + control + hint or error; `[control]` shows the field's first validation message once touched |
+  | `bn-password-input` | password field with reveal toggle (signal-forms control) |
+  | `bn-switch` | on/off switch, a real checkbox (signal-forms checkbox control) |
   | `bn-card`, `bn-row` | surfaces, and label/value rows with actions |
   | `bn-page`, `bn-page-header` | screen column and header (leading / title / actions) |
   | `bn-disclosure` | collapsed "More" / "Advanced" / "Options" sections |
   | `bn-banner`, `bn-empty-state`, `bn-secret-block`, `bn-strength-meter`, `bn-avatar`, `button[bnChip]`, `bn-spinner`, `a[bnNavLink]`, `bn-icon`, `bn-logo`, `bn-toasts` | the rest |
 
+- Forms use Signal Forms: controls bind with `[formField]`, rules (required, lengths, "at least
+  one character set") live in the form schema, and a rule-disabled control looks disabled
+  (e.g. the generator's last enabled character set).
 - Variants such as `locked:` (inside the peel) and the size breakpoints `md:` / `lg:` are the only
   way screens differ; there are no per-platform styles.
 

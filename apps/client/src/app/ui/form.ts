@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, Directive, ElementRef, booleanAttribute, computed, inject, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Directive, ElementRef, booleanAttribute, computed, inject, input, model, output } from '@angular/core';
+import type { FieldTree, FormCheckboxControl } from '@angular/forms/signals';
 
 /**
  * Label + control + hint/error. Project the control (an `input[bnInput]`, `bn-password-input`, …):
@@ -18,8 +19,8 @@ import { ChangeDetectionStrategy, Component, Directive, ElementRef, booleanAttri
       }
     }
     <ng-content />
-    @if (error()) {
-      <p class="animate-fade-in text-sm font-medium text-red-700" role="alert">{{ error() }}</p>
+    @if (shownError()) {
+      <p class="animate-fade-in text-sm font-medium text-red-700" role="alert">{{ shownError() }}</p>
     } @else if (hint()) {
       <p [id]="hintId() || null" class="text-[0.8125rem] leading-snug text-ink-500">{{ hint() }}</p>
     }
@@ -32,6 +33,15 @@ export class Field {
   /** Id of the hint, for the control's aria-describedby. */
   readonly hintId = input('');
   readonly error = input('');
+  /** Signal-forms field of the projected control; its first error message shows once it is touched. */
+  readonly control = input<FieldTree<unknown>>();
+
+  protected readonly shownError = computed(() => {
+    if (this.error()) return this.error();
+    const state = this.control()?.();
+    if (!state?.touched()) return '';
+    return state.errors().find((e) => e.message)?.message ?? '';
+  });
 }
 
 const CONTROL =
@@ -50,30 +60,32 @@ export class Control {
   protected readonly classes = computed(() => (this.isFile ? FILE : CONTROL + (this.mono() ? ' font-mono tracking-wide' : '')));
 }
 
-/** A labelled on/off switch backed by a real checkbox. */
+/** A labelled on/off switch backed by a real checkbox. Bind it with `[formField]` to a boolean field. */
 @Component({
   selector: 'bn-switch',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <label class="flex cursor-pointer items-center justify-between gap-4 py-1.5">
+    <label class="flex cursor-pointer items-center justify-between gap-4 py-1.5 has-[:disabled]:cursor-not-allowed">
       <span class="text-[0.9375rem] text-ink-800"><ng-content /></span>
       <input
+        #box
         type="checkbox"
         role="switch"
         [name]="name()"
         [checked]="checked()"
-        (change)="toggle($event)"
-        class="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-ink-900/15 transition-colors duration-200 before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-sm before:transition-transform before:duration-200 before:ease-spring checked:bg-stem-500 checked:before:translate-x-4"
+        [disabled]="disabled()"
+        (change)="checked.set(box.checked)"
+        (blur)="touch.emit()"
+        class="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-ink-900/15 transition-colors duration-200 before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-sm before:transition-transform before:duration-200 before:ease-spring checked:bg-stem-500 checked:before:translate-x-4 disabled:cursor-not-allowed disabled:opacity-60"
       />
     </label>
   `,
 })
-export class Switch {
+export class Switch implements FormCheckboxControl {
+  // FormCheckboxControl: kept in sync by the [formField] directive.
   readonly checked = model(false);
+  readonly disabled = input(false);
   readonly name = input('');
-
-  protected toggle(e: Event): void {
-    this.checked.set((e.target as HTMLInputElement).checked);
-  }
+  readonly touch = output<void>();
 }

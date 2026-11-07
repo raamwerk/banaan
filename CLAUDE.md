@@ -108,6 +108,15 @@ pnpm typecheck
 
 - Angular: standalone components, signals, zoneless, the official `@angular/build`
   builders (`ng test` uses `@angular/build:unit-test` with Vitest).
+- Forms: **Signal Forms** (`@angular/forms/signals`: `form()`, `[formField]`, `[formRoot]`, schema
+  rules) only. No `ngModel`, `FormsModule` or reactive forms. Reusable controls implement
+  `FormValueControl` / `FormCheckboxControl` (see `ui/password-input.ts`, `ui/form.ts`). Never
+  enable the experimental WebMCP form tools (SECURITY.md §7).
+- Angular guidance: use the `angular-developer` skill in `.claude/skills` (vendored from
+  `angular/skills`, see SECURITY.md §10). Where it conflicts with this file or SECURITY.md (e.g.
+  component styles, scaffolding defaults), this file wins. Ignore its install advice: no
+  `npx …@latest`, `ng add`, unpinned `npm install` or Angular MCP server; add dependencies only
+  with exact versions and a SECURITY.md entry.
 - Look and feel is identical across platforms; only layout adapts (see DESIGN.md).
 - Styling: Tailwind CSS utilities in templates, theme tokens in `apps/client/src/styles.css`.
   **Reusable UI is an Angular component** in `apps/client/src/app/ui` (styled native controls are

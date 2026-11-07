@@ -347,6 +347,19 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
   schema-validated in the crypto worker. Returned identities (user id, username, password epoch)
   are cross-checked against what the client asked for.
 - **Tokens across tabs:** refresh-token rotation is serialized with the Web Locks API.
+- **Forms:** Angular Signal Forms (`@angular/forms/signals`, stable since v22). Form state is
+  plain component signals in memory, like before: password, setup-token/invite-code and
+  recovery-key fields are cleared after every successful submit and whenever the auth screen
+  changes mode; after a failed attempt they stay so the user can correct and retry. The password
+  strength estimate counts only for the exact password and username it was computed for, so an
+  older estimate can never let a weak master password through. The server address must be
+  `https:` or `http:` to exactly `localhost`/`127.0.0.1`, without credentials (parsed with `URL`).
+  Also, the whole app shell (with
+  every vault form) leaves the DOM on lock. `[formRoot]` prevents the native submit, so
+  `form-action 'none'` still holds. Password inputs keep an explicit `autocomplete`. Angular's
+  experimental **WebMCP** integration (`experimentalWebMcpTool`, `provideExperimentalWebMcpForms`),
+  which exposes forms to in-browser AI agents, is **never** enabled: it would offer password and
+  vault fields to third-party agent tooling.
 
 ## 8. Platform shells
 
@@ -419,6 +432,14 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
   official releases and validates their hashes; the Android command-line tools are verified
   against the SHA-1 published in Google's repository index.
 - CI runs gitleaks; the `secrets-leak-guard` agent checks for deployment details before commits.
+- **AI agent skill:** `.claude/skills/angular-developer` is copied verbatim from the official
+  `angular/skills` repository (commit `9274c6e`, MIT, Google), not installed with the unpinned
+  `npx skills` CLI. It is markdown only (no scripts) and was read before it was added. It is
+  guidance for coding agents, never shipped or executed; this repository's CLAUDE.md and this file
+  take precedence. In particular its instructions to run `npx …@latest`, `ng add` (package
+  schematics), unpinned `npm install` or the Angular MCP server do **not** apply here:
+  dependencies are added only with exact versions, review and an entry in this section. Update it deliberately: copy a newer commit, review the diff, record the commit
+  here.
 
 ## 11. Review log
 
@@ -429,6 +450,8 @@ independent audit.
 |---|---|---|---|
 | 2026-11-07 | Tailwind CSS migration and client redesign (CSP, templates, supply chain) | appsec-reviewer | Pass with findings: 1 Low, from before the migration (in the split view a revealed password and an open delete confirmation carried over to the next item). Fixed; regression test in `features/vault/item-detail.spec.ts`. |
 | 2026-11-07 | Tailwind CSS migration | secrets-leak-guard | Pass. |
+| 2026-11-07 | Signal Forms migration, vendored `angular-developer` skill | appsec-reviewer | Pass with findings: 5 Low, three from before the migration. Server-URL check accepted `http://localhost.evil…` / `http://localhost@evil…` (now parsed with `URL`); setup token and recovery key survived an auth mode change (now cleared); a stale strength estimate could let a weak master password through when submitting quickly (now bound to the exact input); the skill's unpinned install advice is explicitly overruled (CLAUDE.md §7, §10 above); failed-attempt behaviour documented (§7). All fixed; tests in `features/forms.spec.ts`. |
+| 2026-11-07 | Signal Forms migration | secrets-leak-guard | Pass. |
 | 2026-11-06 | client engine & session flows (crypto) | crypto-auditor | Pass with findings: 1 Medium (a lost finish response could lose the new recovery key), 5 Low (error-path wipes, unvalidated server responses, recovery/finish not proving AK, overstated rotation docs, renew signing out on any error), 7 Info. All fixed; regression tests in `apps/client/src/app/core/audit-regressions.spec.ts` and `apps/server/test/review-regressions.spec.ts`. |
 | 2026-11-06 | client, importer, Tauri/Capacitor shells | appsec-reviewer | Pass with findings: 3 Medium (stuck worker blocks locking via KDBX, clipboard clear failing when unfocused, plaintext resurrected by an in-flight save), 8 Low, Info. All fixed or documented (§7–§9); the KDBX parser moved to an isolated worker. |
 | 2026-11-06 | whole repository | secrets-leak-guard | Pass. Added a CI guard for real D1 ids and a narrow gitleaks allowlist for test-only tokens. |
