@@ -10,7 +10,7 @@
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
-          "style": "scss"
+          "style": "css"
         }
       },
       "root": "apps/client",
@@ -29,7 +29,7 @@
               }
             ],
             "styles": [
-              "apps/client/src/styles.scss"
+              "apps/client/src/styles.css"
             ],
             "outputPath": "dist/client",
             "webWorkerTsConfig": "apps/client/tsconfig.worker.json",

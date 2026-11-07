@@ -3,9 +3,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 /** The Banaan mark: a banana, closed (peel) or peeled (fruit showing). */
 @Component({
   selector: 'bn-logo',
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <svg class="banana-logo" viewBox="0 0 96 96" role="img" aria-label="Banaan">
+    <svg class="size-full" viewBox="0 0 96 96" role="img" aria-label="Banaan">
       <defs>
         <linearGradient id="bn-peel" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stop-color="#f6cf3e" />

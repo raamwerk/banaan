@@ -14,7 +14,7 @@
 | Session | `core/session.service.ts` | State machine (below); signup, login, unlock, lock, recovery, token renewal (Web Locks). |
 | Vault | `core/vault.store.ts` | Decrypted items as signals; encrypted cache; delta sync; save, delete, import with chunking. |
 | Platform | `core/platform.service.ts`, `auto-lock.service.ts`, `clipboard.service.ts` | Shell detection, layout size class, auto-lock, clipboard clearing. |
-| UI | `features/*`, `ui/*`, `src/styles/*` | Screens and components. All CSS is global (CSP). |
+| UI | `features/*`, `ui/*`, `src/styles.css`, `src/styles/*` | Screens and reusable components, styled with Tailwind utilities; the theme and the animation CSS are global (CSP). |
 
 The UI bundle contains no libsodium, OPAQUE, zxcvbn dictionaries or zod: these load lazily or
 only in the worker (initial UI bundle ≈ 100 kB over the wire).

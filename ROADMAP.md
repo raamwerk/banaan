@@ -115,6 +115,7 @@ testing** of the native apps.
 | Feature | Status | Notes / where |
 |---|---|---|
 | Banana theme, peel-open unlock animation | ✅ | [DESIGN.md](DESIGN.md) |
+| Tailwind CSS design system with reusable UI components | ✅ | `apps/client/src/app/ui`, DESIGN.md "Building UI" |
 | Smooth transitions, respects reduced motion | ✅ | DESIGN.md "Motion" |
 | Adaptive layout (bottom nav / side nav, compact → expanded) | ✅ | DESIGN.md "Platforms & layout" |
 | Dark "night banana" theme | ⬜ | DESIGN.md |

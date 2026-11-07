@@ -1,0 +1,122 @@
+/*
+ * The peel (DESIGN.md "The peel"). Four strips joined at the bottom cover the screen while the
+ * vault is locked. Unlocking folds them outward and down (3D, hinge at the bottom, staggered
+ * from the centre) to reveal the fruit; locking folds them back up. Markup: ui/peel.ts.
+ */
+.peel {
+  --peel-duration: 950ms;
+  --peel-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  perspective: 1400px;
+  perspective-origin: 50% 100%;
+  overflow: hidden;
+}
+
+.peel__strip {
+  position: absolute;
+  bottom: 0;
+  width: calc(25% + 2px);
+  height: 108%;
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  /* Strips stay solid while folding and only fade out at the very end. */
+  transition:
+    transform var(--peel-duration) var(--peel-ease) var(--d, 0ms),
+    opacity calc(var(--peel-duration) * 0.3) linear calc(var(--d, 0ms) + var(--peel-duration) * 0.7);
+  will-change: transform;
+}
+.peel__strip:nth-child(1) {
+  left: -1px;
+  --d: 105ms;
+}
+.peel__strip:nth-child(2) {
+  left: calc(25% - 1px);
+  --d: 35ms;
+}
+.peel__strip:nth-child(3) {
+  left: calc(50% - 1px);
+  --d: 35ms;
+}
+.peel__strip:nth-child(4) {
+  left: calc(75% - 1px);
+  --d: 105ms;
+}
+
+.peel__face,
+.peel__back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 46% 46% 0 0 / 9% 9% 0 0;
+}
+.peel__face {
+  background:
+    linear-gradient(90deg, rgb(86 58 15 / 0.13), transparent 18%, transparent 82%, rgb(86 58 15 / 0.15)),
+    linear-gradient(
+      180deg,
+      var(--color-banana-900) 0,
+      var(--color-banana-700) 3.5%,
+      var(--color-banana-400) 12%,
+      var(--color-banana-500) 55%,
+      var(--color-banana-600) 100%
+    );
+  box-shadow: inset 0 -40px 80px rgb(86 58 15 / 0.16);
+}
+.peel__back {
+  transform: rotateY(180deg);
+  background: linear-gradient(180deg, var(--color-banana-200) 0%, var(--color-banana-100) 40%, var(--color-banana-50) 100%);
+}
+
+/* Closing (locking): strips become visible immediately, then fold back up. */
+.peel:not(.peel--open) .peel__strip {
+  transition:
+    transform var(--peel-duration) var(--peel-ease) var(--d, 0ms),
+    opacity 120ms linear;
+}
+
+.peel--open .peel__strip {
+  opacity: 0;
+}
+.peel--open .peel__strip:nth-child(1) {
+  transform: rotateZ(-38deg) rotateX(-12deg) translateX(-40%);
+}
+.peel--open .peel__strip:nth-child(2) {
+  transform: rotateX(-118deg) rotateZ(-6deg);
+}
+.peel--open .peel__strip:nth-child(3) {
+  transform: rotateX(-118deg) rotateZ(6deg);
+}
+.peel--open .peel__strip:nth-child(4) {
+  transform: rotateZ(38deg) rotateX(-12deg) translateX(40%);
+}
+
+/* The stem nub at the top while closed. */
+.peel__stem {
+  position: absolute;
+  top: calc(-14px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  width: 34px;
+  height: 46px;
+  transform: translateX(-50%);
+  border-radius: 10px 10px 14px 14px;
+  background: linear-gradient(180deg, #3f2a0c, var(--color-banana-900) 60%, var(--color-banana-700));
+  transition:
+    transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 240ms linear;
+}
+.peel--open .peel__stem {
+  transform: translate(-50%, -80px);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peel__strip {
+    transition: opacity 200ms linear;
+  }
+  .peel--open .peel__strip {
+    transform: none !important;
+  }
+}

@@ -6,7 +6,10 @@ import { ClipboardService } from '../../core/clipboard.service';
 import { KdbxError } from '../../core/import/kdbx-import';
 import { SessionService } from '../../core/session.service';
 import { VaultStore } from '../../core/vault.store';
+import { Button } from '../../ui/button';
+import { Control, Field } from '../../ui/form';
 import { Icon } from '../../ui/icon';
+import { Card, Disclosure, Page, PageHeader, Row, SecretBlock, Spinner } from '../../ui/layout';
 import { PasswordInput } from '../../ui/password-input';
 import { ToastService } from '../../ui/toasts';
 
@@ -22,120 +25,116 @@ const IMPORT_ERRORS: Record<KdbxError['kind'], string> = {
 @Component({
   selector: 'bn-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, Icon, PasswordInput],
+  imports: [DatePipe, FormsModule, Button, Card, Control, Disclosure, Field, Icon, Page, PageHeader, PasswordInput, Row, SecretBlock, Spinner],
   template: `
-    <div class="page enter-rise">
-      <div class="page-head"><h1>Settings</h1></div>
+    <bn-page>
+      <bn-page-header heading="Settings" />
 
-      <div class="card settings-list">
-        <div class="setting">
-          <bn-icon name="user" />
-          <div class="grow">
-            <strong>{{ session.account()?.username }}</strong>
-            <p class="muted">{{ session.isAdmin() ? 'Administrator' : 'Member' }} · {{ vault.items().length }} items</p>
-          </div>
-        </div>
-        <div class="setting">
-          <bn-icon name="lock" />
-          <span class="grow">Lock Banaan now</span>
-          <button class="btn btn--quiet" type="button" (click)="session.lock()">Lock</button>
-        </div>
-      </div>
+      <bn-card flush>
+        <bn-row icon="user">
+          <div class="font-semibold">{{ session.account()?.username }}</div>
+          <div class="text-sm text-ink-500">{{ session.isAdmin() ? 'Administrator' : 'Member' }} · {{ vault.items().length }} item{{ vault.items().length === 1 ? '' : 's' }}</div>
+        </bn-row>
+        <bn-row icon="lock">
+          Lock Banaan now
+          <button bnButton variant="secondary" size="sm" actions class="mr-2" type="button" (click)="session.lock()">Lock</button>
+        </bn-row>
+      </bn-card>
 
-      <details class="disclosure" (toggle)="onAdvanced($event)">
-        <summary><bn-icon name="chevron" [small]="true" /> Advanced</summary>
-        <div class="disclosure__body stack">
-          <section class="card form-card">
-            <h3>Auto-lock</h3>
-            <div class="field">
-              <label for="autolock">Lock after inactivity</label>
-              <div class="input-wrap">
-                <select id="autolock" class="grow" [ngModel]="session.preferences().autoLockMinutes" (ngModelChange)="setAutoLock(+$event)">
-                  @for (m of autoLockChoices; track m) {
-                    <option [value]="m">{{ m }} minute{{ m === 1 ? '' : 's' }}</option>
-                  }
-                </select>
-              </div>
-              <span class="field__hint">The mobile app always locks as soon as it goes to the background.</span>
-            </div>
-          </section>
+      <bn-disclosure summary="Advanced" (toggled)="onAdvanced($event)">
+        <bn-card heading="Auto-lock">
+          <bn-field label="Lock after inactivity" for="autolock" hint="The mobile app always locks as soon as it goes to the background.">
+            <select bnInput id="autolock" [ngModel]="session.preferences().autoLockMinutes" (ngModelChange)="setAutoLock(+$event)">
+              @for (m of autoLockChoices; track m) {
+                <option [value]="m">{{ m }} minute{{ m === 1 ? '' : 's' }}</option>
+              }
+            </select>
+          </bn-field>
+        </bn-card>
 
-          <section class="card form-card">
-            <h3>Import from KeePass</h3>
-            <p class="muted">Your .kdbx file is opened and re-encrypted on this device. Nothing unencrypted is uploaded.</p>
-            <div class="field">
-              <label for="kdbx">KeePass database (.kdbx)</label>
-              <input id="kdbx" type="file" accept=".kdbx" (change)="pick($event, 'file')" data-testid="kdbx-file" />
-            </div>
-            <div class="field">
-              <label for="kdbx-key">Key file (optional)</label>
-              <input id="kdbx-key" type="file" (change)="pick($event, 'key')" />
-            </div>
-            <div class="field">
-              <label for="kdbx-pw">Database password</label>
-              <bn-password-input inputId="kdbx-pw" [(value)]="kdbxPassword" [required]="false" />
-            </div>
-            @if (importStatus()) {
-              <p class="field__hint" role="status">{{ importStatus() }}</p>
+        <bn-card heading="Import from KeePass" description="Your .kdbx file is opened and re-encrypted on this device. Nothing unencrypted is uploaded.">
+          <bn-field label="KeePass database (.kdbx)" for="kdbx">
+            <input bnInput id="kdbx" type="file" accept=".kdbx" (change)="pick($event, 'file')" data-testid="kdbx-file" />
+          </bn-field>
+          <bn-field label="Key file (optional)" for="kdbx-key">
+            <input bnInput id="kdbx-key" type="file" (change)="pick($event, 'key')" />
+          </bn-field>
+          <bn-field label="Database password" for="kdbx-pw">
+            <bn-password-input inputId="kdbx-pw" [(value)]="kdbxPassword" [required]="false" />
+          </bn-field>
+          @if (importStatus()) {
+            <p class="text-sm text-ink-600" role="status">{{ importStatus() }}</p>
+          }
+          <button bnButton type="button" class="self-start" (click)="importKdbx()" [disabled]="!kdbxFile() || importing() || !vault.writable()" data-testid="kdbx-import">
+            @if (importing()) {
+              <bn-spinner />
+            } @else {
+              <bn-icon name="upload" [small]="true" />
             }
-            <button class="btn" type="button" (click)="importKdbx()" [disabled]="!kdbxFile() || importing() || !vault.writable()" data-testid="kdbx-import">
-              @if (importing()) {
-                <span class="spinner"></span>
-              }
-              <bn-icon name="upload" [small]="true" /> Import
-            </button>
-          </section>
+            Import
+          </button>
+        </bn-card>
 
-          <section class="card form-card">
-            <h3>Signed-in devices</h3>
-            <ul class="table-list">
-              @for (s of sessions(); track s.id) {
-                <li>
-                  <span class="grow">
-                    <strong>{{ s.deviceName }}</strong>
+        <bn-card heading="Signed-in devices">
+          <ul class="-mx-5 -mb-5 divide-y divide-ink-900/[0.06] border-t border-ink-900/[0.06]">
+            @for (s of sessions(); track s.id) {
+              <li>
+                <bn-row icon="device">
+                  <div class="font-medium">
+                    {{ s.deviceName }}
                     @if (s.current) {
-                      <span class="muted"> · this device</span>
+                      <span class="ml-1 rounded-full bg-stem-100 px-2 py-0.5 text-xs font-semibold text-stem-600">This device</span>
                     }
-                    <br /><span class="muted">Last active {{ s.lastUsedAt | date: 'medium' }}</span>
-                  </span>
+                  </div>
+                  <div class="text-sm text-ink-500">Last active {{ s.lastUsedAt | date: 'medium' }}</div>
                   @if (!s.current) {
-                    <button class="btn btn--quiet" type="button" (click)="revokeSession(s)">Sign out</button>
+                    <button bnButton variant="ghost" size="sm" actions type="button" (click)="revokeSession(s)">Sign out</button>
                   }
-                </li>
-              }
-            </ul>
-          </section>
+                </bn-row>
+              </li>
+            } @empty {
+              <li class="px-5 py-4 text-sm text-ink-500">Loading…</li>
+            }
+          </ul>
+        </bn-card>
 
-          @if (session.isAdmin()) {
-            <section class="card form-card">
-              <h3>Invites</h3>
-              <p class="muted">Invite codes are single-use. Share them through a channel you trust.</p>
+        @if (session.isAdmin()) {
+          <bn-card heading="Invites" description="Invite codes are single-use. Share them through a channel you trust.">
+            @if (newInvite()) {
+              <bn-secret-block data-testid="invite-code">{{ newInvite() }}</bn-secret-block>
+            }
+            <div class="flex flex-wrap gap-2">
+              <button bnButton icon="invite" type="button" (click)="createInvite()" data-testid="create-invite">New invite</button>
               @if (newInvite()) {
-                <div class="recovery-key" data-testid="invite-code">{{ newInvite() }}</div>
-                <button class="btn btn--quiet" type="button" (click)="copyInvite()"><bn-icon name="copy" [small]="true" /> Copy code</button>
+                <button bnButton variant="secondary" icon="copy" type="button" (click)="copyInvite()">Copy code</button>
               }
-              <button class="btn" type="button" (click)="createInvite()" data-testid="create-invite"><bn-icon name="invite" [small]="true" /> New invite</button>
-              <ul class="table-list">
+            </div>
+            @if (invites().length) {
+              <ul class="-mx-5 -mb-5 divide-y divide-ink-900/[0.06] border-t border-ink-900/[0.06]">
                 @for (i of invites(); track i.id) {
                   <li>
-                    <span class="grow">
-                      {{ i.used ? 'Used' : 'Open' }} · <span class="muted">expires {{ i.expiresAt | date: 'mediumDate' }}</span>
-                    </span>
-                    @if (!i.used) {
-                      <button class="btn btn--quiet" type="button" (click)="revokeInvite(i)">Revoke</button>
-                    }
+                    <bn-row icon="invite">
+                      <span class="font-medium">{{ i.used ? 'Used' : 'Open' }}</span>
+                      <span class="text-sm text-ink-500"> · expires {{ i.expiresAt | date: 'mediumDate' }}</span>
+                      @if (!i.used) {
+                        <button bnButton variant="ghost" size="sm" actions type="button" (click)="revokeInvite(i)">Revoke</button>
+                      }
+                    </bn-row>
                   </li>
                 }
               </ul>
-            </section>
-          }
-        </div>
-      </details>
+            }
+          </bn-card>
+        }
+      </bn-disclosure>
 
-      <button class="btn btn--ghost" type="button" (click)="signOut()"><bn-icon name="logout" [small]="true" /> Sign out of this device</button>
-      <p class="muted">Banaan · open source (MIT)</p>
-    </div>
+      <div class="flex flex-col items-center gap-3 pt-4">
+        <button bnButton variant="ghost" icon="logout" type="button" (click)="signOut()">Sign out of this device</button>
+        <p class="text-xs text-ink-400">Banaan · open source (MIT)</p>
+      </div>
+    </bn-page>
   `,
+
 })
 export class Settings {
   protected readonly session = inject(SessionService);
@@ -154,8 +153,8 @@ export class Settings {
   protected readonly importing = signal(false);
   protected readonly importStatus = signal<string | undefined>(undefined);
 
-  protected onAdvanced(ev: Event): void {
-    if ((ev.target as HTMLDetailsElement).open) void this.refresh();
+  protected onAdvanced(open: boolean): void {
+    if (open) void this.refresh();
   }
 
   private async refresh(): Promise<void> {

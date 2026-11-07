@@ -4,7 +4,9 @@ import { Router, RouterLink } from '@angular/router';
 import { parseTotp } from '@banaan/crypto/totp';
 import { type Item, type ItemType, newItem } from '../../core/model';
 import { ConflictError, VaultStore } from '../../core/vault.store';
-import { Icon } from '../../ui/icon';
+import { Button, IconButton } from '../../ui/button';
+import { Control, Field } from '../../ui/form';
+import { Banner, Card, Disclosure, Page, PageHeader, Spinner } from '../../ui/layout';
 import { PasswordInput } from '../../ui/password-input';
 import { ToastService } from '../../ui/toasts';
 import { GeneratorPanel } from '../generator/generator-panel';
@@ -12,94 +14,97 @@ import { GeneratorPanel } from '../generator/generator-panel';
 @Component({
   selector: 'bn-item-edit',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, Icon, PasswordInput, GeneratorPanel],
+  imports: [FormsModule, RouterLink, Banner, Button, Card, Control, Disclosure, Field, GeneratorPanel, IconButton, Page, PageHeader, PasswordInput, Spinner],
   template: `
-    <form class="page enter-rise" (ngSubmit)="save()" autocomplete="off" novalidate>
-      <div class="page-head">
-        <a class="btn btn--icon" [routerLink]="existing() ? ['/item', existing()!.id] : ['/']" aria-label="Cancel"><bn-icon name="close" /></a>
-        <h2 class="grow">{{ existing() ? 'Edit' : draft().type === 'login' ? 'New login' : 'New note' }}</h2>
-        <button class="btn" type="submit" [disabled]="!valid() || saving()" data-testid="save">
-          @if (saving()) {
-            <span class="spinner"></span>
-          }
-          Save
-        </button>
-      </div>
-
-      <div class="card form-card">
-        <div class="field">
-          <label for="name">Name</label>
-          <div class="input-wrap">
-            <input id="name" name="name" [ngModel]="draft().name" (ngModelChange)="patch({ name: $event })" maxlength="256" placeholder="e.g. Banana Bank" />
-          </div>
-        </div>
-
-        @if (draft(); as d) {
-          @if (d.type === 'login') {
-            <div class="field">
-              <label for="username">Username or email</label>
-              <div class="input-wrap">
-                <input id="username" name="username" [ngModel]="d.username" (ngModelChange)="patch({ username: $event })" autocapitalize="off" spellcheck="false" />
-              </div>
-            </div>
-            <div class="field">
-              <label for="item-password">Password</label>
-              <div class="row">
-                <bn-password-input class="grow" inputId="item-password" [value]="d.password" (valueChange)="patch({ password: $event })" [required]="false" />
-                <button class="btn btn--quiet btn--icon" type="button" (click)="showGenerator.set(!showGenerator())" aria-label="Generate password" data-testid="open-generator">
-                  <bn-icon name="dice" />
-                </button>
-              </div>
-            </div>
-            @if (showGenerator()) {
-              <div class="card form-card enter-rise">
-                <bn-generator-panel useLabel="Use this password" (use)="usePassword($event)" />
-              </div>
+    <form (ngSubmit)="save()" autocomplete="off" novalidate>
+      <bn-page>
+        <bn-page-header [heading]="existing() ? 'Edit' : draft().type === 'login' ? 'New login' : 'New note'">
+          <a bnIconButton icon="close" leading class="-ml-2" [routerLink]="existing() ? ['/item', existing()!.id] : ['/']" aria-label="Cancel"></a>
+          <button bnButton actions type="submit" [disabled]="!valid() || saving()" data-testid="save">
+            @if (saving()) {
+              <bn-spinner />
             }
-            <div class="field">
-              <span class="field__label">Websites</span>
-              @for (u of d.urls; track $index; let i = $index) {
-                <div class="url-row">
-                  <div class="input-wrap grow">
-                    <input [name]="'url' + i" [ngModel]="u" (ngModelChange)="setUrl(i, $event)" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" />
-                  </div>
-                  <button class="btn btn--icon" type="button" (click)="removeUrl(i)" aria-label="Remove website"><bn-icon name="close" /></button>
+            Save
+          </button>
+        </bn-page-header>
+
+        <bn-card>
+          <bn-field label="Name" for="name">
+            <input bnInput id="name" name="name" [ngModel]="draft().name" (ngModelChange)="patch({ name: $event })" maxlength="256" placeholder="e.g. Banana Bank" />
+          </bn-field>
+
+          @if (draft(); as d) {
+            @if (d.type === 'login') {
+              <bn-field label="Username or email" for="username">
+                <input bnInput id="username" name="username" [ngModel]="d.username" (ngModelChange)="patch({ username: $event })" autocapitalize="off" spellcheck="false" />
+              </bn-field>
+              <bn-field label="Password" for="item-password">
+                <div class="flex items-center gap-2">
+                  <bn-password-input class="flex-1" inputId="item-password" [value]="d.password" (valueChange)="patch({ password: $event })" [required]="false" />
+                  <button
+                    bnIconButton
+                    icon="dice"
+                    type="button"
+                    variant="tinted"
+                    size="lg"
+                    (click)="showGenerator.set(!showGenerator())"
+                    [attr.aria-expanded]="showGenerator()"
+                    aria-label="Generate password"
+                    data-testid="open-generator"
+                  ></button>
+                </div>
+              </bn-field>
+              @if (showGenerator()) {
+                <div class="animate-rise rounded-2xl bg-banana-100/70 p-4 ring-1 ring-banana-300/60">
+                  <bn-generator-panel useLabel="Use this password" (use)="usePassword($event)" />
                 </div>
               }
-              @if (d.urls.length < 20) {
-                <button class="btn btn--ghost" type="button" (click)="addUrl()"><bn-icon name="plus" [small]="true" /> Add website</button>
-              }
-            </div>
+              <bn-field label="Websites">
+                <div class="flex flex-col gap-2">
+                  @for (u of d.urls; track $index; let i = $index) {
+                    <div class="flex animate-rise items-center gap-1">
+                      <input
+                        bnInput
+                        [name]="'url' + i"
+                        [ngModel]="u"
+                        (ngModelChange)="setUrl(i, $event)"
+                        inputmode="url"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        placeholder="https://"
+                        [attr.aria-label]="'Website ' + (i + 1)"
+                      />
+                      <button bnIconButton icon="close" type="button" (click)="removeUrl(i)" aria-label="Remove website"></button>
+                    </div>
+                  }
+                  @if (d.urls.length < 20) {
+                    <button bnButton variant="ghost" size="sm" icon="plus" type="button" class="-ml-2 self-start" (click)="addUrl()">Add website</button>
+                  }
+                </div>
+              </bn-field>
+            }
           }
-        }
 
-        <div class="field">
-          <label for="notes">Notes</label>
-          <div class="input-wrap">
-            <textarea id="notes" name="notes" [ngModel]="draft().notes" (ngModelChange)="patch({ notes: $event })" maxlength="32768" rows="4"></textarea>
-          </div>
-        </div>
+          <bn-field label="Notes" for="notes">
+            <textarea bnInput id="notes" name="notes" [ngModel]="draft().notes" (ngModelChange)="patch({ notes: $event })" maxlength="32768" rows="4"></textarea>
+          </bn-field>
+        </bn-card>
 
         @if (draft().type === 'login') {
-          <details class="disclosure" [open]="!!loginTotp()">
-            <summary><bn-icon name="chevron" [small]="true" /> Two-factor code (TOTP)</summary>
-            <div class="disclosure__body field">
-              <label for="totp">Setup key or otpauth:// link</label>
-              <div class="input-wrap">
-                <input id="totp" name="totp" class="mono" [ngModel]="loginTotp()" (ngModelChange)="patch({ totp: $event })" autocapitalize="off" spellcheck="false" />
-              </div>
-              @if (totpError()) {
-                <span class="field__error">This doesn’t look like a valid TOTP key.</span>
-              }
-            </div>
-          </details>
+          <bn-disclosure summary="Two-factor code (TOTP)" [open]="!!loginTotp()">
+            <bn-field label="Setup key or otpauth:// link" for="totp" [error]="totpError() ? 'This doesn’t look like a valid TOTP key.' : ''">
+              <input bnInput mono id="totp" name="totp" [ngModel]="loginTotp()" (ngModelChange)="patch({ totp: $event })" autocapitalize="off" spellcheck="false" />
+            </bn-field>
+          </bn-disclosure>
         }
-      </div>
-      @if (error()) {
-        <p class="field__error" role="alert">{{ error() }}</p>
-      }
+
+        @if (error()) {
+          <bn-banner tone="danger" role="alert">{{ error() }}</bn-banner>
+        }
+      </bn-page>
     </form>
   `,
+
 })
 export class ItemEdit {
   /** Route param for editing (item/:id/edit). */

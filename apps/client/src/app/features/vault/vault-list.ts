@@ -1,86 +1,125 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import type { ItemType } from '../../core/model';
+import type { Item, ItemType } from '../../core/model';
 import { SessionService } from '../../core/session.service';
 import { VaultStore } from '../../core/vault.store';
+import { Button, IconButton } from '../../ui/button';
+import { Control } from '../../ui/form';
 import { Icon } from '../../ui/icon';
-import { Logo } from '../../ui/logo';
+import { Avatar, Banner, Chip, EmptyState } from '../../ui/layout';
 
 type Filter = 'all' | 'login' | 'note' | 'favorite';
 
 @Component({
   selector: 'bn-vault-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, RouterLinkActive, Icon, Logo],
+  imports: [FormsModule, RouterLink, RouterLinkActive, Avatar, Banner, Button, Chip, Control, EmptyState, Icon, IconButton],
+  host: { class: 'relative flex min-h-full flex-col' },
   template: `
-    <div class="search">
-      <div class="input-wrap">
-        <bn-icon name="search" />
-        <input type="search" placeholder="Search your vault" aria-label="Search" [ngModel]="query()" (ngModelChange)="query.set($event)" autocomplete="off" spellcheck="false" />
-        <button class="btn btn--icon" type="button" (click)="filterOpen.set(!filterOpen())" [attr.aria-expanded]="filterOpen()" aria-label="Filter">
-          <bn-icon name="filter" />
-        </button>
+    <div class="sticky top-0 z-20 flex flex-col gap-3 bg-banana-50/90 px-4 pt-5 pb-3 backdrop-blur-lg md:px-6" [class]="pane() ? '' : 'md:pt-8'">
+      <div class="flex items-center gap-2">
+        <h1 class="flex-1 text-2xl font-bold tracking-tight">Vault</h1>
+        <span class="text-sm text-ink-500">{{ vault.items().length }} item{{ vault.items().length === 1 ? '' : 's' }}</span>
+      </div>
+      <div class="relative">
+        <bn-icon name="search" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-400" />
+        <input
+          bnInput
+          type="search"
+          class="pr-12 pl-11"
+          placeholder="Search your vault"
+          aria-label="Search"
+          [ngModel]="query()"
+          (ngModelChange)="query.set($event)"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button
+          bnIconButton
+          icon="filter"
+          type="button"
+          class="absolute top-1/2 right-1 -translate-y-1/2"
+          [class.text-banana-700]="filter() !== 'all'"
+          (click)="filterOpen.set(!filterOpen())"
+          [attr.aria-expanded]="filterOpen()"
+          aria-label="Filter"
+        ></button>
       </div>
       @if (filterOpen()) {
-        <div class="row enter-rise" role="group" aria-label="Filter">
+        <div class="flex animate-rise flex-wrap gap-2" role="group" aria-label="Filter">
           @for (f of filters; track f.value) {
-            <button type="button" class="chip" [attr.aria-pressed]="filter() === f.value" (click)="filter.set(f.value)">{{ f.label }}</button>
+            <button bnChip type="button" [pressed]="filter() === f.value" (click)="filter.set(f.value)">{{ f.label }}</button>
           }
         </div>
       }
     </div>
 
-    @if (session.online() === false) {
-      <div class="page"><div class="banner banner--warn"><bn-icon name="cloud-off" [small]="true" /> Offline — showing your encrypted copy. Editing is paused.</div></div>
-    }
-    @if (vault.corrupt() > 0) {
-      <div class="page"><div class="banner banner--warn">{{ vault.corrupt() }} item(s) could not be decrypted and are hidden.</div></div>
-    }
+    <div class="flex flex-1 flex-col gap-3 px-2 pb-32 md:px-4" [class]="pane() ? '' : 'md:pb-12'">
+      @if (session.online() === false) {
+        <bn-banner class="mx-2" icon="cloud-off">Offline — showing your encrypted copy. Editing is paused.</bn-banner>
+      }
+      @if (vault.corrupt() > 0) {
+        <bn-banner class="mx-2" tone="danger">{{ vault.corrupt() }} item(s) could not be decrypted and are hidden.</bn-banner>
+      }
 
-    @if (visible().length) {
-      <ul class="item-list stagger" data-testid="item-list">
-        @for (i of visible(); track i.id; let idx = $index) {
-          <li [style.--i]="idx">
-            <a class="item-row" [routerLink]="['/item', i.id]" routerLinkActive="active">
-              <span class="avatar" [attr.data-type]="i.item.type">{{ initial(i.item.name) }}</span>
-              <span class="item-row__text">
-                <strong>{{ i.item.name || 'Untitled' }}</strong>
-                <span>{{ subtitle(i.item) }}</span>
-              </span>
-              @if (i.item.favorite) {
-                <bn-icon name="star" [small]="true" />
-              }
-            </a>
-          </li>
-        }
-      </ul>
-    } @else if (!vault.loading()) {
-      <div class="empty enter-fade">
-        <bn-logo [peeled]="true" />
+      @if (visible().length) {
+        <ul class="flex flex-col gap-0.5" data-testid="item-list">
+          @for (i of visible(); track i.id; let idx = $index) {
+            <li class="animate-rise [animation-delay:calc(min(var(--i),12)*22ms)]" [style.--i]="idx">
+              <a
+                class="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition duration-150 hover:bg-ink-900/[0.04] active:scale-[0.99] aria-[current=page]:bg-white aria-[current=page]:shadow-sm aria-[current=page]:ring-1 aria-[current=page]:ring-ink-900/[0.07]"
+                [routerLink]="['/item', i.id]"
+                routerLinkActive=""
+                ariaCurrentWhenActive="page"
+              >
+                <bn-avatar [name]="i.item.name" [kind]="i.item.type" />
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <strong class="truncate font-semibold text-ink-900">{{ i.item.name || 'Untitled' }}</strong>
+                  <span class="truncate text-sm text-ink-500">{{ subtitle(i.item) }}</span>
+                </span>
+                @if (i.item.favorite) {
+                  <bn-icon name="star" [small]="true" [filled]="true" class="text-banana-500" />
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      } @else if (!vault.loading()) {
         @if (query() || filter() !== 'all') {
-          <p>Nothing matches.</p>
+          <bn-empty-state heading="Nothing matches">Try another search or filter.</bn-empty-state>
         } @else {
-          <h2>Your vault is empty</h2>
-          <p>Add your first login with the + button.</p>
+          <bn-empty-state heading="Your vault is empty">Add your first login with the + button.</bn-empty-state>
         }
-      </div>
-    }
+      }
+    </div>
 
     @if (vault.writable()) {
-      @if (fabOpen()) {
-        <div class="fab-menu">
-          <button class="btn enter-rise" type="button" (click)="create('login')"><bn-icon name="key" [small]="true" /> Login</button>
-          <button class="btn enter-rise" type="button" (click)="create('note')"><bn-icon name="note" [small]="true" /> Secure note</button>
-        </div>
-      }
-      <button class="btn fab" type="button" (click)="fabOpen.set(!fabOpen())" [attr.aria-expanded]="fabOpen()" aria-label="Add item" data-testid="add">
-        <bn-icon [name]="fabOpen() ? 'close' : 'plus'" />
-      </button>
+      <div
+        class="z-30 flex flex-col items-end gap-2"
+        [class]="pane() ? 'sticky bottom-5 mt-auto mr-5 self-end' : 'fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:right-8 md:bottom-8'"
+      >
+        @if (fabOpen()) {
+          <button bnButton variant="secondary" icon="key" type="button" class="animate-rise shadow-lg" (click)="create('login')">Login</button>
+          <button bnButton variant="secondary" icon="note" type="button" class="animate-rise shadow-lg" (click)="create('note')">Secure note</button>
+        }
+        <button
+          type="button"
+          class="grid size-14 cursor-pointer place-items-center rounded-2xl bg-ink-900 text-banana-200 shadow-xl shadow-ink-900/25 transition duration-200 ease-spring hover:bg-ink-800 active:scale-95"
+          (click)="fabOpen.set(!fabOpen())"
+          [attr.aria-expanded]="fabOpen()"
+          aria-label="Add item"
+          data-testid="add"
+        >
+          <bn-icon name="plus" class="transition-transform duration-200 ease-spring" [class.rotate-45]="fabOpen()" />
+        </button>
+      </div>
     }
   `,
 })
 export class VaultList {
+  /** Rendered as the left pane next to the detail (expanded layout). */
+  readonly pane = input(false);
   protected readonly vault = inject(VaultStore);
   protected readonly session = inject(SessionService);
   private readonly router = inject(Router);
@@ -110,11 +149,7 @@ export class VaultList {
     });
   });
 
-  protected initial(name: string): string {
-    return ([...name.trim()][0] ?? '•').toUpperCase();
-  }
-
-  protected subtitle(item: import('../../core/model').Item): string {
+  protected subtitle(item: Item): string {
     if (item.type === 'note') return 'Secure note';
     if (item.username) return item.username;
     const url = item.urls[0];

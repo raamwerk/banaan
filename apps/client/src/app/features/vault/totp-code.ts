@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { parseTotp, totpCode, totpRemaining, type TotpParams } from '@banaan/crypto/totp';
 import { ClipboardService } from '../../core/clipboard.service';
-import { Icon } from '../../ui/icon';
+import { IconButton } from '../../ui/button';
 
 const R = 10;
 const CIRC = 2 * Math.PI * R;
@@ -10,20 +10,34 @@ const CIRC = 2 * Math.PI * R;
 @Component({
   selector: 'bn-totp-code',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [IconButton],
+  host: { class: 'block' },
   template: `
     @if (params(); as p) {
-      <div class="totp">
-        <span class="totp__code" data-testid="totp">{{ display() }}</span>
-        <svg class="totp__ring" viewBox="0 0 26 26" [attr.data-low]="remaining() <= 5 ? '' : null" aria-hidden="true">
-          <circle class="track" cx="13" cy="13" [attr.r]="r" />
-          <circle class="bar" cx="13" cy="13" [attr.r]="r" [attr.stroke-dasharray]="circ" [attr.stroke-dashoffset]="offset()" />
-        </svg>
-        <span class="muted">{{ remaining() }}s</span>
-        <button type="button" class="btn btn--icon" (click)="copy()" aria-label="Copy code"><bn-icon name="copy" /></button>
+      <div class="flex items-center gap-3">
+        <span class="font-mono text-xl font-semibold tracking-[0.12em] text-ink-900 tabular-nums" data-testid="totp">{{ display() }}</span>
+        <span class="flex items-center gap-1.5 text-xs font-medium text-ink-500 tabular-nums">
+          <svg class="size-5 -rotate-90" viewBox="0 0 26 26" aria-hidden="true">
+            <circle class="fill-none stroke-ink-900/10" stroke-width="3" cx="13" cy="13" [attr.r]="r" />
+            <circle
+              class="fill-none transition-[stroke-dashoffset] duration-1000 ease-linear"
+              [class]="remaining() <= 5 ? 'stroke-red-500' : 'stroke-stem-500'"
+              stroke-width="3"
+              stroke-linecap="round"
+              cx="13"
+              cy="13"
+              [attr.r]="r"
+              [attr.stroke-dasharray]="circ"
+              [attr.stroke-dashoffset]="offset()"
+            />
+          </svg>
+          {{ remaining() }}s
+        </span>
+        <span class="flex-1"></span>
+        <button bnIconButton icon="copy" type="button" class="-mr-2" (click)="copy()" aria-label="Copy code"></button>
       </div>
     } @else {
-      <span class="field__error">Invalid TOTP secret</span>
+      <span class="text-sm font-medium text-red-700">Invalid TOTP secret</span>
     }
   `,
 })

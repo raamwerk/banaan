@@ -1,6 +1,6 @@
 # Banaan design
 
-Banana flavoured, simple and pretty. Everyday tasks sit up front; advanced features are tucked
+Banana flavoured, calm and simple. Everyday tasks sit up front; advanced features are tucked
 away; everything that changes on screen moves smoothly. The look and feel are identical on web,
 desktop and mobile, and only the layout adapts.
 
@@ -15,48 +15,90 @@ desktop and mobile, and only the layout adapts.
 - **Locking reverses it:** the strips appear and fold back up, and the vault UI is removed.
 - The recovery kit is shown on the closed peel; the peel only opens after the user confirms they
   stored the key.
-- Implementation: `ui/peel.ts` + `styles/_peel.scss`; the theme switches on `html[data-locked]`.
+- Implementation: `ui/peel.ts` + `src/styles/peel.css`. `App` sets `html[data-locked]`, which
+  drives the `locked:` Tailwind variant.
 
-## Tokens (`src/styles/_tokens.scss`)
+## Visual language
 
-| Token | Value | Use |
+- **Surfaces:** the app background is the fruit (`banana-50`). Content sits on white cards with a
+  hairline ring and a soft shadow (`bn-card`). Rows inside cards are separated by hairlines.
+- **Colour:** warm neutrals (`ink-*`) for text and borders. Banana yellow is the accent: avatars,
+  the active bottom-nav pill, selection, the generator panel. The **primary action is dark ink
+  with banana text**, so it reads clearly on both the peel and the fruit. Green (`stem-*`) means
+  success or "synced"; red is only for errors and deleting.
+- **Secrets** (generated passwords, the recovery key, invite codes) are shown monospaced on a dark
+  ink block, so they stand out and are easy to read and transcribe.
+- **Shape:** rounded throughout: fields `rounded-xl`, cards `rounded-2xl`, the auth card and FAB
+  larger; buttons and chips are pills.
+- **Type:** the system UI font (no web fonts: privacy and CSP). Titles are bold with tight
+  tracking; field labels in cards are small caps.
+
+## Tokens (`apps/client/src/styles.css`, Tailwind `@theme`)
+
+| Token | Values | Use |
 |---|---|---|
-| `--peel-300/500/600/700` | `#f0c53a` / `#e2ab12` / `#cf9600` / `#a97700` | peel (locked) surfaces, primary buttons |
-| `--peel-tip` | `#5b3a12` | stem, peel tips, brand brown |
-| `--flesh-50/100/200` | `#fffdf5` / `#fff8dc` / `#fdf0c0` | fruit (unlocked) background and surfaces |
-| `--ink`, `--ink-soft` | `#33240a`, `#6e5a31` | text, secondary text (AA contrast on both yellows) |
-| `--stem` | `#5e8c31` | success, TOTP ring, "synced" |
-| `--danger` | `#b3261e` | destructive actions, errors |
-| radius | 10 / 16 / 24 px, pills for buttons | soft, rounded |
-| type | system UI stack (`ui-rounded` first) | no web fonts (privacy + CSP) |
+| `banana-50…900` | `#fffdf4` → `#efb715` (500) → `#563a0f` | fruit (50–200), peel (400–600), tips and stem (800–900) |
+| `ink-50…900` | `#faf8f3` → `#231c10` | text, borders, dark surfaces, primary buttons |
+| `stem-100/500/600` | `#e7f2da` / `#4f8a2b` / `#3e6e21` | success, synced, TOTP ring, notes avatar |
+| `focus` | `#1f5fbf` | focus rings (`:focus-visible`, always visible) |
+| breakpoints `md` / `lg` | 720 px / 1080 px | the size classes below |
+| `ease-spring`, `ease-smooth` | cubic-béziers | pops and entrances |
 
-Light theme only for now; a "night banana" dark theme is a planned addition.
+Light theme only for now; a "night banana" dark theme is a planned addition (ROADMAP.md).
+
+## Building UI
+
+- Style with **Tailwind utilities in templates**. There are no component styles and no inline
+  styles (CSP, SECURITY.md §7).
+- **Anything reused is an Angular component** in `src/app/ui`, never a shared CSS class or
+  `@apply` recipe. Styled native controls are attribute components or directives, so they keep
+  their native semantics (`type`, `disabled`, `routerLink`, labels):
+
+  | Component | Use |
+  |---|---|
+  | `button[bnButton]`, `a[bnButton]` | text buttons: `primary`, `secondary`, `ghost`, `danger`; `sm`; `block`; optional `icon` |
+  | `button[bnIconButton]`, `a[bnIconButton]` | round icon buttons: `plain`, `tinted`, `inverse` (on dark); sizes `sm`/`md`/`lg` |
+  | `input/textarea/select[bnInput]` | text fields, selects and file pickers; `mono` for keys and codes |
+  | `bn-field` | label + control + hint or error |
+  | `bn-password-input` | password field with reveal toggle |
+  | `bn-switch` | on/off switch (a real checkbox) |
+  | `bn-card`, `bn-row` | surfaces, and label/value rows with actions |
+  | `bn-page`, `bn-page-header` | screen column and header (leading / title / actions) |
+  | `bn-disclosure` | collapsed "More" / "Advanced" / "Options" sections |
+  | `bn-banner`, `bn-empty-state`, `bn-secret-block`, `bn-strength-meter`, `bn-avatar`, `button[bnChip]`, `bn-spinner`, `a[bnNavLink]`, `bn-icon`, `bn-logo`, `bn-toasts` | the rest |
+
+- Variants such as `locked:` (inside the peel) and the size breakpoints `md:` / `lg:` are the only
+  way screens differ; there are no per-platform styles.
 
 ## Motion
 
-| Token | Duration | Used for |
+| Utility | Duration | Used for |
 |---|---|---|
-| `--dur-1` | 140 ms | presses, toggles, hovers |
-| `--dur-2` | 240 ms | fades, menus, sheets closing |
-| `--dur-3` | 420 ms | screen entrances (rise), sheets opening |
-| `--dur-peel` | 950 ms | peel open/close |
+| `animate-fade-in` / `animate-fade-out` | 240 / 140 ms | fades, empty states, the shell |
+| `animate-rise` / `animate-sink` | 420 / 240 ms | screen entrances (`bn-page`), list rows (staggered), menus |
+| `animate-pop` / `animate-pop-out` | 260 / 140 ms | the auth card, toasts |
+| `animate-shake` | 420 ms | wrong password |
+| `animate-wobble` | 1.1 s loop | the banana while booting or busy |
+| peel | 950 ms | peel open/close (`peel.css`) |
 
-- Vocabulary (`_motion.scss`): `enter-rise`, `enter-pop`, `enter-fade`, `enter-sheet`,
-  `leave-*`, a staggered list entrance, a shake on wrong passwords, and a wobbling banana while busy.
-- Angular's `animate.enter` / `animate.leave` apply these classes; route changes use the View
-  Transitions API.
-- `prefers-reduced-motion: reduce` collapses all durations; the peel then simply fades.
-- No inline styles anywhere (CSP), so dynamic values go through CSS custom properties set with
-  `[style.--x]` bindings.
+- Angular's `animate.enter` / `animate.leave` take these utility classes; route changes use the
+  View Transitions API. Small state changes (hover, press, switches, chevrons, the FAB's
+  plus → close) use Tailwind transitions.
+- `prefers-reduced-motion: reduce` collapses every animation and transition (`motion.css`); the
+  peel then simply fades.
+- Dynamic values go through CSS custom properties set with `[style.--x]` bindings (CSSOM, allowed
+  by the CSP), e.g. the list stagger index.
 
 ## Simple first, advanced tucked away
 
-- Vault: search plus a list. Filters sit behind a filter button. One floating "+" opens Login / Note.
-- Item: name, username, password (masked, reveal, copy), one-time code with a countdown ring,
-  websites, notes. Dates and "Delete" live under **More**.
+- Vault: a title, search and the list. Filters sit behind the filter button. One floating "+"
+  opens Login / Secure note.
+- Item: name, username, password (masked, reveal, copy), one-time code with a countdown ring and
+  copy, websites, notes. Dates and "Delete" live under **More**, and deleting asks for
+  confirmation.
 - Editor: name, username, password with an inline generator, websites, notes. TOTP setup is a
   collapsed section.
-- Generator: one length slider; character sets under **Options**.
+- Generator: the password, a strength bar, one length slider; character sets under **Options**.
 - Settings: account and **Lock now** up front. Auto-lock, KeePass import, signed-in devices and
   invites (admins) live under **Advanced**.
 
@@ -64,17 +106,21 @@ Light theme only for now; a "night banana" dark theme is a planned addition.
 
 | Size class (`html[data-layout]`) | Width | Layout |
 |---|---|---|
-| `compact` | < 720 px | top bar, single screen at a time, bottom navigation, FAB above the nav |
-| `medium` | 720–1079 px | side navigation, single content pane |
-| `expanded` | ≥ 1080 px | side navigation, list and detail side by side |
+| `compact` | < 720 px | top bar with sync and lock, one screen at a time, bottom navigation, FAB above it |
+| `medium` | 720–1079 px | sidebar (navigation, sync status, Lock), one content column |
+| `expanded` | ≥ 1080 px | sidebar, list pane and detail side by side |
 
-Platform tweaks (`html[data-platform]`): safe-area insets on mobile; on Tauri the top bar is a
-window drag region; the native shells ask for the server URL on first launch.
+`PlatformService` decides which structure is rendered (so hidden layouts are not in the DOM);
+Tailwind's `md:` / `lg:` breakpoints use the same widths. Safe-area insets are respected on
+mobile. Desktop windows keep the native title bar. The native shells ask for the server URL on
+first launch.
 
 ## Accessibility
 
-- Every control has a label. Icons are `aria-hidden` and buttons carry `aria-label`s.
+- Every control has a label. Icons are `aria-hidden` and icon buttons carry `aria-label`s.
 - Focus rings are always visible (`:focus-visible`).
+- The active navigation entry and list row use `aria-current="page"`, which also drives their
+  styling.
 - Errors use `role="alert"`; toasts are a polite live region.
 - Text contrast meets WCAG AA on both the peel and the fruit backgrounds.
 

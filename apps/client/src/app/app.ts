@@ -23,9 +23,11 @@ import { Peel } from './ui/peel';
     }
     <bn-peel [open]="peelOpen()" />
     @if (session.state() === 'booting') {
-      <div class="auth"><div class="auth__brand auth__busy enter-fade"><bn-logo /></div></div>
+      <div class="relative z-60 grid min-h-dvh animate-fade-in place-items-center">
+        <bn-logo class="size-20 animate-wobble drop-shadow-lg" />
+      </div>
     } @else if (!peelOpen()) {
-      <bn-auth animate.leave="leave-pop" />
+      <bn-auth animate.leave="animate-pop-out" />
     }
   `,
 })

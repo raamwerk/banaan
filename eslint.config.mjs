@@ -50,14 +50,17 @@ export default tseslint.config(
     extends: [...angular.configs.tsRecommended],
     processor: angular.processInlineTemplates,
     rules: {
-      '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'bn', style: 'kebab-case' }],
+      // Components are elements (bn-foo) or, for styled native controls that must keep their
+      // semantics (button, a), attributes (button[bnButton]).
+      '@angular-eslint/component-selector': ['error', [{ type: 'element', prefix: 'bn', style: 'kebab-case' }, { type: 'attribute', prefix: 'bn', style: 'camelCase' }]],
       '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'bn', style: 'camelCase' }],
-      // Component styles are forbidden: all CSS is global so CSP can be style-src 'self'.
+      // Component styles are forbidden: style with Tailwind utilities in templates; reusable UI is a
+      // component. Hand-written CSS (detailed animations only) lives in src/styles (SECURITY.md §7).
       'no-restricted-syntax': [
         'error',
         {
           selector: "Decorator[expression.callee.name='Component'] Property[key.name=/^(styles|styleUrl|styleUrls)$/]",
-          message: 'No component styles: put CSS in src/styles (CSP style-src self, SECURITY.md §7).',
+          message: 'No component styles: use Tailwind utilities in the template (see DESIGN.md, SECURITY.md §7).',
         },
       ],
     },

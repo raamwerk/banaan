@@ -29,7 +29,7 @@ What is built and what is still planned is tracked per feature in [ROADMAP.md](R
 
 | Path | What it is |
 |---|---|
-| `apps/client` | Angular 22 app: the shared core and UI for every platform. |
+| `apps/client` | Angular 22 app: the shared core and UI for every platform, styled with Tailwind CSS (build time only). |
 | `apps/server` | Cloudflare Worker (Hono + D1) that also serves the web client as static assets. |
 | `apps/desktop` | Tauri v2 shell with no native permissions. |
 | `apps/mobile` | Capacitor shell (Android), hardened manifest. |

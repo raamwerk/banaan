@@ -109,6 +109,11 @@ pnpm typecheck
 - Angular: standalone components, signals, zoneless, the official `@angular/build`
   builders (`ng test` uses `@angular/build:unit-test` with Vitest).
 - Look and feel is identical across platforms; only layout adapts (see DESIGN.md).
+- Styling: Tailwind CSS utilities in templates, theme tokens in `apps/client/src/styles.css`.
+  **Reusable UI is an Angular component** in `apps/client/src/app/ui` (styled native controls are
+  attribute components, e.g. `button[bnButton]`), never a shared CSS class or `@apply` recipe.
+  Hand-written CSS is only for detailed animations (`src/styles/peel.css`, `motion.css`).
+  No component styles and no inline styles (CSP, SECURITY.md §7).
 - Advanced features are tucked away; the default UI stays simple.
 - Every operation that changes what is on screen should animate smoothly and
   respect `prefers-reduced-motion`.

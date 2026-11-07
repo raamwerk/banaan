@@ -16,6 +16,8 @@ Check, at minimum:
 2. **CSP / Trusted Types**: strict CSP (`default-src 'self'`, no `unsafe-inline` scripts,
    `wasm-unsafe-eval` only as documented), `require-trusted-types-for 'script'`,
    `frame-ancestors 'none'`. Verify the real `_headers`, Tauri CSP and Capacitor config match SECURITY.md.
+   Styles: no component styles, no `style="…"` attributes, no runtime CSS injection; Tailwind only
+   at build time (exact versions, no new install scripts).
 3. **Storage**: IndexedDB holds only ciphertext and wrapped keys; nothing sensitive in
    localStorage / sessionStorage / cookies / URLs; refresh token encrypted at rest.
 4. **Lock behaviour**: keys wiped on lock; auto-lock on idle, visibility change and app background;

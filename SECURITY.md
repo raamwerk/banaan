@@ -283,9 +283,11 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
   - The only inline script is Angular's subresource-integrity **import map**. Its SHA-256 is
     computed after every build and pinned in the CSP. The build fails if `index.html` gains an inline
     `<style>` or an event handler. Critical-CSS inlining is disabled for the same reason.
-  - **No inline styles:** component styles are forbidden (enforced by lint). All CSS is global, so
-    `style-src 'self'` works without nonces on every platform. Angular style bindings use CSSOM,
-    which CSP allows.
+  - **No inline styles:** component styles are forbidden (enforced by lint). Styling is Tailwind CSS
+    utility classes in templates, compiled at build time into the one static, SRI-protected
+    stylesheet; there is no styling runtime and no CSS-in-JS. So `style-src 'self'` works
+    without nonces on every platform. Angular `[class]`/`[style.--x]` bindings use the DOM and
+    CSSOM, which CSP allows.
   - **Native shells** use `connect-src 'self' https:` (Tauri also allows `ipc:`), because the user
     enters their own server at runtime. The rest of the policy is identical.
   - Other headers on the web: HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
@@ -408,6 +410,11 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
 - GitHub Actions are pinned to full commit SHAs. The Android build uses only `@capacitor/app` as a
   plugin; the Tauri app uses no plugins. `Cargo.lock` is committed once generated.
 - Password-strength estimation uses `@zxcvbn-ts/*` (exact versions), loaded lazily, offline.
+- **Tailwind CSS** (`tailwindcss`, `@tailwindcss/postcss`, `postcss`; exact versions, dev-only)
+  runs only at build time and ships no code to users; its output is plain CSS. It brings
+  prebuilt native binaries (`@tailwindcss/oxide`, `lightningcss`) that execute during the build;
+  they arrive as platform-specific packages from the lockfile and need no install scripts, so
+  `allowBuilds` stays unchanged. We pick releases that are at least two weeks old.
 - Build-time tool downloads: the Tauri CLI fetches its NSIS/WiX packaging tools from Tauri's
   official releases and validates their hashes; the Android command-line tools are verified
   against the SHA-1 published in Google's repository index.
@@ -420,6 +427,8 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-11-07 | Tailwind CSS migration and client redesign (CSP, templates, supply chain) | appsec-reviewer | Pass with findings: 1 Low, from before the migration (in the split view a revealed password and an open delete confirmation carried over to the next item). Fixed; regression test in `features/vault/item-detail.spec.ts`. |
+| 2026-11-07 | Tailwind CSS migration | secrets-leak-guard | Pass. |
 | 2026-11-06 | client engine & session flows (crypto) | crypto-auditor | Pass with findings: 1 Medium (a lost finish response could lose the new recovery key), 5 Low (error-path wipes, unvalidated server responses, recovery/finish not proving AK, overstated rotation docs, renew signing out on any error), 7 Info. All fixed; regression tests in `apps/client/src/app/core/audit-regressions.spec.ts` and `apps/server/test/review-regressions.spec.ts`. |
 | 2026-11-06 | client, importer, Tauri/Capacitor shells | appsec-reviewer | Pass with findings: 3 Medium (stuck worker blocks locking via KDBX, clipboard clear failing when unfocused, plaintext resurrected by an in-flight save), 8 Low, Info. All fixed or documented (§7–§9); the KDBX parser moved to an isolated worker. |
 | 2026-11-06 | whole repository | secrets-leak-guard | Pass. Added a CI guard for real D1 ids and a narrow gitleaks allowlist for test-only tokens. |

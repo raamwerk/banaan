@@ -29,6 +29,8 @@ const PATHS = {
   cloud: ['M7 18a5 5 0 0 1-.6-10 6 6 0 0 1 11.3 1.6A4 4 0 0 1 17 18z'],
   'cloud-off': ['M3 3l18 18', 'M7 18a5 5 0 0 1-1.6-9.7', 'M10 6.3A6 6 0 0 1 17.7 9.6 4 4 0 0 1 20 16.5'],
   logout: ['M15 4h4v16h-4', 'M10 16l-4-4 4-4', 'M6 12h10'],
+  print: ['M7 9V3h10v6', 'M7 17H5v-6h14v6h-2', 'M7 14h10v7H7z'],
+  device: ['M4 5h16v11H4z', 'M9 20h6', 'M12 16v4'],
   invite: ['M16 19a4 4 0 0 0-8 0', 'M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M19 8v6', 'M16 11h6'],
 } as const;
 
@@ -37,7 +39,16 @@ export type IconName = keyof typeof PATHS;
 @Component({
   selector: 'bn-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<svg class="icon" [class.icon-s]="small()" viewBox="0 0 24 24" aria-hidden="true">
+  host: { class: 'inline-flex shrink-0' },
+  template: `<svg
+    [class]="(small() ? 'size-4' : 'size-5') + (filled() ? ' fill-current' : ' fill-none')"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
     @for (d of paths(); track $index) {
       <path [attr.d]="d" />
     }
@@ -46,5 +57,7 @@ export type IconName = keyof typeof PATHS;
 export class Icon {
   readonly name = input.required<IconName>();
   readonly small = input(false);
+  /** Fills the shape (e.g. a set favourite star). */
+  readonly filled = input(false);
   protected readonly paths = computed(() => PATHS[this.name()]);
 }

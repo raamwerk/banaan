@@ -1,0 +1,87 @@
+/*
+ * Keyframes for the motion vocabulary (the `animate-*` utilities defined in ../styles.css),
+ * route transitions and reduced motion. DESIGN.md "Motion".
+ */
+@keyframes bn-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes bn-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes bn-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes bn-sink {
+  to {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes bn-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes bn-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes bn-shake {
+  10%,
+  90% {
+    transform: translateX(-2px);
+  }
+  20%,
+  80% {
+    transform: translateX(4px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-7px);
+  }
+  40%,
+  60% {
+    transform: translateX(7px);
+  }
+}
+@keyframes bn-wobble {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+/* Route transitions (View Transitions API). */
+::view-transition-old(root) {
+  animation: bn-fade-out 140ms linear both;
+}
+::view-transition-new(root) {
+  animation: bn-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ClipboardService } from '../../core/clipboard.service';
 import { ConflictError, VaultStore } from '../../core/vault.store';
 import { PlatformService } from '../../core/platform.service';
 import { SessionService } from '../../core/session.service';
-import { Icon } from '../../ui/icon';
+import { Button, IconButton } from '../../ui/button';
+import { Avatar, Banner, Card, Disclosure, EmptyState, Page, PageHeader, Row } from '../../ui/layout';
 import { ToastService } from '../../ui/toasts';
 import { TotpCode } from './totp-code';
 
@@ -23,102 +24,101 @@ export function safeHttpUrl(raw: string): string | undefined {
 @Component({
   selector: 'bn-item-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, Icon, TotpCode],
+  imports: [DatePipe, RouterLink, Avatar, Banner, Button, Card, Disclosure, EmptyState, IconButton, Page, PageHeader, Row, TotpCode],
   template: `
     @if (entry(); as e) {
-      <div class="page enter-rise">
-        <div class="page-head">
-          <a class="btn btn--icon" routerLink="/" aria-label="Back"><bn-icon name="back" /></a>
-          <span class="grow"></span>
+      <bn-page>
+        <bn-page-header>
+          <a bnIconButton icon="back" leading routerLink="/" aria-label="Back" class="-ml-2 lg:hidden"></a>
           @if (canWrite()) {
-            <button class="btn btn--icon" type="button" (click)="toggleFavorite()" [attr.aria-pressed]="e.item.favorite" aria-label="Favorite">
-              <bn-icon name="star" />
-            </button>
-            <a class="btn btn--quiet" [routerLink]="['/item', e.id, 'edit']" data-testid="edit"><bn-icon name="edit" [small]="true" /> Edit</a>
+            <div actions class="flex items-center gap-1">
+              <button
+                bnIconButton
+                icon="star"
+                type="button"
+                [filled]="e.item.favorite"
+                (click)="toggleFavorite()"
+                [attr.aria-pressed]="e.item.favorite"
+                aria-label="Favorite"
+              ></button>
+              <a bnButton variant="secondary" size="sm" icon="edit" [routerLink]="['/item', e.id, 'edit']" data-testid="edit">Edit</a>
+            </div>
           }
-        </div>
+        </bn-page-header>
 
-        <div class="detail-head">
-          <span class="avatar" [attr.data-type]="e.item.type">{{ initial() }}</span>
-          <div class="grow">
-            <h1 data-testid="item-name">{{ e.item.name || 'Untitled' }}</h1>
-            <p class="muted">{{ e.item.type === 'login' ? 'Login' : 'Secure note' }}</p>
+        <div class="flex items-center gap-4">
+          <bn-avatar large [name]="e.item.name" [kind]="e.item.type" />
+          <div class="min-w-0">
+            <h1 class="truncate text-2xl font-bold tracking-tight" data-testid="item-name">{{ e.item.name || 'Untitled' }}</h1>
+            <p class="text-sm text-ink-500">{{ e.item.type === 'login' ? 'Login' : 'Secure note' }}</p>
           </div>
         </div>
 
-        <div class="card fields">
+        <bn-card flush>
           @if (e.item.type === 'login') {
             @if (e.item.username) {
-              <div class="field-row">
-                <div class="field-row__body">
-                  <div class="field-row__label">Username</div>
-                  <div class="field-row__value">{{ e.item.username }}</div>
-                </div>
-                <button class="btn btn--icon" type="button" (click)="copy(e.item.username, 'Username', false)" aria-label="Copy username"><bn-icon name="copy" /></button>
-              </div>
+              <bn-row label="Username">
+                {{ e.item.username }}
+                <button bnIconButton icon="copy" actions type="button" (click)="copy(e.item.username, 'Username', false)" aria-label="Copy username"></button>
+              </bn-row>
             }
             @if (e.item.password) {
-              <div class="field-row">
-                <div class="field-row__body">
-                  <div class="field-row__label">Password</div>
-                  <div class="field-row__value mono" data-testid="password">{{ revealed() ? e.item.password : '••••••••••••' }}</div>
-                </div>
-                <button class="btn btn--icon" type="button" (click)="revealed.set(!revealed())" [attr.aria-label]="revealed() ? 'Hide password' : 'Show password'">
-                  <bn-icon [name]="revealed() ? 'eye-off' : 'eye'" />
-                </button>
-                <button class="btn btn--icon" type="button" (click)="copy(e.item.password, 'Password')" aria-label="Copy password"><bn-icon name="copy" /></button>
-              </div>
+              <bn-row label="Password">
+                <span class="font-mono tracking-wide" data-testid="password">{{ revealed() ? e.item.password : '••••••••••••' }}</span>
+                <button
+                  bnIconButton
+                  actions
+                  type="button"
+                  [icon]="revealed() ? 'eye-off' : 'eye'"
+                  (click)="revealed.set(!revealed())"
+                  [attr.aria-label]="revealed() ? 'Hide password' : 'Show password'"
+                ></button>
+                <button bnIconButton icon="copy" actions type="button" (click)="copy(e.item.password, 'Password')" aria-label="Copy password"></button>
+              </bn-row>
             }
             @if (e.item.totp) {
-              <div class="field-row">
-                <div class="field-row__body">
-                  <div class="field-row__label">One-time code</div>
-                  <bn-totp-code [secret]="e.item.totp" />
-                </div>
-              </div>
+              <bn-row label="One-time code"><bn-totp-code [secret]="e.item.totp" /></bn-row>
             }
             @for (url of e.item.urls; track $index) {
-              <div class="field-row">
-                <div class="field-row__body">
-                  <div class="field-row__label">Website</div>
-                  <div class="field-row__value">{{ url }}</div>
-                </div>
+              <bn-row label="Website">
+                {{ url }}
                 @if (canOpenLinks && safe(url); as href) {
-                  <a class="btn btn--icon" [href]="href" target="_blank" rel="noopener noreferrer" aria-label="Open website"><bn-icon name="external" /></a>
+                  <a bnIconButton icon="external" actions [href]="href" target="_blank" rel="noopener noreferrer" aria-label="Open website"></a>
                 }
-                <button class="btn btn--icon" type="button" (click)="copy(url, 'Link', false)" aria-label="Copy link"><bn-icon name="copy" /></button>
-              </div>
+                <button bnIconButton icon="copy" actions type="button" (click)="copy(url, 'Link', false)" aria-label="Copy link"></button>
+              </bn-row>
             }
           }
           @if (e.item.notes) {
-            <div class="field-row">
-              <div class="field-row__body">
-                <div class="field-row__label">Notes</div>
-                <div class="field-row__value field-row__value--wrap">{{ e.item.notes }}</div>
-              </div>
-            </div>
+            <bn-row label="Notes"><span class="whitespace-pre-wrap">{{ e.item.notes }}</span></bn-row>
           }
-        </div>
+          @if (empty()) {
+            <bn-row><span class="text-ink-500">No details yet.</span></bn-row>
+          }
+        </bn-card>
 
-        <details class="disclosure">
-          <summary><bn-icon name="chevron" [small]="true" /> More</summary>
-          <div class="disclosure__body stack">
-            <p class="muted">Created {{ e.item.createdAt | date: 'medium' }} · Updated {{ e.item.updatedAt | date: 'medium' }}</p>
-            @if (canWrite()) {
-              @if (confirmDelete()) {
-                <div class="row">
-                  <button class="btn btn--danger" type="button" (click)="remove()" data-testid="confirm-delete">Delete for good</button>
-                  <button class="btn btn--ghost" type="button" (click)="confirmDelete.set(false)">Cancel</button>
+        <bn-disclosure summary="More">
+          <p class="text-sm text-ink-500">Created {{ e.item.createdAt | date: 'medium' }} · Updated {{ e.item.updatedAt | date: 'medium' }}</p>
+          @if (canWrite()) {
+            @if (confirmDelete()) {
+              <bn-banner tone="danger" icon="trash">
+                <p class="font-medium">Delete “{{ e.item.name || 'Untitled' }}” for good? This can’t be undone.</p>
+                <div class="mt-3 flex flex-wrap gap-2">
+                  <button bnButton variant="danger" size="sm" type="button" (click)="remove()" data-testid="confirm-delete">Delete for good</button>
+                  <button bnButton variant="ghost" size="sm" type="button" (click)="confirmDelete.set(false)">Cancel</button>
                 </div>
-              } @else {
-                <button class="btn btn--quiet" type="button" (click)="confirmDelete.set(true)" data-testid="delete"><bn-icon name="trash" [small]="true" /> Delete item</button>
-              }
+              </bn-banner>
+            } @else {
+              <button bnButton variant="secondary" size="sm" icon="trash" type="button" class="self-start" (click)="confirmDelete.set(true)" data-testid="delete">Delete item</button>
             }
-          </div>
-        </details>
-      </div>
+          }
+        </bn-disclosure>
+      </bn-page>
     } @else {
-      <div class="empty enter-fade"><p>This item no longer exists.</p><a class="btn btn--quiet" routerLink="/">Back to vault</a></div>
+      <bn-empty-state heading="Not found">
+        This item no longer exists.
+        <a bnButton variant="secondary" size="sm" actions routerLink="/" class="mt-2">Back to vault</a>
+      </bn-empty-state>
     }
   `,
 })
@@ -137,9 +137,26 @@ export class ItemDetail {
     const e = this.entry();
     return !!e && this.session.online() && this.vault.vaults().find((v) => v.id === e.vaultId)?.role !== 'read';
   });
+  /** Nothing to show in the card (a new note, or a login with only a name). */
+  protected readonly empty = computed(() => {
+    const i = this.entry()?.item;
+    if (!i || i.notes) return false;
+    return i.type === 'note' || (!i.username && !i.password && !i.totp && !i.urls.length);
+  });
   protected readonly revealed = signal(false);
   protected readonly confirmDelete = signal(false);
-  protected readonly initial = computed(() => ([...(this.entry()?.item.name.trim() ?? '')][0] ?? '•').toUpperCase());
+
+  constructor() {
+    // The route reuses this component across items (split view): never carry a revealed password
+    // or an open delete confirmation over to another item.
+    effect(() => {
+      this.id();
+      untracked(() => {
+        this.revealed.set(false);
+        this.confirmDelete.set(false);
+      });
+    });
+  }
 
   protected safe(url: string): string | undefined {
     return safeHttpUrl(url);

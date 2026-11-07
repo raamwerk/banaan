@@ -4,7 +4,10 @@ import { SessionError, SessionService } from '../../core/session.service';
 import { measure, type Strength } from '../../core/strength';
 import { PlatformService } from '../../core/platform.service';
 import { ClipboardService } from '../../core/clipboard.service';
-import { Icon } from '../../ui/icon';
+import { Button } from '../../ui/button';
+import { Control, Field, Switch } from '../../ui/form';
+import { Banner, SecretBlock, Spinner } from '../../ui/layout';
+import { StrengthMeter } from '../../ui/strength-meter';
 import { Logo } from '../../ui/logo';
 import { PasswordInput } from '../../ui/password-input';
 
@@ -27,7 +30,7 @@ const MESSAGES: Record<SessionError['kind'], string> = {
 @Component({
   selector: 'bn-auth',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Icon, Logo, PasswordInput],
+  imports: [FormsModule, Banner, Button, Control, Field, Logo, PasswordInput, SecretBlock, Spinner, StrengthMeter, Switch],
   templateUrl: './auth.html',
 })
 export class Auth {

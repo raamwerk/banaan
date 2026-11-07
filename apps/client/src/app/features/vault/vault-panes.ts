@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PlatformService } from '../../core/platform.service';
-import { Logo } from '../../ui/logo';
+import { EmptyState } from '../../ui/layout';
 import { VaultList } from './vault-list';
 
 /**
@@ -14,9 +14,9 @@ import { VaultList } from './vault-list';
   imports: [RouterOutlet, VaultList],
   template: `
     @if (wide()) {
-      <div class="panes">
-        <aside class="pane-list"><bn-vault-list /></aside>
-        <section class="pane-detail"><router-outlet /></section>
+      <div class="grid min-h-dvh grid-cols-[22rem_minmax(0,1fr)]">
+        <aside class="sticky top-0 h-dvh overflow-y-auto border-r border-ink-900/[0.06]"><bn-vault-list [pane]="true" /></aside>
+        <section class="min-w-0"><router-outlet /></section>
       </div>
     } @else {
       <router-outlet />
@@ -32,13 +32,10 @@ export class VaultPanes {
 @Component({
   selector: 'bn-vault-index',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [VaultList, Logo],
+  imports: [VaultList, EmptyState],
   template: `
     @if (wide()) {
-      <div class="empty enter-fade">
-        <bn-logo [peeled]="true" />
-        <p>Pick an item to see its details.</p>
-      </div>
+      <bn-empty-state class="min-h-dvh justify-center" heading="Nothing selected">Pick an item on the left to see its details.</bn-empty-state>
     } @else {
       <bn-vault-list />
     }
