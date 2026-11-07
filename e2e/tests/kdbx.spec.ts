@@ -38,7 +38,7 @@ test('imports a KeePass database on the device', async ({ page }) => {
   await enter(page);
   await page.getByRole('link', { name: 'Settings' }).first().click();
   await page.getByText('Advanced').click();
-  await page.getByTestId('kdbx-file').setInputFiles({ name: 'vault.kdbx', mimeType: 'application/octet-stream', buffer: await makeKdbx('keepass pw') });
+  await page.getByLabel('KeePass database (.kdbx)').setInputFiles({ name: 'vault.kdbx', mimeType: 'application/octet-stream', buffer: await makeKdbx('keepass pw') });
 
   await page.getByLabel('Database password').fill('wrong');
   await page.getByTestId('kdbx-import').click();

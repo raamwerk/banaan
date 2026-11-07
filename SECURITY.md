@@ -356,7 +356,20 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
   `https:` or `http:` to exactly `localhost`/`127.0.0.1`, without credentials (parsed with `URL`).
   Also, the whole app shell (with
   every vault form) leaves the DOM on lock. `[formRoot]` prevents the native submit, so
-  `form-action 'none'` still holds. Password inputs keep an explicit `autocomplete`. Angular's
+  `form-action 'none'` still holds. Every control is a `*Field` component (`ui/fields.ts`,
+  `ui/password-field.ts`) whose `autocomplete` comes from the form schema and defaults to `off`;
+  only the auth screen's username and passwords ask for autofill. `off` is a request, not a
+  guarantee: Chromium browsers may still offer to save or fill `type=password` inputs. Accepted
+  residual risk on the web (Tauri's WebView2 autosave is off, Android WebView doesn't save
+  passwords): a browser could offer to store an item or KeePass password under the Banaan origin.
+  To keep that unlikely, only the auth screen and the item editor are native `<form>`s; the
+  KeePass import runs Signal Forms' `submit()` from a plain button, so there is no native
+  submission to trigger a "save password" prompt. After a successful import the KeePass password
+  and key file are both cleared (kept after a failure for a retry). All text controls set `spellcheck="false"`,
+  `autocorrect="off"` and `autocapitalize="off"` without exception, notes and item names
+  included: field contents may be secrets, and browser "enhanced" spell checking sends text to a
+  remote service. Control ids are Signal Forms' generated field names (form structure only, never
+  values). Angular's
   experimental **WebMCP** integration (`experimentalWebMcpTool`, `provideExperimentalWebMcpForms`),
   which exposes forms to in-browser AI agents, is **never** enabled: it would offer password and
   vault fields to third-party agent tooling.
@@ -452,6 +465,8 @@ independent audit.
 | 2026-11-07 | Tailwind CSS migration | secrets-leak-guard | Pass. |
 | 2026-11-07 | Signal Forms migration, vendored `angular-developer` skill | appsec-reviewer | Pass with findings: 5 Low, three from before the migration. Server-URL check accepted `http://localhost.evil…` / `http://localhost@evil…` (now parsed with `URL`); setup token and recovery key survived an auth mode change (now cleared); a stale strength estimate could let a weak master password through when submitting quickly (now bound to the exact input); the skill's unpinned install advice is explicitly overruled (CLAUDE.md §7, §10 above); failed-attempt behaviour documented (§7). All fixed; tests in `features/forms.spec.ts`. |
 | 2026-11-07 | Signal Forms migration | secrets-leak-guard | Pass. |
+| 2026-11-07 | `*Field` controls with schema metadata; KeePass import as a signal form; OnPush declarations removed | appsec-reviewer | Pass with findings: 2 Low. L1: `autocomplete="off"` overclaimed for Chromium password inputs, and the import had become a native form submit (now `submit()` from a plain button; residual risk accepted in §7). L2: the key file stayed selected after an import (now everything is cleared on success), and a failed auto-lock save left the select showing an inactive value (now snaps back with an error toast). Info: password reveal now resets when the field is cleared. |
+| 2026-11-07 | Same change, plus the OnPush commit | secrets-leak-guard | Pass. |
 | 2026-11-06 | client engine & session flows (crypto) | crypto-auditor | Pass with findings: 1 Medium (a lost finish response could lose the new recovery key), 5 Low (error-path wipes, unvalidated server responses, recovery/finish not proving AK, overstated rotation docs, renew signing out on any error), 7 Info. All fixed; regression tests in `apps/client/src/app/core/audit-regressions.spec.ts` and `apps/server/test/review-regressions.spec.ts`. |
 | 2026-11-06 | client, importer, Tauri/Capacitor shells | appsec-reviewer | Pass with findings: 3 Medium (stuck worker blocks locking via KDBX, clipboard clear failing when unfocused, plaintext resurrected by an in-flight save), 8 Low, Info. All fixed or documented (§7–§9); the KDBX parser moved to an isolated worker. |
 | 2026-11-06 | whole repository | secrets-leak-guard | Pass. Added a CI guard for real D1 ids and a narrow gitleaks allowlist for test-only tokens. |

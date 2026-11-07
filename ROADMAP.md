@@ -156,6 +156,7 @@ testing** of the native apps.
 | Playwright e2e (sign-up, unlock, items, TOTP, generator, invites, KDBX, layouts) | ✅ | `e2e/` |
 | Review agents (crypto, API, appsec, secrets) and review log | ✅ | `.claude/agents`, SECURITY.md §11 |
 | Signal Forms throughout the client | ✅ | [client.md](docs/architecture/client.md) "Forms" |
+| `*Field` controls with label, hint and error, configured by schema metadata | ✅ | `ui/fields.ts`, client.md "Field controls" |
 | Angular agent skill for coding agents | ✅ | `.claude/skills/angular-developer`, SECURITY.md §10 |
 | CI, desktop and Android workflows | 🟡 | Written and SHA-pinned; **never run on GitHub** (no remote yet) |
 | gitleaks in local workflow | 🟡 | Configured (`.gitleaks.toml`) and in CI; not installed locally |

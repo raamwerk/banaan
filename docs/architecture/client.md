@@ -62,10 +62,28 @@ with `[formField]`; `<form [formRoot]>` runs the submission action only when the
 | Sign-in, setup, invite, recovery, unlock, recovery kit | `features/auth` | One model; validators depend on the current mode (and on the async strength estimate). |
 | Item editor | `features/vault/item-edit.ts` | Flat draft model (name, username, password, websites, notes, TOTP); type, favourite and timestamps stay on the base item. |
 | Generator options | `features/generator` | Length via `min`/`max` rules; a `disabled` rule keeps at least one character set on. |
-| Search, auto-lock, KeePass password | `vault-list.ts`, `settings.ts` | Single-field forms over a signal. |
+| KeePass import | `settings.ts` | File, key file (`File \| null`) and password; a plain button runs `submit()` with the import (no native `<form>`, SECURITY.md §7). |
+| Search, auto-lock | `vault-list.ts`, `settings.ts` | Single-field forms over a signal; auto-lock saves from an effect on the value. |
 
-`bn-password-input` and `bn-switch` are custom controls (`FormValueControl`,
-`FormCheckboxControl`).
+### Field controls
+
+Features never use bare native inputs. Each control is a `*Field` component (`ui/fields.ts`:
+`TextField`, `TextareaField`, `SelectField`, `RangeField`, `SwitchField`, `FileField`;
+`ui/password-field.ts`: `PasswordField`):
+
+- It implements `FormValueControl` / `FormCheckboxControl` (a `value` / `checked` model kept in
+  sync by `[formField]`) and injects `FORM_FIELD`, the directive bound to it from outside, through
+  `FieldUi`. From there it reads the field state: disabled, readonly, required, `maxLength`,
+  `min`/`max`, touched and errors.
+- The control's `id` and its label's `for` are the field's generated `name()` (`ng.form2.name`,
+  `ng.form2.urls.0`), so consumers never pick ids.
+- Presentation is schema metadata (`ui/field-metadata.ts`, built on `createMetadataKey` and
+  `metadata()`): `label`, `hideLabel`, `hint`, `placeholder`, `autocomplete` (default `off`),
+  `inputType`, `inputMode`, `mono`, `icon`, `options`, `accept`. Setters take a constant or a
+  reactive logic function, e.g. the auth password label per mode, or `Length: ${value()}`.
+- Each renders its label, the hint or (once touched) the first error with a message, and wires
+  `aria-describedby` / `aria-invalid`. Content can be projected: `[bnFieldAction]` beside the
+  control, `[bnFieldSuffix]` inside a text field, anything else below the control.
 
 ## Build configurations
 

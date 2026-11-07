@@ -1,0 +1,121 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { FormField, form, maxLength, required, validate } from '@angular/forms/signals';
+import { configureBanaanTest } from '../testing';
+import { accept, autocomplete, hideLabel, hint, label, mono, options, placeholder } from './field-metadata';
+import { FileField, SelectField, SwitchField, TextField } from './fields';
+import { PasswordField } from './password-field';
+
+@Component({
+  imports: [FormField, FileField, PasswordField, SelectField, SwitchField, TextField],
+  template: `
+    <bn-text-field [formField]="f.name" />
+    <bn-text-field [formField]="f.search" />
+    <bn-password-field [formField]="f.secret" />
+    <bn-select-field [formField]="f.choice" />
+    <bn-switch-field [formField]="f.agree" />
+    <bn-file-field [formField]="f.file" />
+  `,
+})
+class Host {
+  readonly model = signal({ name: '', search: '', secret: '', choice: 'b', agree: false, file: null as File | null });
+  readonly nameLabel = signal('Name');
+  readonly f = form(this.model, (s) => {
+    label(s.name, () => this.nameLabel());
+    hint(s.name, 'What to call it.');
+    placeholder(s.name, 'e.g. Banana Bank');
+    mono(s.name);
+    maxLength(s.name, 10);
+    validate(s.name, ({ value }) => (value() === 'bad' ? { kind: 'bad', message: 'Not that one.' } : undefined));
+    label(s.search, 'Search');
+    hideLabel(s.search);
+    label(s.secret, 'Secret');
+    label(s.choice, 'Choice');
+    options(s.choice, [
+      { value: 'a', label: 'A' },
+      { value: 'b', label: 'B' },
+    ]);
+    label(s.agree, 'I agree');
+    required(s.agree);
+    label(s.file, 'File');
+    accept(s.file, '.kdbx');
+    autocomplete(s.name, 'nickname');
+  });
+}
+
+async function setup() {
+  configureBanaanTest();
+  const fixture = TestBed.createComponent(Host);
+  await fixture.whenStable();
+  const el: HTMLElement = fixture.nativeElement;
+  const labelled = <T extends HTMLElement>(text: string) => {
+    const l = Array.from(el.querySelectorAll('label')).find((x) => x.textContent?.trim() === text)!;
+    return { label: l, control: el.querySelector<T>(`[id="${l.htmlFor}"]`)! };
+  };
+  return { fixture, el, host: fixture.componentInstance, labelled };
+}
+
+describe('*Field controls', () => {
+  it('use the generated field name as id and label target, unique per field', async () => {
+    const { el, labelled } = await setup();
+    const ids = Array.from(el.querySelectorAll('input, select')).map((c) => c.id);
+    expect(ids.every(Boolean)).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const text of ['Name', 'Search', 'Secret', 'Choice', 'I agree', 'File']) {
+      expect(labelled(text).control, text).toBeTruthy();
+    }
+  });
+
+  it('take label, hint, placeholder, autocomplete, mono and limits from the schema', async () => {
+    const { fixture, host, labelled } = await setup();
+    const { control } = labelled<HTMLInputElement>('Name');
+    expect(control.placeholder).toBe('e.g. Banana Bank');
+    expect(control.maxLength).toBe(10);
+    expect(control.getAttribute('autocomplete')).toBe('nickname');
+    expect(control.getAttribute('spellcheck')).toBe('false');
+    expect(control.className).toContain('font-mono');
+    const hintEl = fixture.nativeElement.querySelector(`[id="${control.getAttribute('aria-describedby')}"]`);
+    expect(hintEl.textContent.trim()).toBe('What to call it.');
+
+    host.nameLabel.set('Title');
+    await fixture.whenStable();
+    expect(labelled('Title').control).toBe(control);
+  });
+
+  it('show the error once touched and point aria-describedby at it', async () => {
+    const { fixture, el, labelled } = await setup();
+    const { control } = labelled<HTMLInputElement>('Name');
+    control.value = 'bad';
+    control.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(el.textContent).not.toContain('Not that one.');
+    control.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(control.getAttribute('aria-invalid')).toBe('true');
+    const error = el.querySelector(`[id="${control.getAttribute('aria-describedby')}"]`)!;
+    expect(error.textContent!.trim()).toBe('Not that one.');
+    expect(error.getAttribute('role')).toBe('alert');
+  });
+
+  it('keep a hidden label for assistive technology', async () => {
+    const { labelled } = await setup();
+    expect(labelled('Search').label.classList).toContain('sr-only');
+    expect(labelled('Name').label.classList).not.toContain('sr-only');
+  });
+
+  it('password: never autocompletes by default; select, switch and file sync their values', async () => {
+    const { fixture, host, labelled } = await setup();
+    expect(labelled<HTMLInputElement>('Secret').control.getAttribute('autocomplete')).toBe('off');
+
+    const select = labelled<HTMLSelectElement>('Choice').control;
+    expect(select.value).toBe('b');
+    select.value = 'a';
+    select.dispatchEvent(new Event('change'));
+    labelled<HTMLInputElement>('I agree').control.click();
+    const file = labelled<HTMLInputElement>('File').control;
+    expect(file.accept).toBe('.kdbx');
+    await fixture.whenStable();
+    expect(host.model()).toMatchObject({ choice: 'a', agree: true, file: null });
+    expect(host.f.agree().valid()).toBe(true);
+  });
+});

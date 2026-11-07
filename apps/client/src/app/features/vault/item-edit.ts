@@ -1,19 +1,38 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { FormField, FormRoot, form, maxLength, validate } from '@angular/forms/signals';
+import { FormField, FormRoot, applyEach, form, maxLength, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { parseTotp } from '@banaan/crypto/totp';
 import { type Item, type ItemType, newItem } from '../../core/model';
 import { ConflictError, VaultStore } from '../../core/vault.store';
 import { Button, IconButton } from '../../ui/button';
-import { Control, Field } from '../../ui/form';
+import { hideLabel, inputMode, label, mono, placeholder } from '../../ui/field-metadata';
+import { FieldAction, Fieldset, TextField, TextareaField } from '../../ui/fields';
 import { Banner, Card, Disclosure, Page, PageHeader, Spinner } from '../../ui/layout';
-import { PasswordInput } from '../../ui/password-input';
+import { PasswordField } from '../../ui/password-field';
 import { ToastService } from '../../ui/toasts';
 import { GeneratorPanel } from '../generator/generator-panel';
 
 @Component({
   selector: 'bn-item-edit',
-  imports: [FormField, FormRoot, RouterLink, Banner, Button, Card, Control, Disclosure, Field, GeneratorPanel, IconButton, Page, PageHeader, PasswordInput, Spinner],
+  imports: [
+    FormField,
+    FormRoot,
+    RouterLink,
+    Banner,
+    Button,
+    Card,
+    Disclosure,
+    FieldAction,
+    Fieldset,
+    GeneratorPanel,
+    IconButton,
+    Page,
+    PageHeader,
+    PasswordField,
+    Spinner,
+    TextField,
+    TextareaField,
+  ],
   template: `
     <form [formRoot]="editForm" autocomplete="off">
       <bn-page>
@@ -28,68 +47,47 @@ import { GeneratorPanel } from '../generator/generator-panel';
         </bn-page-header>
 
         <bn-card>
-          <bn-field label="Name" for="name" [control]="editForm.name">
-            <input bnInput id="name" [formField]="editForm.name" placeholder="e.g. Banana Bank" />
-          </bn-field>
+          <bn-text-field [formField]="editForm.name" />
 
           @if (base().type === 'login') {
-              <bn-field label="Username or email" for="username">
-                <input bnInput id="username" [formField]="editForm.username" autocapitalize="off" spellcheck="false" />
-              </bn-field>
-              <bn-field label="Password" for="item-password">
-                <div class="flex items-center gap-2">
-                  <bn-password-input class="flex-1" inputId="item-password" [formField]="editForm.password" />
-                  <button
-                    bnIconButton
-                    icon="dice"
-                    type="button"
-                    variant="tinted"
-                    size="lg"
-                    (click)="showGenerator.set(!showGenerator())"
-                    [attr.aria-expanded]="showGenerator()"
-                    aria-label="Generate password"
-                    data-testid="open-generator"
-                  ></button>
-                </div>
-              </bn-field>
-              @if (showGenerator()) {
-                <div class="animate-rise rounded-2xl bg-banana-100/70 p-4 ring-1 ring-banana-300/60">
-                  <bn-generator-panel useLabel="Use this password" (use)="usePassword($event)" />
-                </div>
+            <bn-text-field [formField]="editForm.username" />
+            <bn-password-field [formField]="editForm.password">
+              <button
+                bnIconButton
+                bnFieldAction
+                icon="dice"
+                type="button"
+                variant="tinted"
+                size="lg"
+                (click)="showGenerator.set(!showGenerator())"
+                [attr.aria-expanded]="showGenerator()"
+                aria-label="Generate password"
+                data-testid="open-generator"
+              ></button>
+            </bn-password-field>
+            @if (showGenerator()) {
+              <div class="animate-rise rounded-2xl bg-banana-100/70 p-4 ring-1 ring-banana-300/60">
+                <bn-generator-panel useLabel="Use this password" (use)="usePassword($event)" />
+              </div>
+            }
+            <bn-fieldset legend="Websites">
+              @for (url of editForm.urls; track $index; let i = $index) {
+                <bn-text-field class="animate-rise" [formField]="url">
+                  <button bnIconButton bnFieldAction icon="close" type="button" (click)="removeUrl(i)" aria-label="Remove website"></button>
+                </bn-text-field>
               }
-              <bn-field label="Websites">
-                <div class="flex flex-col gap-2">
-                  @for (url of editForm.urls; track $index; let i = $index) {
-                    <div class="flex animate-rise items-center gap-1">
-                      <input
-                        bnInput
-                        [formField]="url"
-                        inputmode="url"
-                        autocapitalize="off"
-                        spellcheck="false"
-                        placeholder="https://"
-                        [attr.aria-label]="'Website ' + (i + 1)"
-                      />
-                      <button bnIconButton icon="close" type="button" (click)="removeUrl(i)" aria-label="Remove website"></button>
-                    </div>
-                  }
-                  @if (editForm.urls.length < 20) {
-                    <button bnButton variant="ghost" size="sm" icon="plus" type="button" class="-ml-2 self-start" (click)="addUrl()">Add website</button>
-                  }
-                </div>
-              </bn-field>
+              @if (editForm.urls.length < 20) {
+                <button bnButton variant="ghost" size="sm" icon="plus" type="button" class="-ml-2 self-start" (click)="addUrl()">Add website</button>
+              }
+            </bn-fieldset>
           }
 
-          <bn-field label="Notes" for="notes" [control]="editForm.notes">
-            <textarea bnInput id="notes" [formField]="editForm.notes" rows="4"></textarea>
-          </bn-field>
+          <bn-textarea-field [formField]="editForm.notes" [rows]="4" />
         </bn-card>
 
         @if (base().type === 'login') {
           <bn-disclosure summary="Two-factor code (TOTP)" [open]="!!draft().totp">
-            <bn-field label="Setup key or otpauth:// link" for="totp" [control]="editForm.totp">
-              <input bnInput mono id="totp" [formField]="editForm.totp" autocapitalize="off" spellcheck="false" />
-            </bn-field>
+            <bn-text-field [formField]="editForm.totp" />
           </bn-disclosure>
         }
 
@@ -99,7 +97,6 @@ import { GeneratorPanel } from '../generator/generator-panel';
       </bn-page>
     </form>
   `,
-
 })
 export class ItemEdit {
   /** Route param for editing (item/:id/edit). */
@@ -118,6 +115,20 @@ export class ItemEdit {
   protected readonly editForm = form(
     this.draft,
     (s) => {
+      label(s.name, 'Name');
+      placeholder(s.name, 'e.g. Banana Bank');
+      label(s.username, 'Username or email');
+      label(s.password, 'Password');
+      applyEach(s.urls, (url) => {
+        label(url, ({ index }) => `Website ${index() + 1}`);
+        hideLabel(url);
+        placeholder(url, 'https://');
+        inputMode(url, 'url');
+      });
+      label(s.notes, 'Notes');
+      label(s.totp, 'Setup key or otpauth:// link');
+      mono(s.totp);
+
       validate(s.name, ({ value }) => (value().trim() ? undefined : { kind: 'required', message: 'Give it a name.' }));
       maxLength(s.name, 256, { message: 'Keep the name under 256 characters.' });
       maxLength(s.notes, 32768, { message: 'Notes are limited to 32,768 characters.' });

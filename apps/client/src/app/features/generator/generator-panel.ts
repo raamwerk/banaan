@@ -4,7 +4,8 @@ import type { PasswordOptions } from '@banaan/crypto';
 import { ClipboardService } from '../../core/clipboard.service';
 import { CRYPTO_ENGINE } from '../../core/crypto/crypto-engine';
 import { Button, IconButton } from '../../ui/button';
-import { Field, Switch } from '../../ui/form';
+import { label } from '../../ui/field-metadata';
+import { RangeField, SwitchField } from '../../ui/fields';
 import { Card, Disclosure, Page, PageHeader } from '../../ui/layout';
 import { StrengthMeter } from '../../ui/strength-meter';
 
@@ -18,6 +19,14 @@ const DEFAULTS: PasswordOptions = {
 };
 
 const CHARACTER_SETS = ['lowercase', 'uppercase', 'digits', 'symbols'] as const;
+const TOGGLES = [...CHARACTER_SETS, 'avoidAmbiguous'] as const;
+const TOGGLE_LABELS: Record<(typeof TOGGLES)[number], string> = {
+  lowercase: 'Lower case (a–z)',
+  uppercase: 'Upper case (A–Z)',
+  digits: 'Digits (0–9)',
+  symbols: 'Symbols (!@#…)',
+  avoidAmbiguous: 'Avoid look-alikes (0/O, 1/l/I)',
+};
 
 /**
  * Password generator. Generation runs in the crypto worker (libsodium, unbiased sampling).
@@ -25,7 +34,7 @@ const CHARACTER_SETS = ['lowercase', 'uppercase', 'digits', 'symbols'] as const;
  */
 @Component({
   selector: 'bn-generator-panel',
-  imports: [FormField, Button, Disclosure, Field, IconButton, StrengthMeter, Switch],
+  imports: [FormField, Button, Disclosure, IconButton, RangeField, StrengthMeter, SwitchField],
   host: { class: 'flex flex-col gap-5' },
   template: `
     <div class="flex items-center gap-2 rounded-2xl bg-ink-900 py-2 pr-2 pl-5 shadow-inner">
@@ -43,14 +52,12 @@ const CHARACTER_SETS = ['lowercase', 'uppercase', 'digits', 'symbols'] as const;
       <span class="text-xs text-ink-500 tabular-nums">≈ {{ bits() }} bits</span>
     </div>
 
-    <bn-field [label]="'Length: ' + options().length" for="gen-length">
-      <input id="gen-length" type="range" class="w-full cursor-pointer accent-ink-900" [formField]="optionsForm.length" />
-    </bn-field>
+    <bn-range-field [formField]="optionsForm.length" />
 
     <bn-disclosure summary="Options">
       <div class="flex flex-col divide-y divide-ink-900/[0.06]">
-        @for (o of toggles; track o.key) {
-          <bn-switch [formField]="optionsForm[o.key]">{{ o.label }}</bn-switch>
+        @for (key of toggles; track key) {
+          <bn-switch-field [formField]="optionsForm[key]" />
         }
       </div>
     </bn-disclosure>
@@ -59,7 +66,6 @@ const CHARACTER_SETS = ['lowercase', 'uppercase', 'digits', 'symbols'] as const;
       <button bnButton block type="button" (click)="use.emit(value())" data-testid="use-password">{{ useLabel() }}</button>
     }
   `,
-
 })
 export class GeneratorPanel {
   /** When set, shows a primary button that emits the generated password. */
@@ -70,8 +76,10 @@ export class GeneratorPanel {
   private readonly clipboard = inject(ClipboardService);
   protected readonly options = signal<PasswordOptions>({ ...DEFAULTS });
   protected readonly optionsForm = form(this.options, (s) => {
+    label(s.length, ({ value }) => `Length: ${value()}`);
     min(s.length, 8);
     max(s.length, 64);
+    for (const key of TOGGLES) label(s[key], TOGGLE_LABELS[key]);
     // At least one character set stays on: the last one that is on can't be switched off.
     for (const set of CHARACTER_SETS) {
       disabled(s[set], ({ valueOf }) => valueOf(s[set]) && CHARACTER_SETS.every((other) => other === set || !valueOf(s[other])));
@@ -86,13 +94,7 @@ export class GeneratorPanel {
     const b = this.bits();
     return b >= 100 ? 4 : b >= 75 ? 3 : b >= 55 ? 2 : b >= 40 ? 1 : 0;
   });
-  protected readonly toggles: { key: 'lowercase' | 'uppercase' | 'digits' | 'symbols' | 'avoidAmbiguous'; label: string }[] = [
-    { key: 'lowercase', label: 'Lower case (a–z)' },
-    { key: 'uppercase', label: 'Upper case (A–Z)' },
-    { key: 'digits', label: 'Digits (0–9)' },
-    { key: 'symbols', label: 'Symbols (!@#…)' },
-    { key: 'avoidAmbiguous', label: 'Avoid look-alikes (0/O, 1/l/I)' },
-  ];
+  protected readonly toggles = TOGGLES;
 
   constructor() {
     // A new password whenever the options change (and once at start).

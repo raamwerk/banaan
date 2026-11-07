@@ -46,18 +46,7 @@
     <div class="flex flex-col gap-4">
       @switch (mode()) {
         @case ('server') {
-          <bn-field label="Server address" for="server" hint="Use the address of your own Banaan instance (HTTPS).">
-            <input
-              bnInput
-              id="server"
-              type="url"
-              inputmode="url"
-              placeholder="https://banaan.example.com"
-              [formField]="authForm.serverUrl"
-              autocapitalize="off"
-              spellcheck="false"
-            />
-          </bn-field>
+          <bn-text-field [formField]="authForm.serverUrl" />
         }
 
         @case ('kit') {
@@ -74,72 +63,28 @@
           <p class="text-[0.8125rem] leading-snug text-ink-500">
             Store it offline, e.g. printed in a safe place or in another password manager. It is shown only now. The clipboard is cleared automatically.
           </p>
-          <bn-switch [formField]="authForm.kitSaved">I have stored my recovery key safely</bn-switch>
+          <bn-switch-field [formField]="authForm.kitSaved" />
         }
 
         @case ('unlock') {
-          <bn-field label="Master password" for="password">
-            <bn-password-input inputId="password" [formField]="authForm.password" autocomplete="current-password" />
-          </bn-field>
+          <bn-password-field [formField]="authForm.password" />
         }
 
         @default {
-          <bn-field label="Username" for="username">
-            <input
-              bnInput
-              id="username"
-              [formField]="authForm.username"
-              autocomplete="username"
-              autocapitalize="off"
-              spellcheck="false"
-            />
-          </bn-field>
-
-          @if (mode() === 'setup') {
-            <bn-field label="Setup token" for="code" hint="Shown once when this server was deployed (pnpm cf:setup).">
-              <input bnInput mono id="code" [formField]="authForm.code" autocomplete="off" spellcheck="false" />
-            </bn-field>
-          }
-          @if (mode() === 'register') {
-            <bn-field label="Invite code" for="code">
-              <input bnInput mono id="code" [formField]="authForm.code" autocomplete="off" spellcheck="false" />
-            </bn-field>
+          <bn-text-field [formField]="authForm.username" />
+          @if (mode() === 'setup' || mode() === 'register') {
+            <bn-text-field [formField]="authForm.code" />
           }
           @if (mode() === 'recover') {
-            <bn-field label="Recovery key" for="rk">
-              <textarea
-                bnInput
-                mono
-                id="rk"
-                rows="3"
-                [formField]="authForm.recoveryKey"
-                autocomplete="off"
-                spellcheck="false"
-              ></textarea>
-            </bn-field>
+            <bn-textarea-field [formField]="authForm.recoveryKey" [rows]="3" />
           }
-
-          <bn-field
-            [label]="mode() === 'signin' ? 'Master password' : mode() === 'recover' ? 'New master password' : 'Choose a master password'"
-            for="password"
-            hintId="pw-hint"
-            [hint]="needsStrength() ? strength()?.warning || 'At least 12 characters. A long passphrase is easiest to remember.' : ''"
-          >
-            <bn-password-input
-              inputId="password"
-              [formField]="authForm.password"
-              [autocomplete]="mode() === 'signin' ? 'current-password' : 'new-password'"
-              [describedBy]="needsStrength() ? 'pw-hint' : ''"
-            />
+          <bn-password-field [formField]="authForm.password">
             @if (needsStrength()) {
               <bn-strength-meter [score]="credentials().password ? (strength()?.score ?? null) : null" />
             }
-          </bn-field>
-
+          </bn-password-field>
           @if (needsStrength()) {
-            <bn-field label="Repeat password" for="confirm" [control]="authForm.confirm">
-              <bn-password-input inputId="confirm" [formField]="authForm.confirm" autocomplete="new-password" />
-            </bn-field>
+            <bn-password-field [formField]="authForm.confirm" />
           }
         }
       }

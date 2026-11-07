@@ -4,6 +4,7 @@ import { configureBanaanTest } from '../testing';
 import { SessionService } from '../core/session.service';
 import { Auth, isServerUrl } from './auth/auth';
 import { GeneratorPanel } from './generator/generator-panel';
+import { Settings } from './settings/settings';
 import { ItemEdit } from './vault/item-edit';
 
 /** Signal forms: validation and rules that used to be hand-written checks. */
@@ -12,13 +13,22 @@ function type(el: HTMLInputElement | HTMLTextAreaElement, value: string): void {
   el.dispatchEvent(new Event('input'));
 }
 
+/** The control a visible or visually hidden label points at (labels are the public handle; ids are generated). */
+function byLabel<T extends HTMLElement = HTMLInputElement>(root: HTMLElement, text: string): T {
+  const label = Array.from(root.querySelectorAll('label')).find((l) => l.textContent?.trim() === text);
+  if (!label) throw new Error(`No label "${text}"`);
+  const control = root.querySelector<T>(`[id="${label.htmlFor}"]`);
+  if (!control) throw new Error(`Label "${text}" points at nothing`);
+  return control;
+}
+
 describe('signal forms', () => {
   it('generator: the last character set that is on cannot be switched off', async () => {
     configureBanaanTest();
     const fixture = TestBed.createComponent(GeneratorPanel);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
-    const switches = () => Array.from(el.querySelectorAll<HTMLInputElement>('bn-switch input[type=checkbox]')).slice(0, 4);
+    const switches = () => Array.from(el.querySelectorAll<HTMLInputElement>('bn-switch-field input[type=checkbox]')).slice(0, 4);
 
     expect(switches().every((s) => !s.disabled)).toBe(true);
     for (const s of switches().slice(0, 3)) {
@@ -48,12 +58,12 @@ describe('signal forms', () => {
     const save = el.querySelector<HTMLButtonElement>('[data-testid="save"]')!;
 
     expect(save.disabled).toBe(true);
-    type(el.querySelector<HTMLInputElement>('#name')!, 'Banana Bank');
+    type(byLabel(el, 'Name'), 'Banana Bank');
     await fixture.whenStable();
     expect(save.disabled).toBe(false);
-    expect(el.querySelector<HTMLInputElement>('#name')!.maxLength).toBe(256);
+    expect(byLabel(el, 'Name').maxLength).toBe(256);
 
-    const totp = el.querySelector<HTMLInputElement>('#totp')!;
+    const totp = byLabel(el, 'Setup key or otpauth:// link');
     type(totp, 'not a key!');
     totp.dispatchEvent(new Event('blur'));
     await fixture.whenStable();
@@ -70,9 +80,9 @@ describe('signal forms', () => {
     const submit = el.querySelector<HTMLButtonElement>('[data-testid="submit"]')!;
     expect(el.textContent).toContain('Welcome to Banaan');
 
-    type(el.querySelector<HTMLInputElement>('#username')!, 'admin');
-    type(el.querySelector<HTMLInputElement>('#password')!, 'ripe yellow banana peel orchard');
-    const confirm = el.querySelector<HTMLInputElement>('#confirm')!;
+    type(byLabel(el, 'Username'), 'admin');
+    type(byLabel(el, 'Choose a master password'), 'ripe yellow banana peel orchard');
+    const confirm = byLabel(el, 'Repeat password');
     type(confirm, 'ripe yellow banana');
     confirm.dispatchEvent(new Event('blur'));
     // Strength is measured asynchronously.
@@ -86,15 +96,29 @@ describe('signal forms', () => {
     expect(el.textContent).not.toContain('The passwords don’t match.');
     expect(submit.disabled).toBe(true); // setup token still empty
 
-    type(el.querySelector<HTMLInputElement>('#code')!, 'token');
+    type(byLabel(el, 'Setup token'), 'token');
     await fixture.whenStable();
     expect(submit.disabled).toBe(false);
 
     // AppSec 2026-11-07 L3: a strength estimate for an earlier password never counts for a new one.
-    type(el.querySelector<HTMLInputElement>('#password')!, 'abc');
+    type(byLabel(el, 'Choose a master password'), 'abc');
     type(confirm, 'abc');
     await fixture.whenStable();
     expect(submit.disabled).toBe(true);
+  });
+
+  it('settings: picking another auto-lock time saves it', async () => {
+    configureBanaanTest();
+    const session = TestBed.inject(SessionService);
+    await session.boot();
+    const fixture = TestBed.createComponent(Settings);
+    await fixture.whenStable();
+    expect(session.preferences().autoLockMinutes).toBe(5);
+    fixture.componentInstance['autoLockForm']().value.set('15');
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(session.preferences().autoLockMinutes).toBe(15);
+    });
   });
 
   it('server address: HTTPS, or HTTP only to this machine (AppSec 2026-11-07 L1)', () => {

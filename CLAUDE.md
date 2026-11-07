@@ -110,9 +110,13 @@ pnpm typecheck
   builders (`ng test` uses `@angular/build:unit-test` with Vitest). OnPush is Angular 22's
   default change detection: don't declare `changeDetection` on components.
 - Forms: **Signal Forms** (`@angular/forms/signals`: `form()`, `[formField]`, `[formRoot]`, schema
-  rules) only. No `ngModel`, `FormsModule` or reactive forms. Reusable controls implement
-  `FormValueControl` / `FormCheckboxControl` (see `ui/password-input.ts`, `ui/form.ts`). Never
-  enable the experimental WebMCP form tools (SECURITY.md §7).
+  rules) only. No `ngModel`, `FormsModule` or reactive forms. Every control is a `*Field`
+  component (`ui/fields.ts`, `ui/password-field.ts`) that renders its own label, hint and error:
+  it implements `FormValueControl` / `FormCheckboxControl`, injects `FORM_FIELD` for the field
+  state, and uses the generated field name as `id` / label `for`. Describe fields in the schema
+  with the metadata setters in `ui/field-metadata.ts` (`label`, `hint`, `placeholder`,
+  `autocomplete`, …); templates only bind `[formField]`. Never put a bare native input in a
+  feature. Never enable the experimental WebMCP form tools (SECURITY.md §7).
 - Angular guidance: use the `angular-developer` skill in `.claude/skills` (vendored from
   `angular/skills`, see SECURITY.md §10). Where it conflicts with this file or SECURITY.md (e.g.
   component styles, scaffolding defaults), this file wins. Ignore its install advice: no

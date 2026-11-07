@@ -5,11 +5,12 @@ import { measure, type Strength } from '../../core/strength';
 import { PlatformService } from '../../core/platform.service';
 import { ClipboardService } from '../../core/clipboard.service';
 import { Button } from '../../ui/button';
-import { Control, Field, Switch } from '../../ui/form';
+import { autocomplete, hint, inputMode, inputType, label, mono, placeholder } from '../../ui/field-metadata';
+import { SwitchField, TextField, TextareaField } from '../../ui/fields';
 import { Banner, SecretBlock, Spinner } from '../../ui/layout';
 import { StrengthMeter } from '../../ui/strength-meter';
 import { Logo } from '../../ui/logo';
-import { PasswordInput } from '../../ui/password-input';
+import { PasswordField } from '../../ui/password-field';
 
 type Mode = 'server' | 'setup' | 'signin' | 'register' | 'recover' | 'unlock' | 'kit';
 
@@ -41,7 +42,7 @@ const MESSAGES: Record<SessionError['kind'], string> = {
  */
 @Component({
   selector: 'bn-auth',
-  imports: [FormField, FormRoot, Banner, Button, Control, Field, Logo, PasswordInput, SecretBlock, Spinner, StrengthMeter, Switch],
+  imports: [FormField, FormRoot, Banner, Button, Logo, PasswordField, SecretBlock, Spinner, StrengthMeter, SwitchField, TextField, TextareaField],
   templateUrl: './auth.html',
 })
 export class Auth {
@@ -85,6 +86,26 @@ export class Auth {
     this.credentials,
     (s) => {
       const inMode = (...modes: Mode[]) => modes.includes(this.mode());
+
+      label(s.serverUrl, 'Server address');
+      hint(s.serverUrl, 'Use the address of your own Banaan instance (HTTPS).');
+      placeholder(s.serverUrl, 'https://banaan.example.com');
+      inputType(s.serverUrl, 'url');
+      inputMode(s.serverUrl, 'url');
+      label(s.username, 'Username');
+      autocomplete(s.username, 'username');
+      label(s.code, () => (inMode('setup') ? 'Setup token' : 'Invite code'));
+      hint(s.code, () => (inMode('setup') ? 'Shown once when this server was deployed (pnpm cf:setup).' : ''));
+      mono(s.code);
+      label(s.recoveryKey, 'Recovery key');
+      mono(s.recoveryKey);
+      label(s.password, () => (inMode('signin', 'unlock') ? 'Master password' : inMode('recover') ? 'New master password' : 'Choose a master password'));
+      hint(s.password, () => (this.needsStrength() ? this.strength()?.warning || 'At least 12 characters. A long passphrase is easiest to remember.' : ''));
+      autocomplete(s.password, () => (inMode('signin', 'unlock') ? 'current-password' : 'new-password'));
+      label(s.confirm, 'Repeat password');
+      autocomplete(s.confirm, 'new-password');
+      label(s.kitSaved, 'I have stored my recovery key safely');
+
       validate(s.serverUrl, ({ value }) => (inMode('server') && !isServerUrl(value()) ? { kind: 'server-url' } : undefined));
       validate(s.username, ({ value }) => (inMode('signin', 'setup', 'register', 'recover') && !value() ? { kind: 'required' } : undefined));
       validate(s.password, ({ value }) => {

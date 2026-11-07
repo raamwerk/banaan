@@ -1,16 +1,17 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, linkedSignal, signal } from '@angular/core';
-import { FormField, form } from '@angular/forms/signals';
+import { Component, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
+import { FormField, form, required, submit } from '@angular/forms/signals';
 import { API, type InviteInfo, type SessionInfo } from '../../core/api/api';
 import { ClipboardService } from '../../core/clipboard.service';
 import { KdbxError } from '../../core/import/kdbx-import';
 import { SessionService } from '../../core/session.service';
 import { VaultStore } from '../../core/vault.store';
 import { Button } from '../../ui/button';
-import { Control, Field } from '../../ui/form';
+import { accept, hint, label, options } from '../../ui/field-metadata';
+import { FileField, SelectField } from '../../ui/fields';
 import { Icon } from '../../ui/icon';
 import { Card, Disclosure, Page, PageHeader, Row, SecretBlock, Spinner } from '../../ui/layout';
-import { PasswordInput } from '../../ui/password-input';
+import { PasswordField } from '../../ui/password-field';
 import { ToastService } from '../../ui/toasts';
 
 const IMPORT_ERRORS: Record<KdbxError['kind'], string> = {
@@ -24,7 +25,7 @@ const IMPORT_ERRORS: Record<KdbxError['kind'], string> = {
 /** Settings. Everyday actions on top; everything else lives under "Advanced". */
 @Component({
   selector: 'bn-settings',
-  imports: [DatePipe, FormField, Button, Card, Control, Disclosure, Field, Icon, Page, PageHeader, PasswordInput, Row, SecretBlock, Spinner],
+  imports: [DatePipe, FormField, Button, Card, Disclosure, FileField, Icon, Page, PageHeader, PasswordField, Row, SecretBlock, SelectField, Spinner],
   template: `
     <bn-page>
       <bn-page-header heading="Settings" />
@@ -42,36 +43,27 @@ const IMPORT_ERRORS: Record<KdbxError['kind'], string> = {
 
       <bn-disclosure summary="Advanced" (toggled)="onAdvanced($event)">
         <bn-card heading="Auto-lock">
-          <bn-field label="Lock after inactivity" for="autolock" hint="The mobile app always locks as soon as it goes to the background.">
-            <select bnInput id="autolock" [formField]="autoLockForm" (change)="saveAutoLock()">
-              @for (m of autoLockChoices; track m) {
-                <option [value]="m">{{ m }} minute{{ m === 1 ? '' : 's' }}</option>
-              }
-            </select>
-          </bn-field>
+          <bn-select-field [formField]="autoLockForm" />
         </bn-card>
 
         <bn-card heading="Import from KeePass" description="Your .kdbx file is opened and re-encrypted on this device. Nothing unencrypted is uploaded.">
-          <bn-field label="KeePass database (.kdbx)" for="kdbx">
-            <input bnInput id="kdbx" type="file" accept=".kdbx" (change)="pick($event, 'file')" data-testid="kdbx-file" />
-          </bn-field>
-          <bn-field label="Key file (optional)" for="kdbx-key">
-            <input bnInput id="kdbx-key" type="file" (change)="pick($event, 'key')" />
-          </bn-field>
-          <bn-field label="Database password" for="kdbx-pw">
-            <bn-password-input inputId="kdbx-pw" [formField]="kdbxPasswordForm" />
-          </bn-field>
-          @if (importStatus()) {
-            <p class="text-sm text-ink-600" role="status">{{ importStatus() }}</p>
-          }
-          <button bnButton type="button" class="self-start" (click)="importKdbx()" [disabled]="!kdbxFile() || importing() || !vault.writable()" data-testid="kdbx-import">
-            @if (importing()) {
-              <bn-spinner />
-            } @else {
-              <bn-icon name="upload" [small]="true" />
+          <!-- Deliberately not a <form>: no native submit for the browser to offer "save password" on (AppSec 2026-11-07 L1). -->
+          <div class="flex flex-col gap-5">
+            <bn-file-field [formField]="importForm.file" />
+            <bn-file-field [formField]="importForm.keyFile" />
+            <bn-password-field [formField]="importForm.password" />
+            @if (importStatus()) {
+              <p class="text-sm text-ink-600" role="status">{{ importStatus() }}</p>
             }
-            Import
-          </button>
+            <button bnButton type="button" class="self-start" (click)="startImport()" [disabled]="!importForm().valid() || importing() || !vault.writable()" data-testid="kdbx-import">
+              @if (importing()) {
+                <bn-spinner />
+              } @else {
+                <bn-icon name="upload" [small]="true" />
+              }
+              Import
+            </button>
+          </div>
         </bn-card>
 
         <bn-card heading="Signed-in devices">
@@ -133,7 +125,6 @@ const IMPORT_ERRORS: Record<KdbxError['kind'], string> = {
       </div>
     </bn-page>
   `,
-
 })
 export class Settings {
   protected readonly session = inject(SessionService);
@@ -146,13 +137,27 @@ export class Settings {
   protected readonly sessions = signal<SessionInfo[]>([]);
   protected readonly invites = signal<InviteInfo[]>([]);
   protected readonly newInvite = signal<string | undefined>(undefined);
-  protected readonly kdbxFile = signal<File | undefined>(undefined);
-  protected readonly kdbxKey = signal<File | undefined>(undefined);
-  protected readonly kdbxPassword = signal('');
-  protected readonly kdbxPasswordForm = form(this.kdbxPassword);
+  protected readonly kdbx = signal<{ file: File | null; keyFile: File | null; password: string }>({ file: null, keyFile: null, password: '' });
+  protected readonly importForm = form(
+    this.kdbx,
+    (s) => {
+      label(s.file, 'KeePass database (.kdbx)');
+      accept(s.file, '.kdbx');
+      required(s.file);
+      label(s.keyFile, 'Key file (optional)');
+      label(s.password, 'Database password');
+    },
+  );
   /** The select's value (a string), following the stored preference. */
   protected readonly autoLock = linkedSignal(() => String(this.session.preferences().autoLockMinutes));
-  protected readonly autoLockForm = form(this.autoLock);
+  protected readonly autoLockForm = form(this.autoLock, (s) => {
+    label(s, 'Lock after inactivity');
+    hint(s, 'The mobile app always locks as soon as it goes to the background.');
+    options(
+      s,
+      this.autoLockChoices.map((m) => ({ value: String(m), label: `${m} minute${m === 1 ? '' : 's'}` })),
+    );
+  });
   protected readonly importing = signal(false);
   protected readonly importStatus = signal<string | undefined>(undefined);
 
@@ -169,36 +174,51 @@ export class Settings {
     }
   }
 
-  /** Runs on the select's change event, after [formField] synced the value on input. */
-  protected async saveAutoLock(): Promise<void> {
-    const minutes = Number(this.autoLock());
+  constructor() {
+    // Save when the user picks another value (a no-op when it follows the stored preference).
+    effect(() => {
+      const value = this.autoLockForm().value();
+      untracked(() => void this.saveAutoLock(value));
+    });
+  }
+
+  private async saveAutoLock(value: string): Promise<void> {
+    const minutes = Number(value);
     if (!this.autoLockChoices.includes(minutes) || minutes === this.session.preferences().autoLockMinutes) return;
-    await this.session.savePreferences({ autoLockMinutes: minutes });
-    this.toast.show('Auto-lock updated');
+    try {
+      await this.session.savePreferences({ autoLockMinutes: minutes });
+      this.toast.show('Auto-lock updated');
+    } catch {
+      // Never show a lock time that is not in effect.
+      this.autoLock.set(String(this.session.preferences().autoLockMinutes));
+      this.toast.show('Could not save the auto-lock time');
+    }
   }
 
-  protected pick(ev: Event, which: 'file' | 'key'): void {
-    const f = (ev.target as HTMLInputElement).files?.[0];
-    (which === 'file' ? this.kdbxFile : this.kdbxKey).set(f);
+  /** Signal Forms submission (marks fields touched, runs only when valid) without a native form. */
+  protected startImport(): void {
+    void submit(this.importForm, () => this.importKdbx());
   }
 
-  protected async importKdbx(): Promise<void> {
-    const file = this.kdbxFile();
-    if (!file) return;
+  /** Form submission action; runs only when the form is valid. */
+  private async importKdbx(): Promise<undefined> {
+    const { file, keyFile, password } = this.kdbx();
+    if (!file || this.importing() || !this.vault.writable()) return;
     this.importing.set(true);
     this.importStatus.set('Opening database…');
     try {
-      const { imported, skipped } = await this.vault.importKdbx(file, this.kdbxPassword(), this.kdbxKey(), (done, total) =>
-        this.importStatus.set(`Uploading ${done} of ${total}…`),
-      );
+      const { imported, skipped } = await this.vault.importKdbx(file, password, keyFile ?? undefined, (done, total) => this.importStatus.set(`Uploading ${done} of ${total}…`));
       this.importStatus.set(`Imported ${imported} item${imported === 1 ? '' : 's'}${skipped ? `, skipped ${skipped}` : ''}.`);
-      this.kdbxPassword.set('');
+      // Clear every credential, key file included (AppSec 2026-11-07 L2); a failed attempt keeps them for a retry.
+      this.kdbx.set({ file: null, keyFile: null, password: '' });
+      this.importForm().reset();
       this.toast.show('Import complete');
     } catch (e) {
       this.importStatus.set(e instanceof KdbxError ? IMPORT_ERRORS[e.kind] : 'Import failed. Are you online?');
     } finally {
       this.importing.set(false);
     }
+    return undefined;
   }
 
   protected async revokeSession(s: SessionInfo): Promise<void> {

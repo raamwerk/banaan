@@ -5,7 +5,8 @@ import type { Item, ItemType } from '../../core/model';
 import { SessionService } from '../../core/session.service';
 import { VaultStore } from '../../core/vault.store';
 import { Button, IconButton } from '../../ui/button';
-import { Control } from '../../ui/form';
+import { hideLabel, icon, inputType, label, placeholder } from '../../ui/field-metadata';
+import { FieldSuffix, TextField } from '../../ui/fields';
 import { Icon } from '../../ui/icon';
 import { Avatar, Banner, Chip, EmptyState } from '../../ui/layout';
 
@@ -13,7 +14,7 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
 
 @Component({
   selector: 'bn-vault-list',
-  imports: [FormField, RouterLink, RouterLinkActive, Avatar, Banner, Button, Chip, Control, EmptyState, Icon, IconButton],
+  imports: [FormField, RouterLink, RouterLinkActive, Avatar, Banner, Button, Chip, EmptyState, FieldSuffix, Icon, IconButton, TextField],
   host: { class: 'relative flex min-h-full flex-col' },
   template: `
     <div class="sticky top-0 z-20 flex flex-col gap-3 bg-banana-50/90 px-4 pt-5 pb-3 backdrop-blur-lg md:px-6" [class]="pane() ? '' : 'md:pt-8'">
@@ -21,29 +22,18 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
         <h1 class="flex-1 text-2xl font-bold tracking-tight">Vault</h1>
         <span class="text-sm text-ink-500">{{ vault.items().length }} item{{ vault.items().length === 1 ? '' : 's' }}</span>
       </div>
-      <div class="relative">
-        <bn-icon name="search" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-400" />
-        <input
-          bnInput
-          type="search"
-          class="pr-12 pl-11"
-          placeholder="Search your vault"
-          aria-label="Search"
-          [formField]="search"
-          autocomplete="off"
-          spellcheck="false"
-        />
+      <bn-text-field [formField]="search">
         <button
           bnIconButton
+          bnFieldSuffix
           icon="filter"
           type="button"
-          class="absolute top-1/2 right-1 -translate-y-1/2"
           [class.text-banana-700]="filter() !== 'all'"
           (click)="filterOpen.set(!filterOpen())"
           [attr.aria-expanded]="filterOpen()"
           aria-label="Filter"
         ></button>
-      </div>
+      </bn-text-field>
       @if (filterOpen()) {
         <div class="flex animate-rise flex-wrap gap-2" role="group" aria-label="Filter">
           @for (f of filters; track f.value) {
@@ -123,7 +113,13 @@ export class VaultList {
   private readonly router = inject(Router);
 
   protected readonly query = signal('');
-  protected readonly search = form(this.query);
+  protected readonly search = form(this.query, (s) => {
+    label(s, 'Search your vault');
+    hideLabel(s);
+    placeholder(s, 'Search your vault');
+    inputType(s, 'search');
+    icon(s, 'search');
+  });
   protected readonly filter = signal<Filter>('all');
   protected readonly filterOpen = signal(false);
   protected readonly fabOpen = signal(false);
