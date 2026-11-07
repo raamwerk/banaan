@@ -44,7 +44,8 @@ pnpm e2e           # Playwright against a local instance
 ```
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md), [DESIGN.md](DESIGN.md) and [SECURITY.md](SECURITY.md)
-before contributing. AI agents: see [CLAUDE.md](CLAUDE.md).
+before contributing. Feature status and what is still to come: [ROADMAP.md](ROADMAP.md).
+AI agents: see [CLAUDE.md](CLAUDE.md).
 
 ## License
 

@@ -6,6 +6,7 @@ can self-host it on their own Cloudflare account within the free tier.
 
 This document is the overview. Details live in [docs/architecture/](docs/architecture); security
 decisions are in [SECURITY.md](SECURITY.md) and the visual design is in [DESIGN.md](DESIGN.md).
+What is built and what is still planned is tracked per feature in [ROADMAP.md](ROADMAP.md).
 
 ```
              ┌──────────────────────────── client (one Angular codebase) ───────────────────────────┐

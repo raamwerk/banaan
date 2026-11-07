@@ -73,6 +73,8 @@ Keep these up to date **in the same change** as the code:
   [docs/architecture/](docs/architecture) (linked from ARCHITECTURE.md).
 - [DESIGN.md](DESIGN.md) — visual design, banana theme, motion, platform layouts.
 - [SECURITY.md](SECURITY.md) — every security decision (see §1).
+- [ROADMAP.md](ROADMAP.md) — feature status: what exists (with pointers) and what is still to
+  build. Flip a feature's status when it ships; add new ideas instead of dropping them.
 
 A change is not done until the relevant docs are updated.
 
