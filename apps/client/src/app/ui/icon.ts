@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 /** Hand-drawn 24×24 stroke icons (no icon fonts / third-party requests). */
 const PATHS = {
@@ -38,7 +38,6 @@ export type IconName = keyof typeof PATHS;
 
 @Component({
   selector: 'bn-icon',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'inline-flex shrink-0' },
   template: `<svg
     [class]="(small() ? 'size-4' : 'size-5') + (filled() ? ' fill-current' : ' fill-none')"

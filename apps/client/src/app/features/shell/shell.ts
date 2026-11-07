@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -16,7 +16,6 @@ import { Toasts } from '../../ui/toasts';
  */
 @Component({
   selector: 'bn-shell',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, RouterLink, Button, IconButton, Logo, NavLink, Toasts],
   host: { class: 'block min-h-dvh animate-fade-in' },
   template: `

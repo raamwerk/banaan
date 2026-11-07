@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, output } from '@angular/core';
+import { Component, booleanAttribute, computed, input, output } from '@angular/core';
 import { Icon, type IconName } from './icon';
 import { Logo } from './logo';
 
 /** Content column of a screen, with an entrance animation. */
 @Component({
   selector: 'bn-page',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'mx-auto flex w-full max-w-2xl animate-rise flex-col gap-5 px-4 pt-5 pb-28 md:px-8 md:pt-8 md:pb-12' },
   template: `<ng-content />`,
 })
@@ -16,7 +15,6 @@ export class Page {}
  */
 @Component({
   selector: 'bn-page-header',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-11 items-center gap-2' },
   template: `
     <ng-content select="[leading]" />
@@ -35,7 +33,6 @@ export class PageHeader {
 /** A white surface. `flush` drops the padding (for lists of rows), `heading` adds a title. */
 @Component({
   selector: 'bn-card',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'classes()' },
   template: `
     @if (heading()) {
@@ -66,7 +63,6 @@ export class Card {
  */
 @Component({
   selector: 'bn-row',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   host: { class: 'flex min-h-16 items-center gap-3 px-5 py-3' },
   template: `
@@ -90,7 +86,6 @@ export class Row {
 /** Collapsible section for advanced things (native <details>). */
 @Component({
   selector: 'bn-disclosure',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   host: { class: 'block' },
   template: `
@@ -118,7 +113,6 @@ export class Disclosure {
 /** Friendly placeholder: a peeled banana, a title and a line of text. */
 @Component({
   selector: 'bn-empty-state',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Logo],
   host: { class: 'flex animate-fade-in flex-col items-center gap-3 px-6 py-16 text-center' },
   template: `
@@ -143,7 +137,6 @@ const TONES = {
 /** Inline notice. */
 @Component({
   selector: 'bn-banner',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   host: { '[class]': 'classes()' },
   template: `
@@ -162,7 +155,6 @@ export class Banner {
 /** A secret shown once (recovery key, invite code): large, monospaced, selectable. */
 @Component({
   selector: 'bn-secret-block',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
       'block rounded-2xl bg-ink-900 px-4 py-4 text-center font-mono text-[1.0625rem] leading-relaxed tracking-wider break-words text-banana-100 shadow-inner select-all',
@@ -174,7 +166,6 @@ export class SecretBlock {}
 /** Busy indicator; inherits the text colour. */
 @Component({
   selector: 'bn-spinner',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent', 'aria-hidden': 'true' },
   template: ``,
 })
@@ -183,7 +174,6 @@ export class Spinner {}
 /** Letter tile for an item: banana for logins, green for notes. */
 @Component({
   selector: 'bn-avatar',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'classes()', 'aria-hidden': 'true' },
   template: `{{ letter() }}`,
 })
@@ -203,7 +193,6 @@ export class Avatar {
 /** Pressable filter pill. */
 @Component({
   selector: 'button[bnChip]',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[attr.aria-pressed]': 'pressed()',
     class:

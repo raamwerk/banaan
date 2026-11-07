@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { parseTotp, totpCode, totpRemaining, type TotpParams } from '@banaan/crypto/totp';
 import { ClipboardService } from '../../core/clipboard.service';
 import { IconButton } from '../../ui/button';
@@ -9,7 +9,6 @@ const CIRC = 2 * Math.PI * R;
 /** Live TOTP code with a countdown ring. */
 @Component({
   selector: 'bn-totp-code',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconButton],
   host: { class: 'block' },
   template: `

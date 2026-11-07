@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import type { Item, ItemType } from '../../core/model';
@@ -13,7 +13,6 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
 
 @Component({
   selector: 'bn-vault-list',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormField, RouterLink, RouterLinkActive, Avatar, Banner, Button, Chip, Control, EmptyState, Icon, IconButton],
   host: { class: 'relative flex min-h-full flex-col' },
   template: `

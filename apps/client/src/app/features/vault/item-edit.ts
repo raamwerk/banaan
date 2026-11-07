@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { parseTotp } from '@banaan/crypto/totp';
@@ -13,7 +13,6 @@ import { GeneratorPanel } from '../generator/generator-panel';
 
 @Component({
   selector: 'bn-item-edit',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormField, FormRoot, RouterLink, Banner, Button, Card, Control, Disclosure, Field, GeneratorPanel, IconButton, Page, PageHeader, PasswordInput, Spinner],
   template: `
     <form [formRoot]="editForm" autocomplete="off">

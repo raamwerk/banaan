@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormField, FormRoot, form, validate } from '@angular/forms/signals';
 import { SessionError, SessionService } from '../../core/session.service';
 import { measure, type Strength } from '../../core/strength';
@@ -41,7 +41,6 @@ const MESSAGES: Record<SessionError['kind'], string> = {
  */
 @Component({
   selector: 'bn-auth',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormField, FormRoot, Banner, Button, Control, Field, Logo, PasswordInput, SecretBlock, Spinner, StrengthMeter, Switch],
   templateUrl: './auth.html',
 })

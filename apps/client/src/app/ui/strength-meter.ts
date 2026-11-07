@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 const COLORS = ['bg-red-500', 'bg-orange-500', 'bg-banana-500', 'bg-stem-500', 'bg-stem-600'];
 const LABELS = ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'];
@@ -6,7 +6,6 @@ const LABELS = ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'];
 /** Five-segment password strength bar (score 0–4, or null when empty). */
 @Component({
   selector: 'bn-strength-meter',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex items-center gap-3', 'aria-hidden': 'true' },
   template: `
     <div class="flex flex-1 gap-1">

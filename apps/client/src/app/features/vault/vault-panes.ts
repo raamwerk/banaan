@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PlatformService } from '../../core/platform.service';
 import { EmptyState } from '../../ui/layout';
@@ -10,7 +10,6 @@ import { VaultList } from './vault-list';
  */
 @Component({
   selector: 'bn-vault-panes',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, VaultList],
   template: `
     @if (wide()) {
@@ -31,7 +30,6 @@ export class VaultPanes {
 /** Index route: the list on phones, a friendly placeholder next to the list on wide screens. */
 @Component({
   selector: 'bn-vault-index',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [VaultList, EmptyState],
   template: `
     @if (wide()) {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input } from '@angular/core';
+import { Component, booleanAttribute, computed, input } from '@angular/core';
 import { Icon, type IconName } from './icon';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -21,7 +21,6 @@ const SIZES = { md: 'h-11 px-5 text-[0.9375rem]', sm: 'h-9 px-4 text-sm' } as co
  */
 @Component({
   selector: 'button[bnButton], a[bnButton]',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   host: { '[class]': 'classes()' },
   template: `
@@ -57,7 +56,6 @@ const ICON_SIZES = { md: 'size-10', lg: 'size-11', sm: 'size-8' } as const;
  */
 @Component({
   selector: 'button[bnIconButton], a[bnIconButton]',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   host: { '[class]': 'classes()' },
   template: `<bn-icon [name]="icon()" [filled]="filled()" [small]="size() === 'sm'" />`,

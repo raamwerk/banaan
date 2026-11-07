@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ClipboardService } from '../../core/clipboard.service';
@@ -23,7 +23,6 @@ export function safeHttpUrl(raw: string): string | undefined {
 
 @Component({
   selector: 'bn-item-detail',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, RouterLink, Avatar, Banner, Button, Card, Disclosure, EmptyState, IconButton, Page, PageHeader, Row, TotpCode],
   template: `
     @if (entry(); as e) {

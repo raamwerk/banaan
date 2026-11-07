@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from '@angular/core';
+import { Component, inject, linkedSignal, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { API, type InviteInfo, type SessionInfo } from '../../core/api/api';
 import { ClipboardService } from '../../core/clipboard.service';
@@ -24,7 +24,6 @@ const IMPORT_ERRORS: Record<KdbxError['kind'], string> = {
 /** Settings. Everyday actions on top; everything else lives under "Advanced". */
 @Component({
   selector: 'bn-settings',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, FormField, Button, Card, Control, Disclosure, Field, Icon, Page, PageHeader, PasswordInput, Row, SecretBlock, Spinner],
   template: `
     <bn-page>

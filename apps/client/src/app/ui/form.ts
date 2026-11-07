@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Directive, ElementRef, booleanAttribute, computed, inject, input, model, output } from '@angular/core';
+import { Component, Directive, ElementRef, booleanAttribute, computed, inject, input, model, output } from '@angular/core';
 import type { FieldTree, FormCheckboxControl } from '@angular/forms/signals';
 
 /**
@@ -8,7 +8,6 @@ import type { FieldTree, FormCheckboxControl } from '@angular/forms/signals';
  */
 @Component({
   selector: 'bn-field',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-1.5' },
   template: `
     @if (label()) {
@@ -63,7 +62,6 @@ export class Control {
 /** A labelled on/off switch backed by a real checkbox. Bind it with `[formField]` to a boolean field. */
 @Component({
   selector: 'bn-switch',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
     <label class="flex cursor-pointer items-center justify-between gap-4 py-1.5 has-[:disabled]:cursor-not-allowed">

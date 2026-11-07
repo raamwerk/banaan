@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormField, disabled, form, max, min } from '@angular/forms/signals';
 import type { PasswordOptions } from '@banaan/crypto';
 import { ClipboardService } from '../../core/clipboard.service';
@@ -25,7 +25,6 @@ const CHARACTER_SETS = ['lowercase', 'uppercase', 'digits', 'symbols'] as const;
  */
 @Component({
   selector: 'bn-generator-panel',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormField, Button, Disclosure, Field, IconButton, StrengthMeter, Switch],
   host: { class: 'flex flex-col gap-5' },
   template: `
@@ -118,7 +117,6 @@ export class GeneratorPanel {
 
 @Component({
   selector: 'bn-generator-page',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Card, GeneratorPanel, Page, PageHeader],
   template: `
     <bn-page>

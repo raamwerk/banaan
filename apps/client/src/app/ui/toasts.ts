@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Injectable, effect, inject, signal } from '@angular/core';
+import { Component, Injectable, effect, inject, signal } from '@angular/core';
 import { ClipboardService } from '../core/clipboard.service';
 import { Icon } from './icon';
 
@@ -16,7 +16,6 @@ export class ToastService {
 
 @Component({
   selector: 'bn-toasts',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   host: { class: 'pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-center gap-2 px-4 md:bottom-8' },
   template: `

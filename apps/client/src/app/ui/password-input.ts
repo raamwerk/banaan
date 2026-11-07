@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, model, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, input, model, output, signal, viewChild } from '@angular/core';
 import type { FormValueControl } from '@angular/forms/signals';
 import { IconButton } from './button';
 import { Control } from './form';
@@ -9,7 +9,6 @@ import { Control } from './form';
  */
 @Component({
   selector: 'bn-password-input',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Control, IconButton],
   host: { class: 'relative block' },
   template: `

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { Icon, type IconName } from './icon';
 
 const STYLES = {
@@ -13,7 +13,6 @@ const STYLES = {
  */
 @Component({
   selector: 'a[bnNavLink]',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   host: { '[class]': 'classes()' },
   template: `

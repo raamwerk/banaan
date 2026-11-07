@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, computed, effect, inject, untracked } from '@angular/core';
+import { Component, DOCUMENT, computed, effect, inject, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { AutoLockService } from './core/auto-lock.service';
 import { SessionService } from './core/session.service';
@@ -15,7 +15,6 @@ import { Peel } from './ui/peel';
  */
 @Component({
   selector: 'bn-root',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Auth, Shell, Peel, Logo],
   template: `
     @if (peelOpen()) {

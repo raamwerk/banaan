@@ -107,7 +107,8 @@ pnpm typecheck
 ## 7. Conventions
 
 - Angular: standalone components, signals, zoneless, the official `@angular/build`
-  builders (`ng test` uses `@angular/build:unit-test` with Vitest).
+  builders (`ng test` uses `@angular/build:unit-test` with Vitest). OnPush is Angular 22's
+  default change detection: don't declare `changeDetection` on components.
 - Forms: **Signal Forms** (`@angular/forms/signals`: `form()`, `[formField]`, `[formRoot]`, schema
   rules) only. No `ngModel`, `FormsModule` or reactive forms. Reusable controls implement
   `FormValueControl` / `FormCheckboxControl` (see `ui/password-input.ts`, `ui/form.ts`). Never

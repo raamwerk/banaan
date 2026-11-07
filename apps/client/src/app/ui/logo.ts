@@ -1,10 +1,9 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 /** The Banaan mark: a banana, closed (peel) or peeled (fruit showing). */
 @Component({
   selector: 'bn-logo',
   host: { class: 'block' },
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg class="size-full" viewBox="0 0 96 96" role="img" aria-label="Banaan">
       <defs>
