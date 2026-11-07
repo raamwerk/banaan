@@ -1,0 +1,77 @@
+// @ts-check
+import js from '@eslint/js';
+import angular from 'angular-eslint';
+import tseslint from 'typescript-eslint';
+
+export default tseslint.config(
+  {
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/.angular/**',
+      '**/.wrangler/**',
+      'apps/server/src/vendor/**',
+      'apps/desktop/src-tauri/**',
+      'apps/mobile/android/**',
+      'apps/mobile/www/**',
+      'e2e/.state/**',
+      'e2e/playwright-report/**',
+      'e2e/test-results/**',
+      'coverage/**',
+    ],
+  },
+  {
+    files: ['**/*.ts'],
+    extends: [js.configs.recommended, ...tseslint.configs.recommended, ...tseslint.configs.stylistic],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      // Security: no dynamic code, no innerHTML-style sinks (SECURITY.md §7).
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+      'no-restricted-properties': [
+        'error',
+        { property: 'innerHTML', message: 'Never use innerHTML (XSS); render text with Angular templates.' },
+        { property: 'outerHTML', message: 'Never use outerHTML (XSS).' },
+        { property: 'insertAdjacentHTML', message: 'Never use insertAdjacentHTML (XSS).' },
+        { property: 'bypassSecurityTrustHtml', message: 'Never bypass Angular sanitization.' },
+        { property: 'bypassSecurityTrustScript', message: 'Never bypass Angular sanitization.' },
+        { property: 'bypassSecurityTrustUrl', message: 'Never bypass Angular sanitization.' },
+        { property: 'bypassSecurityTrustResourceUrl', message: 'Never bypass Angular sanitization.' },
+        { object: 'localStorage', message: 'Use LOCAL_STORE (IndexedDB, ciphertext only).' },
+        { object: 'sessionStorage', message: 'Use LOCAL_STORE (IndexedDB, ciphertext only).' },
+      ],
+    },
+  },
+  {
+    files: ['apps/client/src/**/*.ts'],
+    extends: [...angular.configs.tsRecommended],
+    processor: angular.processInlineTemplates,
+    rules: {
+      '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'bn', style: 'kebab-case' }],
+      '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'bn', style: 'camelCase' }],
+      // Component styles are forbidden: all CSS is global so CSP can be style-src 'self'.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "Decorator[expression.callee.name='Component'] Property[key.name=/^(styles|styleUrl|styleUrls)$/]",
+          message: 'No component styles: put CSS in src/styles (CSP style-src self, SECURITY.md §7).',
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/client/src/**/*.html'],
+    extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
+    rules: {
+      // Static style="" attributes are blocked by CSP; [style.x] bindings use CSSOM, which CSP allows.
+      '@angular-eslint/template/no-inline-styles': ['error', { allowBindToStyle: true }],
+    },
+  },
+  {
+    files: ['**/*.spec.ts', 'e2e/**/*.ts', 'apps/server/test/**/*.ts'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
+  },
+);

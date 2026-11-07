@@ -1,0 +1,427 @@
+# Banaan security
+
+This document records **every security decision** in Banaan, with rationale. It is
+normative: code must match it, and any security-relevant change updates it in the same
+change (see [CLAUDE.md](CLAUDE.md)). Detailed constructions live in
+[docs/architecture/crypto-key-hierarchy.md](docs/architecture/crypto-key-hierarchy.md) and
+[docs/architecture/auth-opaque.md](docs/architecture/auth-opaque.md).
+
+> **Status:** pre-1.0, not yet independently audited. Do not trust it with real secrets until
+> an external audit has happened.
+
+Reporting vulnerabilities: please open a private GitHub security advisory on the repository
+(Security → Report a vulnerability). Do not file public issues for vulnerabilities.
+
+---
+
+## 1. Goals and threat model
+
+**Zero knowledge.** The server (and anyone who controls or breaches it: the operator, Cloudflare,
+an attacker with a D1 dump) must not be able to read vault contents, item names, URLs, usernames
+stored in items, or the master password, and must not be able to verify password guesses offline
+without performing the full client-side key stretching per guess.
+
+| Adversary | Capabilities | What we guarantee |
+|---|---|---|
+| Passive network attacker | Observes traffic | TLS (Cloudflare) + nothing secret is sent in password-equivalent form (OPAQUE). |
+| Active network attacker without TLS break | — | Same as above; tokens are bearer secrets protected by TLS. |
+| Database thief (D1 dump) | Reads every row | Sees only ciphertext, OPAQUE records, public keys, hashed tokens, metadata (sizes, timestamps, counts, vault membership). Offline guessing requires Argon2id per guess **and** the OPAQUE server secret (stored as a Worker secret, not in D1). |
+| Malicious / compromised server | Arbitrary responses, keeps logs | Cannot decrypt. **Can**: deny service, withhold or roll back items to older ciphertexts, delete data, observe metadata and access patterns, and (once sharing ships) substitute public keys unless fingerprints are verified. See §9. |
+| Stolen device, app locked | Disk image of IndexedDB | Ciphertext + Argon2id-wrapped account key only. Brute force costs Argon2id (64 MiB, t=3) per guess; strength depends on the master password (we enforce a minimum strength). Refresh token is encrypted under the account key. |
+| Stolen device, app unlocked | Full access | Out of scope beyond auto-lock (default 5 min idle; immediate on mobile background). |
+| Malicious import file | Crafted KDBX | Parsed locally with size limits; data treated as untrusted text. |
+| XSS / supply chain in client | Runs code in the app | Mitigated by strict CSP, Trusted Types, no inline scripts/styles, pinned dependencies, no third-party origins. A successful client compromise defeats any client-side encryption; this is the highest-value target and is reviewed accordingly. |
+
+Non-goals (documented limits): metadata privacy (the server knows how many items you have,
+their sizes rounded to 256 bytes, and when you change them); protection against a compromised
+OS or a keylogger; availability against a malicious operator.
+
+## 2. Cryptographic libraries
+
+| Purpose | Library | Why |
+|---|---|---|
+| Symmetric encryption, Argon2id for local unlock, X25519/Ed25519, keyed BLAKE2b, padding, CSPRNG | **libsodium** via `libsodium-wrappers-sumo` (exact pin) | One extensively audited, misuse-resistant library with the same behaviour on every platform (web, Tauri WebView, Android WebView, Node for tests). XChaCha20-Poly1305 has a 192-bit nonce, so random nonces are safe without counters, unlike AES-GCM's 96-bit nonce. `sumo` is needed for `crypto_pwhash` (Argon2id). We deliberately did **not** mix WebCrypto AES-GCM with separate JS libraries: fewer libraries means fewer implementations to audit and no per-platform differences. |
+| Password authentication (aPAKE) | **OPAQUE** via `@serenity-kit/opaque` (exact pin; Rust `opaque-ke` compiled to WASM) | See §3. |
+| TOTP (HMAC-SHA1/256/512) | **WebCrypto** `crypto.subtle` | Required by RFC 6238; libsodium has no HMAC-SHA1. Not used for anything secret-at-rest. |
+| Token hashing on the server | **WebCrypto** SHA-256 (Workers runtime) | Tokens have 256 bits of entropy; a fast hash is appropriate and fits the CPU budget. |
+| KeePass import | `kdbxweb` + `hash-wasm` (Argon2d/id for KDBX4) | Only to *read* the user's own KDBX file locally. |
+
+We never implement primitives ourselves. All usage goes through `packages/crypto`.
+
+## 3. Authentication: OPAQUE
+
+**Decision:** OPAQUE (RFC 9807 / CFRG), ristretto255, with Argon2id as the key-stretching
+function on the client, via `@serenity-kit/opaque`.
+
+**Why:**
+- The server never receives the password or a password-equivalent, not even at registration.
+- A database dump is not enough to mount an offline dictionary attack; the attacker also needs
+  the OPAQUE server setup secret (a Worker secret), and then still pays Argon2id per guess.
+- The slow part (Argon2id) runs on the **client**. Cloudflare's free tier gives ~10 ms of CPU per
+  request; a server-side Argon2/bcrypt/scrypt would not fit. Measured server cost of OPAQUE
+  operations is ~0.5–3 ms.
+- Rejected alternatives: *derived auth hash* (Bitwarden-style; the server would need a slow hash
+  or a pepper to resist offline attacks, and the client sends a password-equivalent);
+  *SRP-6a* (older, weaker security proofs, verifier enables offline attack after a dump).
+
+**Parameters:** key stretching `argon2id` with **memory 64 MiB, iterations 3, parallelism 4**
+(RFC 9106 §4 second recommended option, identical to serenity-kit's `memory-constrained` preset;
+RFC 9106's first option, 2 GiB, is infeasible on phones). The parameter set has an id
+(`ksf: "argon2id-m65536-t3-p4"`) stored per user, so it can be raised later via re-registration.
+**The client never takes key-stretching parameters from the server:** it always uses the fixed
+`OPAQUE_KSF` from `packages/crypto`, and the protocol only accepts known parameter ids, so a
+malicious server cannot downgrade them.
+
+**Details:**
+- `userIdentifier` = normalized username (NFKC, lower-case, `[a-z0-9._-]{3,64}`). The username is
+  also bound into the protocol as the OPAQUE client identifier on both sides.
+- Passwords are **NFKC-normalized** (never trimmed) before OPAQUE and before local Argon2id, so the
+  same password typed on different platforms yields the same keys.
+- The OPAQUE **server setup** (long-term server keypair + OPRF seed) is created by
+  `pnpm cf:setup` and stored only as the Worker secret `OPAQUE_SERVER_SETUP`.
+- Login state between `login/start` and `login/finish` is stored server-side in D1, is
+  single-use, bound to the username, and expires after 60 s.
+- **User enumeration:** for unknown usernames the server runs `startLogin` with a null record,
+  which produces a response indistinguishable from a real one; `finish` then fails the same way
+  as a wrong password. Registration and invite errors are generic.
+- A wrong password fails on the client (`finishLogin` returns nothing); the client still calls
+  nothing further. Repeated failures are rate limited server-side (§6).
+- The WASM is vendored for Workers by `apps/server/scripts/vendor-opaque.mjs`, which extracts it
+  from the pinned package and **verifies the SHA-256 of both the WASM and the JS glue**, failing
+  closed (Workers forbid compiling WASM from bytes at runtime; the WASM must be a deploy-time module).
+- Registration errors are generic (`registration_failed`) whether the credential is invalid or the
+  username is taken. Registration start already requires a valid credential, so anonymous callers
+  cannot probe usernames.
+
+## 4. Key hierarchy
+
+Full construction: [docs/architecture/crypto-key-hierarchy.md](docs/architecture/crypto-key-hierarchy.md).
+
+```
+master password ──OPAQUE (client Argon2id)──► export_key (64 B, per account+password)
+export_key ──BLAKE2b-keyed("banaan/v1/kdf/password-wrap")──► Password Wrap Key (PWK)
+Recovery Key (RK, 256-bit random) ──BLAKE2b-keyed(...recovery-wrap)──► Recovery Wrap Key (RWK)
+                                  └─BLAKE2b-keyed(...recovery-auth)──► Recovery Auth Key (server stores SHA-256)
+Account Key (AK, 256-bit random)  wrapped by PWK, by RWK, and per device by the Local Wrap Key
+  ├─ X25519 private key (sharing)        wrapped by AK
+  ├─ Ed25519 private key (signing)       wrapped by AK
+  ├─ Vault Key(s) (VK, 256-bit random)   wrapped by AK (own vaults) / sealed to X25519 (shared, later)
+  │     ├─ vault metadata                encrypted by VK
+  │     └─ items                         encrypted by VK
+  └─ refresh token at rest               encrypted by AK
+```
+
+**Why a random Account Key:** changing the password or using the recovery key only re-wraps AK;
+vault data is never re-encrypted. Losing both the password and the recovery key means the data
+is unrecoverable; this is intentional (no backdoor, no admin recovery).
+
+### 4.1 Encryption envelope
+
+Every ciphertext uses **XChaCha20-Poly1305-IETF** (`crypto_aead_xchacha20poly1305_ietf_*`) and is
+serialized as `version (1 byte = 0x01) ‖ nonce (24 bytes) ‖ ciphertext‖tag`, base64url without
+padding in JSON.
+- **Nonces:** 24 random bytes from libsodium's CSPRNG per encryption. With 192-bit nonces the
+  collision probability is negligible for any realistic number of messages.
+- **Associated data (AD):** every encryption binds a purpose label and identifiers:
+  the raw version byte `0x01`, then `"banaan/v1/" + purpose` followed by each identifier, each part
+  length-prefixed (u16 BE) so the encoding is unambiguous. This prevents the server from swapping
+  ciphertexts between items, vaults, users, devices or purposes. The complete list of contexts is
+  in [crypto-key-hierarchy.md](docs/architecture/crypto-key-hierarchy.md#contexts-purpose--identifiers).
+- Because the version byte is covered by the AD, it cannot be downgraded.
+- The Account Key encrypts several kinds of data directly (private keys, vault keys, the refresh
+  token). They are separated only by AD purpose labels, which is sound for an AEAD with random nonces.
+- **Public-key integrity:** when an account is opened, both public keys are recomputed from the
+  decrypted (authenticated) private keys and compared with the server's copy, and the
+  self-signature is verified. A server cannot substitute its own keypair.
+
+### 4.2 Subkey derivation
+
+Subkeys are derived with **keyed BLAKE2b-256** (`crypto_generichash(32, label, key)`), a PRF, using
+fixed domain-separation labels (`banaan/v1/kdf/...`). Each label is used for exactly one purpose.
+
+### 4.3 Padding
+
+Item and metadata plaintexts are padded with `sodium_pad` to a multiple of **256 bytes** before
+encryption, so the server learns only coarse sizes.
+
+### 4.4 Recovery key
+
+- 32 random bytes, displayed once at signup as Crockford base32 in groups, with a 2-byte BLAKE2b
+  checksum to catch typos, plus a printable "emergency kit". It is never sent to the server.
+- The server stores `SHA-256(RecoveryAuthKey)` as a verifier. Recovery: the client proves
+  possession by sending RecoveryAuthKey, receives AK wrapped by RWK, unwraps it locally, then
+  performs a fresh OPAQUE registration for the new password and uploads the AK re-wrapped by the
+  new PWK.
+- **Proof of the Account Key:** knowing the recovery auth key is not enough to complete
+  recovery. `recovery/start` returns a single-use, 5-minute challenge. `recovery/finish` must carry
+  an Ed25519 signature, made with the account's signing key, over the challenge and every
+  replacement value (new OPAQUE record, new wraps, new verifier). Only someone who actually
+  unwrapped AK holds that key, so an observer who captured the auth key cannot replace the
+  account's credentials.
+- **The recovery key is rotated on every use:** the client generates a new one, uploads the new
+  RWK wrap and the new verifier in the same request, and shows a new emergency kit. Every session
+  is revoked and `passwordEpoch` goes up by one.
+- **Rotation is enforced by the server only.** AK itself never changes, so the *old* recovery key
+  (and the old password) can still open AK from any *earlier* copy of the wraps: a database backup,
+  a D1 dump, or another device's local unlock record. Rotating after a suspected exposure therefore
+  protects against an attacker holding only the old key, not one who also has an old copy of the
+  data. Full Account-Key rotation (new AK, re-wrap everything) is planned (§9).
+- **The new kit is never silently lost.** If the server may already have committed a new recovery
+  key but the client could not confirm it (network error, 5xx, or a local failure afterwards), the
+  client keeps and shows the new kit with a warning instead of discarding it.
+- With 256 bits of entropy, a fast verifier hash is safe. The verifier comparison runs for unknown
+  usernames too, against a dummy value.
+- Checksum: `BLAKE2b` with a 2-byte output, keyed with `"banaan/v1/recovery-checksum"`.
+
+### 4.5 Local (offline) unlock
+
+A device that has logged in once stores AK wrapped by a **Local Wrap Key** =
+`crypto_pwhash(Argon2id13, password, 16-byte random device salt, opslimit 3, memlimit 64 MiB)`.
+libsodium's Argon2id runs with parallelism 1 (fixed by libsodium); OPAQUE's uses p=4. Stored
+parameters are bounded on read: below the minimum is rejected (no weakening), above
+opslimit 16 or memlimit 1 GiB is rejected (no denial of service), and non-integers are rejected.
+This allows offline unlock (the OPAQUE export key needs the server). Stealing the device's storage
+therefore allows offline guessing at Argon2id cost; this is the inherent price of offline access
+and is mitigated by the password strength requirement. After a password change elsewhere, the old
+password keeps unlocking this device's cache until it syncs, at which point the device is forced
+to log in again.
+
+### 4.6 Memory hygiene
+
+Long-lived key material (AK, VKs, private keys) is held as `Uint8Array` inside the crypto Web
+Worker and is `sodium.memzero`'d on lock and on **every** error path (registration, login, local
+unlock, recovery and `openAccount` all wipe what they created when anything fails). Secrets of an
+unfinished flow (password, export key, recovery key) expire from the worker after 2 minutes.
+If the worker does not acknowledge a lock within 2 s, or errors, it is **terminated** and
+replaced, which is a guaranteed wipe. Some secrets unavoidably pass through
+JS strings, which cannot be wiped: the master password (from the input field), the OPAQUE export
+key (the serenity-kit API returns base64), the recovery key text and auth key, the refresh token,
+and JSON item plaintext. We keep those lifetimes short, never persist them unencrypted, and drop
+all decrypted state on lock. JS cannot guarantee that copies made by the engine are erased.
+
+## 5. Sessions and tokens
+
+- After OPAQUE login the server issues an **access token** (15 min) and a **refresh token**
+  (30 days, rotated on every use). Both are 32 random bytes, base64url, prefixed `bna_` / `bnr_`
+  so leaks are recognizable by scanners.
+- The server stores only `SHA-256(token)`. Tokens are sent as `Authorization: Bearer`, never as
+  cookies (so there is no CSRF surface, and Tauri/Capacitor origins work the same as the web).
+- **Refresh token reuse detection:** presenting an already-rotated refresh token revokes the whole
+  session. Rotation is conditional on the old hash, so two concurrent refreshes cannot both
+  succeed. Clients serialize refreshes across tabs with the Web Locks API, so honest clients never
+  trigger reuse detection.
+- Access tokens live in memory only. The refresh token is stored on the device **encrypted under
+  AK**, so a locked device holds no usable bearer credential.
+- Users can list and revoke their sessions. Recovery and password change revoke all sessions.
+
+## 6. Server hardening (Cloudflare Worker)
+
+- **Registration:** the first account must present the **bootstrap token** (Worker secret
+  `BOOTSTRAP_TOKEN`, generated by `pnpm cf:setup` and shown to the operator once, or taken from
+  `BANAAN_BOOTSTRAP_TOKEN` in CI so it never appears in logs). That account becomes admin and the
+  bootstrap path closes permanently (a fixed `admin_claimed` primary key). Everyone else needs an
+  **invite code**: 256-bit random (`bni_` prefix), stored as SHA-256, single-use, valid for 1–30
+  days (default 7). This prevents someone else from claiming a freshly deployed instance.
+- **Atomic multi-step writes:** D1 batches are transactions, but a conditional statement that
+  matches no rows does not abort them. Every check that must hold for a write (invite still
+  unused, admin not yet claimed, recovery key still current, caller still has write access) is
+  therefore an in-batch **assert** (`apps/server/src/lib/guard.ts`): a NOT NULL violation that rolls
+  back the whole batch. The register/finish race that this prevents is described in §11.
+- An invite's validity is tracked by `used_at`, not `used_by`. Deleting a user therefore never makes
+  their invite reusable.
+- **Rate limiting** (D1 fixed-window counters; works on the free plan, no paid products):
+  - login: 10 per 15 min per username, 30 per 15 min per IP;
+  - registration start: 10 per hour per IP and 5 per hour per username;
+  - registration finish: 10 per hour per IP;
+  - recovery (start and finish share counters): 10 per hour per IP and per username;
+  - refresh: 120 per 15 min per IP;
+  - invite creation: 20 per day per admin.
+
+  IPv6 clients are bucketed per **/64**. Once a key is over its limit, further requests in that
+  window **do not write** to D1, so rejected traffic cannot burn the free-tier write quota.
+  Over-limit responses are a generic `429`. Accepted trade-offs:
+  - Per-username limits let an attacker temporarily block logins for a known username; this is
+    accepted as the lesser evil against online guessing.
+  - Authenticated users have no per-user write limits (invited users are trusted).
+
+  Operators can add Cloudflare's free WAF rate-limiting rule as an extra outer layer.
+- **Free-plan limits:**
+  - at most 50 D1 queries per invocation, so item batches are capped at 40 items and 1 MiB;
+  - item pulls are paginated (500 per page, ending on a revision boundary) to stay within CPU limits.
+- **Validation:** every request body/param is validated with the shared zod schemas
+  (`packages/protocol`), with exact lengths for keys, signatures and auth keys and explicit size
+  limits (item ciphertext ≤ 64 KiB, request ≤ 128 KiB, batch ≤ 1 MiB). Malformed OPAQUE messages
+  get `400`. All SQL uses bound parameters.
+- **Authorization:** every vault/item route checks the caller's membership first (non-members
+  get `404`, read-only members get `403` on writes), and every write batch re-asserts write
+  membership inside the transaction. Admin routes require `is_admin`, which is read live on every
+  request.
+- **Login timing:** `login/finish` always runs the OPAQUE server finish, including for fake records,
+  so known and unknown usernames cost the same.
+- **Recovery** deletes every session and every pending login of the account in the same
+  transaction, so a login started with the old password cannot complete afterwards.
+- **Invite holders** can probe whether a username is taken: a taken username fails without
+  consuming the invite. Anonymous callers cannot, because registration requires a valid
+  credential from the first request.
+- **Headers:** `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: no-referrer`, `Cache-Control: no-store` on API responses, CSP on assets (§7).
+- **CORS:** only origins in the `ALLOWED_ORIGINS` var (defaults: the native app origins
+  `http://tauri.localhost`, `tauri://localhost`, `https://localhost`). The web client is same-origin.
+- **Logging:** no request bodies, tokens or OPAQUE messages are logged.
+
+## 7. Client hardening
+
+- **Content Security Policy** (web: `_headers` on the Worker's static assets, generated by
+  `scripts/csp-hashes.mjs`; Tauri: `tauri.conf.json`; Android: a `<meta>` inserted by
+  `apps/mobile/scripts/prepare-web.mjs`):
+  `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-<import map>'; style-src 'self';
+  img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self';
+  object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';
+  upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types angular angular#bundler default`.
+  - `'wasm-unsafe-eval'` is required for the libsodium, OPAQUE and Argon2 WASM. It allows compiling
+    WASM, not JS `eval`. There is no `'unsafe-inline'` and no `'unsafe-eval'`.
+  - The only inline script is Angular's subresource-integrity **import map**. Its SHA-256 is
+    computed after every build and pinned in the CSP. The build fails if `index.html` gains an inline
+    `<style>` or an event handler. Critical-CSS inlining is disabled for the same reason.
+  - **No inline styles:** component styles are forbidden (enforced by lint). All CSS is global, so
+    `style-src 'self'` works without nonces on every platform. Angular style bindings use CSSOM,
+    which CSP allows.
+  - **Native shells** use `connect-src 'self' https:` (Tauri also allows `ipc:`), because the user
+    enters their own server at runtime. The rest of the policy is identical.
+  - Other headers on the web: HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+    `Referrer-Policy: no-referrer`, COOP and CORP `same-origin`, and a restrictive
+    `Permissions-Policy` (including `clipboard-read=()`).
+- **Trusted Types** are enforced. Angular uses its own policies. Banaan adds a narrow `default`
+  policy (`src/trusted-types.ts`) that only creates *script URLs* for same-origin
+  `worker-*.js` files emitted by our build; it defines no HTML or script conversions. Two
+  dependencies (wasm-bindgen glue in OPAQUE, kdbxweb's webpack shim) probe `Function("return this")`
+  to find the global object. Trusted Types blocks this, they fall back to `globalThis`, and the
+  console notice is expected.
+- **Subresource integrity** for the page's scripts, including lazily loaded chunks (import map).
+  Web Workers are not covered: browsers apply neither import maps nor an integrity option to a
+  worker's top-level script or to its imports. Workers are same-origin and served with the same
+  headers.
+- **No third-party origins:** no web fonts, CDNs, analytics or telemetry. System fonts only.
+- **XSS:** Angular templates only (auto-escaping). Lint bans `innerHTML`, `outerHTML`,
+  `insertAdjacentHTML`, `bypassSecurityTrust*`, `eval`, `new Function`, `localStorage` and
+  `sessionStorage`. Item URLs are opened only for `http:`/`https:`, with `noopener noreferrer`.
+- **Storage:** IndexedDB holds only ciphertext, wrapped keys, a random device id and preferences
+  (auto-lock, clipboard timeout, server URL). Nothing sensitive goes in localStorage, sessionStorage,
+  cookies or URLs. The router uses hash URLs that never contain secrets (invite codes and recovery
+  keys are typed, never linked).
+- **Locked means empty:** while locked (and while the recovery kit is shown) the app shell is not
+  rendered at all, so no vault UI exists in the DOM or the tab order. Locking takes effect
+  synchronously in the UI (state, access token, rendering) before the worker is wiped, so a busy
+  or stuck worker can never delay it. A lock epoch prevents in-flight saves, syncs or token
+  refreshes from putting decrypted items or a new access token back after a lock. Exception: a
+  recovery kit that is being shown stays on screen after a lock, because it is the only copy of a
+  key the server already rotated to. Locking wipes the worker's keys,
+  drops the access token and clears every decrypted signal.
+- **Auto-lock:** default 5 minutes idle, measured on the wall clock so a suspended device locks
+  on wake. The mobile app locks immediately when it goes to the background. Configurable under
+  Settings → Advanced.
+- **Clipboard:** copied secrets are cleared after 30 s. Browsers only allow clipboard writes while
+  Banaan is focused; a clear that fails (because the user switched apps to paste) stays pending and
+  is retried as soon as Banaan regains focus or becomes visible, and on every lock. Banaan never
+  reads the clipboard. **Limitation:** OS-level clipboard history (Windows Clipboard History and
+  cloud sync, Android keyboard clipboards and the Android 13+ preview) may keep a copy; native
+  clipboard bridges that mark copies as sensitive are planned (§9).
+- **Password policy:** the master password needs at least 12 characters **and** a zxcvbn score ≥ 3
+  (zxcvbn-ts, computed locally, dictionaries lazy-loaded).
+- **Crypto off the UI thread:** every key operation runs in a dedicated module Web Worker. The worker
+  exposes an allowlist of methods; errors cross the boundary only as their class name. The UI bundle
+  contains no libsodium.
+- **KeePass import:** the untrusted `.kdbx` file is parsed in a **separate, short-lived worker
+  that holds no Banaan keys**. It is terminated after every import, on error, or after a 3-minute
+  timeout, so a malicious file (huge KDF settings, a decompression bomb, a parser bug) can at worst
+  hang or crash that worker. The file size (64 MiB, key file 1 MiB) is checked before the file is
+  read, and buffers are transferred, not copied. The decrypted entries come back to the UI thread,
+  which renders decrypted items anyway, and are validated and encrypted in the crypto worker.
+  Limits inside the parser: 10,000 entries, field lengths capped, Argon2 bounded (≤ 1 GiB,
+  ≤ 1000 iterations), recycle bin skipped. `kdbxweb` is patched
+  (`patches/kdbxweb@2.1.1.patch`) only to stub Node's `crypto` module in browsers.
+- **Server responses are untrusted:** every server value that reaches a key operation (key
+  bundle, user/vault/item ids, OPAQUE messages, wrapped keys, vault and item records) is
+  schema-validated in the crypto worker. Returned identities (user id, username, password epoch)
+  are cross-checked against what the client asked for.
+- **Tokens across tabs:** refresh-token rotation is serialized with the Web Locks API.
+
+## 8. Platform shells
+
+- **Tauri (desktop):** item links are not opened on desktop (there is no opener or navigation
+  permission); users copy them instead. The CSP is the one from §7 with `ipc:`,
+  `http://ipc.localhost` and `https:` in `connect-src`, and without `upgrade-insecure-requests`
+  (the app itself is served from `http://tauri.localhost` on Windows). A separate `devCsp`, used
+  only by `tauri dev`, additionally allows the local Worker (`http://localhost:8787`) and the dev
+  server's live-reload socket; release builds never include it,
+  `freezePrototype`, `withGlobalTauri: false`. **No capabilities/permissions** are granted to the web
+  view; there are no custom commands and no plugins. Release builds use LTO, are stripped, and abort
+  on panic. `Cargo.lock` (generated by the first build, then committed) pins crate versions.
+- **Capacitor (Android):**
+  - backups: `allowBackup="false"`, plus data-extraction rules that exclude everything from cloud
+    backups and device transfer;
+  - network: `usesCleartextTraffic="false"`, and a network-security config that trusts only system
+    CAs (no user-installed CAs);
+  - screen: `FLAG_SECURE` blocks screenshots, recording and recents previews;
+  - WebView: debugging disabled, logging off, mixed content off;
+  - plugins: only `@capacitor/app`, used to lock on background (lazy-loaded only on Android);
+  - the template's unused `FileProvider` and Cordova `<access origin="*">` were removed.
+
+  Capacitor serves files from `https://localhost`, which is in the default `ALLOWED_ORIGINS`.
+- **Signing:** desktop installers and Android release builds are unsigned in this repository.
+  Forks must sign with their own keys, kept as CI secrets.
+
+## 9. Known limitations (accepted, documented)
+
+- **Rollback / withholding:** a malicious server can serve older ciphertext of an item or hide
+  items. Planned mitigation: a signed per-vault manifest (Ed25519) with monotonic revision.
+- **Public key substitution (sharing, not yet shipped):** the server distributes public keys. The
+  UI will show fingerprints for out-of-band verification.
+- **Metadata:** item counts, coarse sizes, timestamps, membership and IP addresses are visible to
+  the server/Cloudflare.
+- **Web client delivery:** the web app is served by the same server it protects against; a
+  malicious operator could serve modified JavaScript (SRI only protects against tampering in
+  transit/CDN, not against the origin). The desktop and mobile apps do not have this weakness for
+  their bundled code.
+- **Offline edits:** not yet supported; offline the vault is read-only.
+- **Account Key rotation** (after a suspected compromise of an old password or recovery key plus an
+  old copy of the data) and an authenticated **"regenerate recovery key"** action are planned.
+- **OS clipboard history** may retain copied secrets (see §7); native sensitive-clipboard bridges
+  for Android and Tauri are planned.
+- **Untrusted parsers** (KeePass) run in a key-less worker but share the page's origin; a parser
+  exploit could talk to the UI thread like any same-origin script would.
+- **Passphrase generator:** not shipped yet (needs a vetted word list).
+- **PIN unlock (planned):** valid only while the app process holds an in-memory ephemeral key; a
+  restart requires the master password. Five failed attempts force a full lock.
+
+## 10. Supply chain
+
+- Exact versions for security-critical dependencies (`libsodium-wrappers-sumo`,
+  `@serenity-kit/opaque`, `kdbxweb`, `hash-wasm`), lockfile committed, CI uses
+  `pnpm install --frozen-lockfile`.
+- OPAQUE WASM and JS glue hashes pinned in the vendoring script (fail closed).
+- `libsodium-sumo` (a transitive dependency) is pinned through `overrides` in `pnpm-workspace.yaml`.
+- Build scripts of dependencies are denied by default (pnpm `allowBuilds`); only `workerd`
+  (Cloudflare's runtime binary) is allowed.
+- Patched dependencies are recorded in `patches/` and are reviewable: `kdbxweb` gets only a
+  `browser` field that stubs Node's `crypto`.
+- GitHub Actions are pinned to full commit SHAs. The Android build uses only `@capacitor/app` as a
+  plugin; the Tauri app uses no plugins. `Cargo.lock` is committed once generated.
+- Password-strength estimation uses `@zxcvbn-ts/*` (exact versions), loaded lazily, offline.
+- Build-time tool downloads: the Tauri CLI fetches its NSIS/WiX packaging tools from Tauri's
+  official releases and validates their hashes; the Android command-line tools are verified
+  against the SHA-1 published in Google's repository index.
+- CI runs gitleaks; the `secrets-leak-guard` agent checks for deployment details before commits.
+
+## 11. Review log
+
+Internal reviews by the project's review agents (see CLAUDE.md). They do not replace an
+independent audit.
+
+| Date | Scope | Reviewer | Result |
+|---|---|---|---|
+| 2026-11-06 | client engine & session flows (crypto) | crypto-auditor | Pass with findings: 1 Medium (a lost finish response could lose the new recovery key), 5 Low (error-path wipes, unvalidated server responses, recovery/finish not proving AK, overstated rotation docs, renew signing out on any error), 7 Info. All fixed; regression tests in `apps/client/src/app/core/audit-regressions.spec.ts` and `apps/server/test/review-regressions.spec.ts`. |
+| 2026-11-06 | client, importer, Tauri/Capacitor shells | appsec-reviewer | Pass with findings: 3 Medium (stuck worker blocks locking via KDBX, clipboard clear failing when unfocused, plaintext resurrected by an in-flight save), 8 Low, Info. All fixed or documented (§7–§9); the KDBX parser moved to an isolated worker. |
+| 2026-11-06 | whole repository | secrets-leak-guard | Pass. Added a CI guard for real D1 ids and a narrow gitleaks allowlist for test-only tokens. |
+| 2026-11-06 | apps/server, packages/protocol, setup scripts | api-security-reviewer | FAIL, now fixed. 1 High: a concurrent `register/finish` with one invite plus an existing user's id could create a session for that user, because a conditional insert that matched no rows did not abort the batch; fixed with in-batch asserts. 3 Medium: secret overwrite in cf-setup, D1 write-quota exhaustion via rate-limit writes, IPv6 rate-limit bypass. 8 Low. All fixed, with regression tests in `test/review-regressions.spec.ts`. |
+| 2026-11-06 | packages/crypto, packages/protocol, OPAQUE vendoring | crypto-auditor | Pass with findings: 1 Medium (public-key substitution in `openAccount`), 7 Low, 8 Info. All fixed, with regression tests in `audit-regressions.spec.ts`; the rollback limitation stays documented in §9. |

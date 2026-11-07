@@ -1,0 +1,37 @@
+// Banaan Worker configuration TEMPLATE.
+//
+// This file is account-agnostic and is the only wrangler config committed to the repository.
+// `pnpm cf:dev-config` (local) and `pnpm cf:setup` (your Cloudflare account) generate the
+// git-ignored `wrangler.jsonc` from it. NEVER commit account ids, database ids, routes or
+// domains — see CLAUDE.md §2.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "banaan",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "../../dist/client/browser",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "banaan",
+      "database_id": "__D1_DATABASE_ID__",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Extra origins allowed to call the API (the web client is same-origin).
+    // Defaults are the generic origins of the Tauri and Capacitor apps.
+    "ALLOWED_ORIGINS": "http://tauri.localhost,tauri://localhost,https://localhost"
+  },
+  // Daily cleanup of expired sessions, login states, invites and rate-limit windows.
+  "triggers": { "crons": ["17 3 * * *"] },
+  "observability": { "enabled": false }
+  // Secrets (set with `wrangler secret put`, never stored here):
+  //   OPAQUE_SERVER_SETUP  long-term OPAQUE server key material
+  //   BOOTSTRAP_TOKEN      one-time token to create the first (admin) account
+}

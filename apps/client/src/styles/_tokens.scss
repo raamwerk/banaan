@@ -1,0 +1,85 @@
+// Banaan design tokens (DESIGN.md "Tokens"). The theme switches on html[data-locked]:
+// locked = inside the peel (darker yellow), unlocked = the fruit (light, creamy yellow).
+
+:root {
+  // Peel (locked)
+  --peel-50: #fbe7a1;
+  --peel-300: #f0c53a;
+  --peel-500: #e2ab12;
+  --peel-600: #cf9600;
+  --peel-700: #a97700;
+  --peel-tip: #5b3a12;
+  --peel-inner: #fff1bf;
+
+  // Flesh (unlocked)
+  --flesh-50: #fffdf5;
+  --flesh-100: #fff8dc;
+  --flesh-200: #fdf0c0;
+  --flesh-300: #f6e19a;
+
+  // Ink & accents
+  --ink: #33240a;
+  --ink-soft: #6e5a31;
+  --ink-faint: #9b8858;
+  --brown: #6b4410;
+  --stem: #5e8c31;
+  --danger: #b3261e;
+  --focus: #1f5fbf;
+
+  // Semantic (unlocked defaults)
+  --bg: var(--flesh-100);
+  --bg-grad: linear-gradient(180deg, var(--flesh-50) 0%, var(--flesh-100) 55%, var(--flesh-200) 100%);
+  --surface: var(--flesh-50);
+  --surface-2: #fff4cf;
+  --border: #ecd98f;
+  --text: var(--ink);
+  --muted: var(--ink-soft);
+  --primary: var(--peel-300);
+  --primary-ink: var(--ink);
+  --primary-hover: #e9b923;
+
+  // Shape & depth
+  --radius-s: 10px;
+  --radius: 16px;
+  --radius-l: 24px;
+  --shadow-1: 0 1px 2px rgb(91 58 18 / 0.08), 0 2px 8px rgb(91 58 18 / 0.06);
+  --shadow-2: 0 6px 24px rgb(91 58 18 / 0.14), 0 2px 6px rgb(91 58 18 / 0.08);
+  --shadow-3: 0 18px 50px rgb(91 58 18 / 0.22);
+
+  // Type
+  --font: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
+
+  // Motion
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-1: 140ms;
+  --dur-2: 240ms;
+  --dur-3: 420ms;
+  --dur-peel: 950ms;
+
+  // Layout
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --gutter: 16px;
+  --nav-h: 64px;
+
+  color-scheme: light;
+}
+
+html[data-locked] {
+  --bg: var(--peel-500);
+  --bg-grad: radial-gradient(120% 90% at 50% 0%, var(--peel-300) 0%, var(--peel-500) 45%, var(--peel-600) 100%);
+  --surface: rgb(255 248 222 / 0.94);
+  --border: rgb(91 58 18 / 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 1ms;
+    --dur-2: 1ms;
+    --dur-3: 1ms;
+    --dur-peel: 1ms;
+  }
+}

@@ -1,0 +1,18 @@
+# gitleaks configuration: default rules plus a narrow allowlist for values that are clearly
+# test-only and cannot be used against any real deployment (real deployments generate their own
+# random BOOTSTRAP_TOKEN secret). Never add real secrets here — move them out of the repo instead.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test-only fixtures"
+paths = [
+  '''apps/server/test/.*\.ts''',
+  '''packages/crypto/src/.*\.spec\.ts''',
+  '''e2e/tests/helpers\.ts''',
+]
+regexes = [
+  '''mock-bootstrap-token-for-local-development-only''',
+  '''e2e-bootstrap-token-0123456789abcdef-not-a-secret''',
+  '''test-bootstrap-token-0123456789abcdef0123456789''',
+]

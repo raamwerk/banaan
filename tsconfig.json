@@ -1,0 +1,21 @@
+/* Angular workspace TypeScript config. Shared strict settings live in tsconfig.base.json. */
+{
+  "extends": "./tsconfig.base.json",
+  "compileOnSave": false,
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "importHelpers": true
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true,
+    "strictStandalone": true
+  },
+  "files": [],
+  "references": [
+    { "path": "./apps/client/tsconfig.app.json" },
+    { "path": "./apps/client/tsconfig.spec.json" }
+  ]
+}

@@ -1,0 +1,13 @@
+diff --git a/package.json b/package.json
+index 77f6a1532800fec4414e2d3ebe4a6bc4a177a119..fed6f85bade9fa9de4f75e4fadad6c7488cdca7c 100644
+--- a/package.json
++++ b/package.json
+@@ -72,5 +72,8 @@
+   "funding": {
+     "type": "github",
+     "url": "https://github.com/sponsors/antelle"
++  },
++  "browser": {
++    "crypto": false
+   }
+ }

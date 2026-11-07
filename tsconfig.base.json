@@ -1,0 +1,44 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": false,
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable",
+      "WebWorker.ImportScripts"
+    ],
+    "resolveJsonModule": true,
+    "paths": {
+      "@banaan/crypto": [
+        "./packages/crypto/src/index.ts"
+      ],
+      "@banaan/crypto/totp": [
+        "./packages/crypto/src/totp.ts"
+      ],
+      "@banaan/crypto/identity": [
+        "./packages/crypto/src/identity.ts"
+      ],
+      "@banaan/protocol": [
+        "./packages/protocol/src/index.ts"
+      ],
+      "@banaan/importers": [
+        "./packages/importers/src/index.ts"
+      ],
+      "@banaan/protocol/constants": [
+        "./packages/protocol/src/constants.ts"
+      ]
+    }
+  }
+}

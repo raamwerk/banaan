@@ -1,0 +1,42 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "client-mock",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "ng",
+        "serve",
+        "--configuration",
+        "mock",
+        "--port",
+        "4300"
+      ],
+      "port": 4300
+    },
+    {
+      "name": "dev",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/dev.mjs"
+      ],
+      "port": 4200
+    },
+    {
+      "name": "server",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@banaan/server",
+        "exec",
+        "wrangler",
+        "dev",
+        "--local",
+        "--port",
+        "8787"
+      ],
+      "port": 8787
+    }
+  ]
+}

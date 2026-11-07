@@ -1,0 +1,60 @@
+# Client architecture
+
+`apps/client` is a standalone, zoneless Angular 22 application built with the official
+`@angular/build` builders. The same build runs in browsers, in Tauri and in Capacitor.
+
+## Layers
+
+| Layer | Files | Responsibility |
+|---|---|---|
+| Crypto worker | `core/crypto/crypto.worker.ts`, `vault-engine.ts` | Holds every key; runs libsodium, OPAQUE, Argon2id, the generator; validates every server value it uses. Restarted if it errors or does not acknowledge a lock within 2 s. |
+| Import worker | `core/import/kdbx-import.worker.ts` | Key-less, short-lived worker that parses KeePass files; terminated after each import or on a 3-minute timeout. |
+| Engine bridge | `core/crypto/crypto-engine.ts`, `engine-protocol.ts` | Promise RPC to the worker. Only allowlisted method names (`ENGINE_METHODS`); errors cross the boundary as their class name only. |
+| API | `core/api/api.ts`, `http-api.ts`, `mock-api.ts` | `Api` interface; the HTTP implementation (bearer tokens, one renewal on 401); an in-browser mock server for development and tests. |
+| Session | `core/session.service.ts` | State machine (below); signup, login, unlock, lock, recovery, token renewal (Web Locks). |
+| Vault | `core/vault.store.ts` | Decrypted items as signals; encrypted cache; delta sync; save, delete, import with chunking. |
+| Platform | `core/platform.service.ts`, `auto-lock.service.ts`, `clipboard.service.ts` | Shell detection, layout size class, auto-lock, clipboard clearing. |
+| UI | `features/*`, `ui/*`, `src/styles/*` | Screens and components. All CSS is global (CSP). |
+
+The UI bundle contains no libsodium, OPAQUE, zxcvbn dictionaries or zod: these load lazily or
+only in the worker (initial UI bundle ≈ 100 kB over the wire).
+
+## Session state machine
+
+```
+booting ─► server (native shell without a configured server URL)
+        └► setup  (fresh instance: first-admin signup with the bootstrap token)
+        └► signin (no account on this device) ──login/register/recover──► unlocked
+        └► locked (account on this device)     ──unlock (offline OK)────► unlocked
+unlocked ──lock / auto-lock / app background──► locked
+unlocked ──logout / session revoked / password changed elsewhere──► signin
+```
+
+After signup or recovery, `pendingRecoveryKit` keeps the peel closed until the user confirms
+they have stored the new recovery key.
+
+## Storage
+
+`LOCAL_STORE` is IndexedDB in the app and memory in tests. Keys:
+
+- `device`: random device id (part of the local-unlock and refresh-token associated data).
+- `preferences`: auto-lock minutes, clipboard timeout, server URL (native shells only).
+- `account`: user id, username, key bundle (wrapped), local-unlock record (Argon2id
+  parameters, salt and wrapped Account Key), refresh token sealed under the Account Key, password epoch.
+- `vault:index`, `vault:<id>`: cached vault rows and item ciphertexts plus the last revision.
+
+## Locking
+
+Locking is synchronous in the UI: the state flips to `locked`, the access token is dropped, the
+decrypted signals are cleared and the whole app shell leaves the DOM. Then the worker wipes its keys
+(`sodium.memzero`), or is terminated if it does not answer within 2 s. In-flight saves, syncs and
+token refreshes check a lock epoch, so none of them can bring decrypted data or a token back. Only
+the peel and the unlock form remain; a recovery kit being shown is the one exception.
+
+## Build configurations
+
+- `production`: real server (`environments/backend.ts`), SRI, no critical-CSS inlining
+  (it would need inline styles). `scripts/csp-hashes.mjs` pins the import map hash into the CSP.
+- `development`: like production, with source maps. `ng serve` proxies `/api` to `wrangler dev`.
+- `mock`: replaces the backend with `MockApi` and memory storage (`pnpm dev:mock`). The
+  mock bootstrap token is `MOCK_BOOTSTRAP_TOKEN` in `mock-api.ts`.

@@ -1,0 +1,84 @@
+# Lint, typecheck, unit tests (packages, worker, Angular), e2e (Playwright against a local worker),
+# secret scanning and deployment-detail guards. Third-party actions are pinned to commit SHAs.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: Secrets & deployment-detail guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Generated deployment config must never be tracked (CLAUDE.md §2)
+        run: |
+          if git ls-files | grep -E '(^|/)(wrangler\.(jsonc|json|toml)|\.dev\.vars.*|\.env(\..*)?)$' | grep -v '\.env\.example$'; then
+            echo "::error::Deployment-specific files are tracked. Remove them from git."; exit 1
+          fi
+          if git grep -nE '"(account_id|zone_id)"\s*:' -- ':!*.md'; then
+            echo "::error::Cloudflare account/zone ids found in tracked files."; exit 1
+          fi
+          if git grep -nE '[a-z0-9-]+\.workers\.dev' -- ':!*.md'; then
+            echo "::error::A workers.dev hostname is committed."; exit 1
+          fi
+          if git grep -nE '\[innerHTML\]|\[outerHTML\]|bypassSecurityTrust' -- 'apps/client/src' ':!*.md'; then
+            echo "::error::Unsafe HTML sink in client code (SECURITY.md §7)."; exit 1
+          fi
+          if git grep -nE '"database_id"\s*:\s*"[0-9a-f-]{36}"' | grep -v '00000000-0000-4000-8000-000000000000'; then
+            echo "::error::A real D1 database id is committed."; exit 1
+          fi
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  test:
+    name: Lint, typecheck & unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @banaan/server run vendor
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test:packages
+      - run: pnpm --filter @banaan/server run dev-config && pnpm test:server
+      - run: pnpm test:client
+      - run: pnpm build:web
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @banaan/e2e exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7

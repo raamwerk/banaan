@@ -1,0 +1,21 @@
+packages:
+  - '.'
+  - 'packages/*'
+  - 'apps/server'
+  - 'apps/desktop'
+  - 'apps/mobile'
+  - 'e2e'
+
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false
+  workerd: true
+
+# Security-critical transitive dependencies are pinned exactly (see SECURITY.md §10).
+overrides:
+  libsodium-sumo: 0.8.4
+
+patchedDependencies:
+  kdbxweb@2.1.1: patches/kdbxweb@2.1.1.patch

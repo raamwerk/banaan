@@ -1,0 +1,114 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "pnpm"
+  },
+  "newProjectRoot": "apps",
+  "projects": {
+    "client": {
+      "projectType": "application",
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "scss"
+        }
+      },
+      "root": "apps/client",
+      "sourceRoot": "apps/client/src",
+      "prefix": "bn",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/client/src/main.ts",
+            "tsConfig": "apps/client/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "apps/client/public"
+              }
+            ],
+            "styles": [
+              "apps/client/src/styles.scss"
+            ],
+            "outputPath": "dist/client",
+            "webWorkerTsConfig": "apps/client/tsconfig.worker.json",
+            "allowedCommonJsDependencies": [
+              "kdbxweb",
+              "@xmldom/xmldom",
+              "libsodium-wrappers-sumo",
+              "libsodium-sumo"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "600kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "1kB",
+                  "maximumError": "2kB"
+                }
+              ],
+              "outputHashing": "all",
+              "subresourceIntegrity": true,
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": false
+              }
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            },
+            "mock": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "apps/client/src/environments/backend.ts",
+                  "with": "apps/client/src/environments/backend.mock.ts"
+                }
+              ]
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "client:build:production"
+            },
+            "development": {
+              "buildTarget": "client:build:development",
+              "proxyConfig": "apps/client/proxy.conf.json"
+            },
+            "mock": {
+              "buildTarget": "client:build:mock"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "apps/client/tsconfig.spec.json",
+            "runner": "vitest",
+            "runnerConfig": "apps/client/vitest.config.ts"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+export { sodiumReady } from './sodium';
+export { DecryptionError, ENVELOPE_V1, randomKey, wipe } from './aead';
+export { fromB64, toB64, utf8, fromUtf8 } from './encoding';
+export { OPAQUE_KSF, LOCAL_KDF_DEFAULT, type OpaqueKsfId } from './kdf';
+export * from './keys';
+export * from './records';
+export { formatRecoveryKey, generateRecoveryKey, parseRecoveryKey, RecoveryKeyFormatError } from './recovery';
+export * from './generator';
+export * from './totp';
+export { normalizePassword, normalizeUsername, parseUsername, USERNAME_PATTERN } from './identity';
+export * as opaqueClient from './opaque-client';

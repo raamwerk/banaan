@@ -1,0 +1,187 @@
+<div class="auth">
+  <form
+    class="card auth__card enter-pop"
+    [class.shake]="shake()"
+    [class.auth__busy]="busy()"
+    (ngSubmit)="submit()"
+    autocomplete="off"
+    novalidate
+  >
+    <div class="auth__brand">
+      <bn-logo [peeled]="mode() === 'kit'" />
+      @switch (mode()) {
+        @case ('server') {
+          <h1>Banaan</h1>
+          <p>Which Banaan server do you use?</p>
+        }
+        @case ('setup') {
+          <h1>Welcome to Banaan</h1>
+          <p>Create the first account. It becomes the administrator of this server.</p>
+        }
+        @case ('signin') {
+          <h1>Sign in</h1>
+          <p>Your vault is encrypted on this device before it ever leaves.</p>
+        }
+        @case ('register') {
+          <h1>Join with an invite</h1>
+          <p>Ask the administrator of this server for an invite code.</p>
+        }
+        @case ('recover') {
+          <h1>Recover your account</h1>
+          <p>Use your recovery key to choose a new master password.</p>
+        }
+        @case ('unlock') {
+          <h1>Locked</h1>
+          <p>Hi {{ session.account()?.username }}, enter your master password to peel.</p>
+        }
+        @case ('kit') {
+          <h1>Your recovery key</h1>
+          <p>Without this key and your password, nobody can recover your vault — not even the server.</p>
+        }
+      }
+    </div>
+
+    @switch (mode()) {
+      @case ('server') {
+        <div class="field">
+          <label for="server">Server address</label>
+          <div class="input-wrap">
+            <input id="server" type="url" inputmode="url" placeholder="https://banaan.example.com" [ngModel]="serverUrl()" (ngModelChange)="serverUrl.set($event)" name="server" autocapitalize="off" spellcheck="false" />
+          </div>
+          <span class="field__hint">Use the address of your own Banaan instance (HTTPS).</span>
+        </div>
+      }
+
+      @case ('kit') {
+        @if (session.recoveryKitUncertain()) {
+          <p class="banner banner--warn" role="alert">
+            We couldn’t confirm that the server saved this. Store this recovery key anyway — it may already be active. Then sign in with your new password.
+          </p>
+        }
+        <div class="recovery-key" data-testid="recovery-key">{{ session.pendingRecoveryKit() }}</div>
+        <div class="row">
+          <button type="button" class="btn btn--quiet grow" (click)="copyKit()"><bn-icon name="copy" [small]="true" /> Copy</button>
+          <button type="button" class="btn btn--quiet grow" (click)="printKit()">Print</button>
+        </div>
+        <p class="field__hint">Store it offline, e.g. printed in a safe place or in another password manager. It is shown only now. The clipboard is cleared automatically.</p>
+        <label class="switch">
+          <input type="checkbox" [ngModel]="kitSaved()" (ngModelChange)="kitSaved.set($event)" name="saved" />
+          <span>I have stored my recovery key safely</span>
+        </label>
+      }
+
+      @case ('unlock') {
+        <div class="field">
+          <label for="password">Master password</label>
+          <bn-password-input inputId="password" [(value)]="password" autocomplete="current-password" />
+        </div>
+      }
+
+      @default {
+        <div class="field">
+            <label for="username">Username</label>
+            <div class="input-wrap">
+              <input id="username" name="username" [ngModel]="username()" (ngModelChange)="username.set($event)" autocomplete="username" autocapitalize="off" spellcheck="false" />
+            </div>
+          </div>
+
+        @if (mode() === 'setup') {
+          <div class="field">
+            <label for="code">Setup token</label>
+            <div class="input-wrap">
+              <input id="code" name="code" class="mono" [ngModel]="code()" (ngModelChange)="code.set($event)" autocomplete="off" spellcheck="false" />
+            </div>
+            <span class="field__hint">Shown once when this server was deployed (<span class="mono">pnpm cf:setup</span>).</span>
+          </div>
+        }
+        @if (mode() === 'register') {
+          <div class="field">
+            <label for="code">Invite code</label>
+            <div class="input-wrap">
+              <input id="code" name="code" class="mono" [ngModel]="code()" (ngModelChange)="code.set($event)" autocomplete="off" spellcheck="false" />
+            </div>
+          </div>
+        }
+        @if (mode() === 'recover') {
+          <div class="field">
+            <label for="rk">Recovery key</label>
+            <div class="input-wrap">
+              <textarea id="rk" name="rk" class="mono" rows="3" [ngModel]="recoveryKey()" (ngModelChange)="recoveryKey.set($event)" autocomplete="off" spellcheck="false"></textarea>
+            </div>
+          </div>
+        }
+
+        <div class="field">
+          <label for="password">{{ mode() === 'signin' ? 'Master password' : mode() === 'recover' ? 'New master password' : 'Choose a master password' }}</label>
+          <bn-password-input
+            inputId="password"
+            [(value)]="password"
+            [autocomplete]="mode() === 'signin' ? 'current-password' : 'new-password'"
+            describedBy="pw-hint"
+          />
+          @if (needsStrength()) {
+            <div class="strength" [attr.data-score]="password() ? strength()?.score : null" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <span id="pw-hint" class="field__hint">
+              {{ strength()?.warning || 'At least 12 characters. A long passphrase is easiest to remember.' }}
+            </span>
+          }
+        </div>
+
+        @if (needsStrength()) {
+          <div class="field">
+            <label for="confirm">Repeat password</label>
+            <bn-password-input inputId="confirm" [(value)]="confirm" autocomplete="new-password" />
+            @if (confirm() && confirm() !== password()) {
+              <span class="field__error">The passwords don’t match.</span>
+            }
+          </div>
+        }
+      }
+    }
+
+    @if (error()) {
+      <p class="field__error enter-fade" role="alert">{{ error() }}</p>
+    }
+
+    <button type="submit" class="btn btn--block" [disabled]="!canSubmit()" data-testid="submit">
+      @if (busy()) {
+        <span class="spinner" aria-hidden="true"></span>
+        <span>{{ mode() === 'unlock' || mode() === 'signin' ? 'Peeling…' : 'Working…' }}</span>
+      } @else {
+        @switch (mode()) {
+          @case ('server') { Continue }
+          @case ('setup') { Create admin account }
+          @case ('register') { Create account }
+          @case ('signin') { Sign in }
+          @case ('recover') { Recover account }
+          @case ('unlock') { <bn-icon name="lock" [small]="true" /> Unlock }
+          @case ('kit') { {{ session.recoveryKitUncertain() ? 'Continue' : 'Open my vault' }} }
+        }
+      }
+    </button>
+
+    <div class="auth__links">
+      @switch (mode()) {
+        @case ('signin') {
+          <button type="button" class="btn btn--ghost" (click)="go('register')">I have an invite</button>
+          <button type="button" class="btn btn--ghost" (click)="go('recover')">Forgot password?</button>
+        }
+        @case ('register') {
+          <button type="button" class="btn btn--ghost" (click)="go('signin')">I already have an account</button>
+        }
+        @case ('recover') {
+          <button type="button" class="btn btn--ghost" (click)="go('signin')">Back</button>
+        }
+        @case ('unlock') {
+          <button type="button" class="btn btn--ghost" (click)="go('recover')">Forgot password?</button>
+          <button type="button" class="btn btn--ghost" (click)="signOut()">Sign out</button>
+        }
+      }
+      @if (platform.needsServerUrl && (mode() === 'signin' || mode() === 'setup')) {
+        <span class="muted">{{ session.preferences().serverUrl }}</span>
+      }
+    </div>
+  </form>
+</div>
