@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Service, computed, inject, signal } from '@angular/core';
 import { normalizeUsername, USERNAME_PATTERN } from '@banaan/crypto/identity';
 import type { RegistrationCredential, SessionResponse, Tokens } from '@banaan/protocol';
 import { API, ApiError, KSF } from './api/api';
@@ -33,7 +33,7 @@ function mapApiError(e: unknown): never {
   throw e;
 }
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class SessionService {
   private readonly api = inject(API);
   private readonly engine = inject(CRYPTO_ENGINE);

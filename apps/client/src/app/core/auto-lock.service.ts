@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, effect, inject } from '@angular/core';
+import { DOCUMENT, Service, effect, inject } from '@angular/core';
 import { PlatformService } from './platform.service';
 import { SessionService } from './session.service';
 
@@ -7,7 +7,7 @@ import { SessionService } from './session.service';
  * immediately when the mobile app goes to the background. Uses wall-clock timestamps so a
  * suspended device locks as soon as it wakes.
  */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class AutoLockService {
   private readonly doc = inject(DOCUMENT);
   private readonly session = inject(SessionService);

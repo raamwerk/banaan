@@ -109,7 +109,9 @@ pnpm typecheck
 
 - Angular: standalone components, signals, zoneless, the official `@angular/build`
   builders (`ng test` uses `@angular/build:unit-test` with Vitest). OnPush is Angular 22's
-  default change detection: don't declare `changeDetection` on components.
+  default change detection: don't declare `changeDetection` on components. Services are
+  `@Service()` (auto-provided in root; `{ autoProvided: false }` to provide them yourself), never
+  `@Injectable`, and get dependencies with `inject()` (lint enforces the decorator).
 - Forms: **Signal Forms** (`@angular/forms/signals`: `form()`, `[formField]`, `[formRoot]`, schema
   rules) only. No `ngModel`, `FormsModule` or reactive forms. Every control is a `*Field`
   component (`ui/fields.ts`, `ui/password-field.ts`) that renders its own label, hint and error:

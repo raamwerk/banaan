@@ -1,8 +1,8 @@
-import { Component, Injectable, effect, inject, signal } from '@angular/core';
+import { Component, Service, effect, inject, signal } from '@angular/core';
 import { ClipboardService } from '../core/clipboard.service';
 import { Icon } from './icon';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class ToastService {
   readonly toasts = signal<{ id: number; text: string }[]>([]);
   private next = 1;

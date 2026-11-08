@@ -65,6 +65,10 @@ export default tseslint.config(
           selector: "Decorator[expression.callee.name='Component'] Property[key.name=/^(styles|styleUrl|styleUrls)$/]",
           message: 'No component styles: use Tailwind utilities in the template (see DESIGN.md, SECURITY.md §7).',
         },
+        {
+          selector: "Decorator[expression.callee.name='Injectable']",
+          message: 'Services use @Service() (auto-provided in root; @Service({ autoProvided: false }) to provide it yourself), not @Injectable.',
+        },
       ],
     },
   },

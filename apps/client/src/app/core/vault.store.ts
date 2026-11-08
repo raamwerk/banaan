@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Service, computed, inject, signal } from '@angular/core';
 import type { ItemRecord, Vault } from '@banaan/protocol';
 import { MAX_BATCH, MAX_BATCH_BYTES } from '@banaan/protocol/constants';
 import { API, ApiError } from './api/api';
@@ -19,7 +19,7 @@ export class ConflictError extends Error {
  * Decrypted vault state (signals) + encrypted local cache + revision-based sync
  * (docs/architecture/sync-protocol.md). Everything decrypted lives here and is dropped on lock.
  */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class VaultStore {
   private readonly api = inject(API);
   private readonly engine = inject(CRYPTO_ENGINE);

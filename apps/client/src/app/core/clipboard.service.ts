@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, effect, inject, signal } from '@angular/core';
+import { DOCUMENT, Service, effect, inject, signal } from '@angular/core';
 import { SessionService } from './session.service';
 
 /**
@@ -7,7 +7,7 @@ import { SessionService } from './session.service';
  * that fails (user switched apps) is kept pending and retried as soon as Banaan regains focus or
  * becomes visible, and on every lock. Banaan never reads the clipboard.
  */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class ClipboardService {
   private readonly session = inject(SessionService);
   private readonly doc = inject(DOCUMENT);

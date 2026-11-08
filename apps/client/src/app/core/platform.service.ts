@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
+import { DOCUMENT, Service, inject, signal } from '@angular/core';
 
 export type Platform = 'web' | 'tauri' | 'capacitor';
 export type Layout = 'compact' | 'medium' | 'expanded';
@@ -12,7 +12,7 @@ interface ShellGlobals {
  * Detects the shell (web / Tauri desktop / Capacitor mobile) and the layout size class.
  * Look and feel are the same everywhere; only layout adapts (DESIGN.md "Platforms").
  */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class PlatformService {
   private readonly doc = inject(DOCUMENT);
   readonly platform: Platform;
