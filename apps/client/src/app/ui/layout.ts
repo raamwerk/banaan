@@ -53,7 +53,7 @@ export class Card {
   protected readonly classes = computed(
     () =>
       'flex flex-col rounded-2xl bg-white shadow-sm shadow-ink-900/5 ring-1 ring-ink-900/[0.07] ' +
-      (this.flush() ? 'divide-y divide-ink-900/[0.06] overflow-hidden' : 'gap-5 p-5'),
+      (this.flush() ? 'divide-y divide-ink-900/6 overflow-hidden' : 'gap-5 p-5'),
   );
 }
 
@@ -73,7 +73,7 @@ export class Card {
       @if (label()) {
         <div class="text-xs font-semibold tracking-wide text-ink-500 uppercase">{{ label() }}</div>
       }
-      <div class="text-[0.9375rem] break-words text-ink-900" [class.mt-0.5]="!!label()"><ng-content /></div>
+      <div class="text-[0.9375rem] wrap-break-word text-ink-900" [class.mt-0.5]="!!label()"><ng-content /></div>
     </div>
     <div class="-mr-2 flex shrink-0 items-center gap-0.5"><ng-content select="[actions]" /></div>
   `,

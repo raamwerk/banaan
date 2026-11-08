@@ -14,7 +14,7 @@ import { VaultList } from './vault-list';
   template: `
     @if (wide()) {
       <div class="grid min-h-dvh grid-cols-[22rem_minmax(0,1fr)]">
-        <aside class="sticky top-0 h-dvh overflow-y-auto border-r border-ink-900/[0.06]"><bn-vault-list [pane]="true" /></aside>
+        <aside class="sticky top-0 h-dvh overflow-y-auto border-r border-ink-900/6"><bn-vault-list [pane]="true" /></aside>
         <section class="min-w-0"><router-outlet /></section>
       </div>
     } @else {

@@ -48,6 +48,8 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
 
 ## Building UI
 
+- Classes are written in Tailwind's canonical form (`border-ink-900/6`, not
+  `border-ink-900/[0.06]`), enforced by `pnpm lint`, rewritten by `pnpm lint:fix`.
 - Style with **Tailwind utilities in templates**. There are no component styles and no inline
   styles (CSP, SECURITY.md §7).
 - **Anything reused is an Angular component** in `src/app/ui`, never a shared CSS class or

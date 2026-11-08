@@ -55,7 +55,7 @@ const TOGGLE_LABELS: Record<(typeof TOGGLES)[number], string> = {
     <bn-range-field [formField]="optionsForm.length" />
 
     <bn-disclosure summary="Options">
-      <div class="flex flex-col divide-y divide-ink-900/[0.06]">
+      <div class="flex flex-col divide-y divide-ink-900/6">
         @for (key of toggles; track key) {
           <bn-switch-field [formField]="optionsForm[key]" />
         }

@@ -154,6 +154,7 @@ testing** of the native apps.
 | Local dev without Cloudflare (`pnpm dev`, `dev:mock`, `dev:reset`) | ✅ | [testing.md](docs/architecture/testing.md) |
 | Unit tests (crypto, protocol, importers, worker, client) | ✅ | Vitest, official Angular builder |
 | Playwright e2e (sign-up, unlock, items, TOTP, generator, invites, KDBX, layouts) | ✅ | `e2e/` |
+| Lint: canonical Tailwind classes with autofix (`pnpm lint:fix`) | ✅ | `eslint.config.mjs`, SECURITY.md §10 |
 | Review agents (crypto, API, appsec, secrets) and review log | ✅ | `.claude/agents`, SECURITY.md §11 |
 | Signal Forms throughout the client | ✅ | [client.md](docs/architecture/client.md) "Forms" |
 | `*Field` controls with label, hint and error, configured by schema metadata | ✅ | `ui/fields.ts`, client.md "Field controls" |

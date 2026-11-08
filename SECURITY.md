@@ -441,6 +441,14 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
   prebuilt native binaries (`@tailwindcss/oxide`, `lightningcss`) that execute during the build;
   they arrive as platform-specific packages from the lockfile and need no install scripts, so
   `allowBuilds` stays unchanged. We pick releases that are at least two weeks old.
+- **`eslint-plugin-better-tailwindcss`** (4.10.0, exact, dev-only, MIT, released 2026-10-19) runs
+  in `pnpm lint` for one rule: `enforce-canonical-classes`, which calls Tailwind's own
+  canonicalizer and can rewrite class strings with `--fix`. It never ships to users. It adds 15
+  new lockfile entries (e.g. `synckit`, `valibot`, `tailwind-csstree`; others such as `jiti` and
+  `enhanced-resolve` were already present), all from the public npm registry, none with install
+  scripts, so `allowBuilds` stays unchanged. Like every lint plugin it executes
+  with the developer's and CI's permissions, which is the accepted cost of a maintained, AST-based
+  check over a hand-written regex script. Review autofix diffs like any other change.
 - Build-time tool downloads: the Tauri CLI fetches its NSIS/WiX packaging tools from Tauri's
   official releases and validates their hashes; the Android command-line tools are verified
   against the SHA-1 published in Google's repository index.
@@ -467,6 +475,7 @@ independent audit.
 | 2026-11-07 | Signal Forms migration | secrets-leak-guard | Pass. |
 | 2026-11-07 | `*Field` controls with schema metadata; KeePass import as a signal form; OnPush declarations removed | appsec-reviewer | Pass with findings: 2 Low. L1: `autocomplete="off"` overclaimed for Chromium password inputs, and the import had become a native form submit (now `submit()` from a plain button; residual risk accepted in §7). L2: the key file stayed selected after an import (now everything is cleared on success), and a failed auto-lock save left the select showing an inactive value (now snaps back with an error toast). Info: password reveal now resets when the field is cleared. |
 | 2026-11-07 | Same change, plus the OnPush commit | secrets-leak-guard | Pass. |
+| 2026-11-08 | Canonical Tailwind class lint (`eslint-plugin-better-tailwindcss` 4.10.0, dev-only) and class rewrites | secrets-leak-guard | Pass; all new lockfile entries resolve from the public npm registry. |
 | 2026-11-06 | client engine & session flows (crypto) | crypto-auditor | Pass with findings: 1 Medium (a lost finish response could lose the new recovery key), 5 Low (error-path wipes, unvalidated server responses, recovery/finish not proving AK, overstated rotation docs, renew signing out on any error), 7 Info. All fixed; regression tests in `apps/client/src/app/core/audit-regressions.spec.ts` and `apps/server/test/review-regressions.spec.ts`. |
 | 2026-11-06 | client, importer, Tauri/Capacitor shells | appsec-reviewer | Pass with findings: 3 Medium (stuck worker blocks locking via KDBX, clipboard clear failing when unfocused, plaintext resurrected by an in-flight save), 8 Low, Info. All fixed or documented (§7–§9); the KDBX parser moved to an isolated worker. |
 | 2026-11-06 | whole repository | secrets-leak-guard | Pass. Added a CI guard for real D1 ids and a narrow gitleaks allowlist for test-only tokens. |

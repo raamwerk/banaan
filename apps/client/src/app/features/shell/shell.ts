@@ -21,7 +21,7 @@ import { Toasts } from '../../ui/toasts';
   template: `
     @if (compact()) {
       <header
-        class="sticky top-0 z-30 flex items-center gap-1 border-b border-ink-900/[0.06] bg-banana-50/85 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-lg"
+        class="sticky top-0 z-30 flex items-center gap-1 border-b border-ink-900/6 bg-banana-50/85 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-lg"
       >
         <div class="flex h-14 flex-1 items-center gap-2.5 pl-1">
           <bn-logo [peeled]="true" class="size-8" />
@@ -35,7 +35,7 @@ import { Toasts } from '../../ui/toasts';
       <main class="min-w-0"><router-outlet /></main>
 
       <nav
-        class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-ink-900/[0.06] bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg"
+        class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-ink-900/6 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg"
         aria-label="Main"
         data-testid="bottom-nav"
       >
@@ -47,7 +47,7 @@ import { Toasts } from '../../ui/toasts';
       </nav>
     } @else {
       <div class="grid min-h-dvh grid-cols-[15rem_minmax(0,1fr)]">
-        <aside class="sticky top-0 flex h-dvh flex-col gap-1 border-r border-ink-900/[0.06] bg-banana-100/60 px-3 py-5" data-testid="side-nav">
+        <aside class="sticky top-0 flex h-dvh flex-col gap-1 border-r border-ink-900/6 bg-banana-100/60 px-3 py-5" data-testid="side-nav">
           <div class="mb-6 flex items-center gap-2.5 px-2">
             <bn-logo [peeled]="true" class="size-9" />
             <span class="text-xl font-bold tracking-tight">Banaan</span>

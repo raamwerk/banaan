@@ -101,6 +101,7 @@ pnpm dev:reset      # wipe the local D1 used by `pnpm dev` (stop it first); keep
 pnpm test           # all unit tests (packages, worker, Angular via `ng test`)
 pnpm e2e            # Playwright against local worker + built client
 pnpm lint
+pnpm lint:fix       # autofix, e.g. Tailwind classes into canonical form
 pnpm typecheck
 ```
 
@@ -124,6 +125,9 @@ pnpm typecheck
   with exact versions and a SECURITY.md entry.
 - Look and feel is identical across platforms; only layout adapts (see DESIGN.md).
 - Styling: Tailwind CSS utilities in templates, theme tokens in `apps/client/src/styles.css`.
+  Write classes in Tailwind's canonical form (`bg-ink-900/6`, not `bg-ink-900/[0.06]`); `pnpm lint`
+  enforces it and `pnpm lint:fix` rewrites them. Class strings in TS belong in `UPPER_CASE`
+  constants or `computed()` so the check sees them.
   **Reusable UI is an Angular component** in `apps/client/src/app/ui` (styled native controls are
   attribute components, e.g. `button[bnButton]`), never a shared CSS class or `@apply` recipe.
   Hand-written CSS is only for detailed animations (`src/styles/peel.css`, `motion.css`).

@@ -67,7 +67,7 @@ const IMPORT_ERRORS: Record<KdbxError['kind'], string> = {
         </bn-card>
 
         <bn-card heading="Signed-in devices">
-          <ul class="-mx-5 -mb-5 divide-y divide-ink-900/[0.06] border-t border-ink-900/[0.06]">
+          <ul class="-mx-5 -mb-5 divide-y divide-ink-900/6 border-t border-ink-900/6">
             @for (s of sessions(); track s.id) {
               <li>
                 <bn-row icon="device">
@@ -101,7 +101,7 @@ const IMPORT_ERRORS: Record<KdbxError['kind'], string> = {
               }
             </div>
             @if (invites().length) {
-              <ul class="-mx-5 -mb-5 divide-y divide-ink-900/[0.06] border-t border-ink-900/[0.06]">
+              <ul class="-mx-5 -mb-5 divide-y divide-ink-900/6 border-t border-ink-900/6">
                 @for (i of invites(); track i.id) {
                   <li>
                     <bn-row icon="invite">

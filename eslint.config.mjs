@@ -1,6 +1,9 @@
 // @ts-check
 import js from '@eslint/js';
 import angular from 'angular-eslint';
+import betterTailwind from 'eslint-plugin-better-tailwindcss';
+import { getDefaultSelectors } from 'eslint-plugin-better-tailwindcss/defaults';
+import { MatcherType, SelectorKind } from 'eslint-plugin-better-tailwindcss/types';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
@@ -72,6 +75,27 @@ export default tseslint.config(
       // Static style="" attributes are blocked by CSP; [style.x] bindings use CSSOM, which CSP allows.
       '@angular-eslint/template/no-inline-styles': ['error', { allowBindToStyle: true }],
     },
+  },
+  {
+    // Tailwind classes in their canonical form (`divide-ink-900/6`, not `divide-ink-900/[0.06]`),
+    // using Tailwind's own canonicalizer, the same check as the VS Code extension. `eslint --fix`
+    // (pnpm lint:fix) rewrites them. Covers templates (inline and .html) and the class strings in
+    // TS: UPPER_CASE constants and variant maps (ui/fields.ts, ui/button.ts) and strings returned
+    // by computed() (host `[class]` bindings). No collapsing (`text-sm leading-snug` stays), like
+    // the editor.
+    files: ['apps/client/src/**/*.ts', 'apps/client/src/**/*.html'],
+    plugins: { 'better-tailwindcss': betterTailwind },
+    settings: {
+      'better-tailwindcss': {
+        entryPoint: 'apps/client/src/styles.css',
+        selectors: [
+          ...getDefaultSelectors(),
+          { kind: SelectorKind.Variable, name: '^[A-Z][A-Z0-9_]*$', match: [{ type: MatcherType.String }, { type: MatcherType.ObjectValue }] },
+          { kind: SelectorKind.Callee, name: '^computed$', match: [{ type: MatcherType.AnonymousFunctionReturn, match: [{ type: MatcherType.String }] }] },
+        ],
+      },
+    },
+    rules: { 'better-tailwindcss/enforce-canonical-classes': ['error', { collapse: false }] },
   },
   {
     files: ['**/*.spec.ts', 'e2e/**/*.ts', 'apps/server/test/**/*.ts'],

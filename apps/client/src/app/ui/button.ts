@@ -43,7 +43,7 @@ export class Button {
 const ICON_BASE =
   'inline-grid shrink-0 cursor-pointer place-items-center rounded-full transition duration-150 ease-smooth active:scale-90 disabled:pointer-events-none disabled:opacity-35';
 const ICON_VARIANTS = {
-  plain: 'text-ink-600 hover:bg-ink-900/[0.06] hover:text-ink-900 aria-pressed:text-banana-600',
+  plain: 'text-ink-600 hover:bg-ink-900/6 hover:text-ink-900 aria-pressed:text-banana-600',
   tinted: 'bg-banana-200 text-banana-900 hover:bg-banana-300',
   /** On dark (ink) surfaces. */
   inverse: 'text-banana-200 hover:bg-white/10 hover:text-banana-50',
