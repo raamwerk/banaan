@@ -1,7 +1,9 @@
 import { Component, ElementRef, effect, model, signal, viewChild } from '@angular/core';
 import type { FormValueControl } from '@angular/forms/signals';
-import { IconButton } from './button';
-import { Control, FieldFrame, FieldUi } from './fields';
+import { IconButton } from '../button';
+import { Control } from './control';
+import { FieldFrame } from './field-frame';
+import { FieldUi } from './field-ui';
 
 /**
  * Password with a reveal toggle. Metadata: label, hideLabel, hint, placeholder, autocomplete

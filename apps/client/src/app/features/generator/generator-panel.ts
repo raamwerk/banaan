@@ -4,9 +4,13 @@ import type { PasswordOptions } from '@banaan/crypto';
 import { ClipboardService } from '../../core/clipboard.service';
 import { CRYPTO_ENGINE } from '../../core/crypto/crypto-engine';
 import { Button, IconButton } from '../../ui/button';
-import { label } from '../../ui/field-metadata';
-import { RangeField, SwitchField } from '../../ui/fields';
-import { Card, Disclosure, Page, PageHeader } from '../../ui/layout';
+import { label } from '../../ui/fields/field-metadata';
+import { RangeField } from '../../ui/fields/range-field';
+import { SwitchField } from '../../ui/fields/switch-field';
+import { Card } from '../../ui/layout/card';
+import { Disclosure } from '../../ui/layout/disclosure';
+import { Page } from '../../ui/layout/page';
+import { PageHeader } from '../../ui/layout/page-header';
 import { StrengthMeter } from '../../ui/strength-meter';
 
 const DEFAULTS: PasswordOptions = {

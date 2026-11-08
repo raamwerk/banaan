@@ -84,7 +84,7 @@ export default tseslint.config(
     // Tailwind classes in their canonical form (`divide-ink-900/6`, not `divide-ink-900/[0.06]`),
     // using Tailwind's own canonicalizer, the same check as the VS Code extension. `eslint --fix`
     // (pnpm lint:fix) rewrites them. Covers templates (inline and .html) and the class strings in
-    // TS: UPPER_CASE constants and variant maps (ui/fields.ts, ui/button.ts) and strings returned
+    // TS: UPPER_CASE constants and variant maps (ui/fields/control.ts, ui/button.ts) and strings returned
     // by computed() (host `[class]` bindings). No collapsing (`text-sm leading-snug` stays), like
     // the editor.
     files: ['apps/client/src/**/*.ts', 'apps/client/src/**/*.html'],

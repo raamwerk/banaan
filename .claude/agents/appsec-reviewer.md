@@ -34,7 +34,7 @@ Check, at minimum:
 10. **Error handling**: no secrets in console output, error toasts or telemetry.
 11. **Forms**: signal forms only (`@angular/forms/signals`; no `ngModel`, `FormsModule` or reactive
     forms); `experimentalWebMcpTool` / `provideExperimentalWebMcpForms` never used; controls are
-    the `*Field` components (`ui/fields.ts`, `ui/password-field.ts`): `autocomplete` defaults to
+    the `*Field` components (`ui/fields/`): `autocomplete` defaults to
     `off` and is only widened in a schema on purpose, spell checking / autocorrect stay off;
     form models holding secrets are cleared after submit and on lock/mode change as documented.
 

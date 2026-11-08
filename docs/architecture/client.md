@@ -67,9 +67,10 @@ with `[formField]`; `<form [formRoot]>` runs the submission action only when the
 
 ### Field controls
 
-Features never use bare native inputs. Each control is a `*Field` component (`ui/fields.ts`:
-`TextField`, `TextareaField`, `SelectField`, `RangeField`, `SwitchField`, `FileField`;
-`ui/password-field.ts`: `PasswordField`):
+Features never use bare native inputs. Each control is a `*Field` component in `ui/fields/`, one file each
+(`text-field.ts`, `textarea-field.ts`, `password-field.ts`, `select-field.ts`, `range-field.ts`,
+`switch-field.ts`, `file-field.ts`), built from shared parts in the same folder (`field-ui.ts`,
+`field-frame.ts`, `field-message.ts`, `control.ts`, `field-slots.ts`, `fieldset.ts`):
 
 - It implements `FormValueControl` / `FormCheckboxControl` (a `value` / `checked` model kept in
   sync by `[formField]`) and injects `FORM_FIELD`, the directive bound to it from outside, through
@@ -77,7 +78,7 @@ Features never use bare native inputs. Each control is a `*Field` component (`ui
   `min`/`max`, touched and errors.
 - The control's `id` and its label's `for` are the field's generated `name()` (`ng.form2.name`,
   `ng.form2.urls.0`), so consumers never pick ids.
-- Presentation is schema metadata (`ui/field-metadata.ts`, built on `createMetadataKey` and
+- Presentation is schema metadata (`ui/fields/field-metadata.ts`, built on `createMetadataKey` and
   `metadata()`): `label`, `hideLabel`, `hint`, `placeholder`, `autocomplete` (default `off`),
   `inputType`, `inputMode`, `mono`, `icon`, `options`, `accept`. Setters take a constant or a
   reactive logic function, e.g. the auth password label per mode, or `Length: ${value()}`.

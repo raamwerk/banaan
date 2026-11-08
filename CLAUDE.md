@@ -114,10 +114,10 @@ pnpm typecheck
   `@Injectable`, and get dependencies with `inject()` (lint enforces the decorator).
 - Forms: **Signal Forms** (`@angular/forms/signals`: `form()`, `[formField]`, `[formRoot]`, schema
   rules) only. No `ngModel`, `FormsModule` or reactive forms. Every control is a `*Field`
-  component (`ui/fields.ts`, `ui/password-field.ts`) that renders its own label, hint and error:
+  component in `ui/fields/` (one file per component) that renders its own label, hint and error:
   it implements `FormValueControl` / `FormCheckboxControl`, injects `FORM_FIELD` for the field
   state, and uses the generated field name as `id` / label `for`. Describe fields in the schema
-  with the metadata setters in `ui/field-metadata.ts` (`label`, `hint`, `placeholder`,
+  with the metadata setters in `ui/fields/field-metadata.ts` (`label`, `hint`, `placeholder`,
   `autocomplete`, …); templates only bind `[formField]`. Never put a bare native input in a
   feature. Never enable the experimental WebMCP form tools (SECURITY.md §7).
 - Angular guidance: use the `angular-developer` skill in `.claude/skills` (vendored from
@@ -132,6 +132,8 @@ pnpm typecheck
   constants or `computed()` so the check sees them.
   **Reusable UI is an Angular component** in `apps/client/src/app/ui` (styled native controls are
   attribute components, e.g. `button[bnButton]`), never a shared CSS class or `@apply` recipe.
+  One component or directive per file, named after it (`text-field.ts` → `TextField`); related
+  ones share a folder (`ui/fields/`). Trivial one-liners (e.g. marker directives) may share a file.
   Hand-written CSS is only for detailed animations (`src/styles/peel.css`, `motion.css`).
   No component styles and no inline styles (CSP, SECURITY.md §7).
 - Advanced features are tucked away; the default UI stays simple.

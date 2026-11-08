@@ -356,8 +356,8 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
   `https:` or `http:` to exactly `localhost`/`127.0.0.1`, without credentials (parsed with `URL`).
   Also, the whole app shell (with
   every vault form) leaves the DOM on lock. `[formRoot]` prevents the native submit, so
-  `form-action 'none'` still holds. Every control is a `*Field` component (`ui/fields.ts`,
-  `ui/password-field.ts`) whose `autocomplete` comes from the form schema and defaults to `off`;
+  `form-action 'none'` still holds. Every control is a `*Field` component (`ui/fields/`)
+  whose `autocomplete` comes from the form schema and defaults to `off`;
   only the auth screen's username and passwords ask for autofill. `off` is a request, not a
   guarantee: Chromium browsers may still offer to save or fill `type=password` inputs. Accepted
   residual risk on the web (Tauri's WebView2 autosave is off, Android WebView doesn't save

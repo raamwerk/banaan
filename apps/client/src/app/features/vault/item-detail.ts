@@ -6,7 +6,14 @@ import { ConflictError, VaultStore } from '../../core/vault.store';
 import { PlatformService } from '../../core/platform.service';
 import { SessionService } from '../../core/session.service';
 import { Button, IconButton } from '../../ui/button';
-import { Avatar, Banner, Card, Disclosure, EmptyState, Page, PageHeader, Row } from '../../ui/layout';
+import { Avatar } from '../../ui/layout/avatar';
+import { Banner } from '../../ui/layout/banner';
+import { Card } from '../../ui/layout/card';
+import { Disclosure } from '../../ui/layout/disclosure';
+import { EmptyState } from '../../ui/layout/empty-state';
+import { Page } from '../../ui/layout/page';
+import { PageHeader } from '../../ui/layout/page-header';
+import { Row } from '../../ui/layout/row';
 import { ToastService } from '../../ui/toasts';
 import { TotpCode } from './totp-code';
 

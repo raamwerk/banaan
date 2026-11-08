@@ -1,9 +1,9 @@
 import type { Signal } from '@angular/core';
 import { type LogicFn, MetadataKey, type PathKind, type SchemaPath, type SchemaPathRules, createMetadataKey, metadata } from '@angular/forms/signals';
-import type { IconName } from './icon';
+import type { IconName } from '../icon';
 
 /**
- * Presentation metadata for the `*Field` controls (`ui/fields.ts`, `ui/password-field.ts`), set in
+ * Presentation metadata for the `*Field` controls (`ui/fields/`), set in
  * the form schema next to the validation rules:
  *
  *   form(model, (s) => {

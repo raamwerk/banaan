@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PlatformService } from '../../core/platform.service';
-import { EmptyState } from '../../ui/layout';
+import { EmptyState } from '../../ui/layout/empty-state';
 import { VaultList } from './vault-list';
 
 /**

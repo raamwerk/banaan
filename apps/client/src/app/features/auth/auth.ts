@@ -5,12 +5,16 @@ import { measure, type Strength } from '../../core/strength';
 import { PlatformService } from '../../core/platform.service';
 import { ClipboardService } from '../../core/clipboard.service';
 import { Button } from '../../ui/button';
-import { autocomplete, hint, inputMode, inputType, label, mono, placeholder } from '../../ui/field-metadata';
-import { SwitchField, TextField, TextareaField } from '../../ui/fields';
-import { Banner, SecretBlock, Spinner } from '../../ui/layout';
+import { autocomplete, hint, inputMode, inputType, label, mono, placeholder } from '../../ui/fields/field-metadata';
+import { SwitchField } from '../../ui/fields/switch-field';
+import { TextField } from '../../ui/fields/text-field';
+import { TextareaField } from '../../ui/fields/textarea-field';
+import { Banner } from '../../ui/layout/banner';
+import { SecretBlock } from '../../ui/layout/secret-block';
+import { Spinner } from '../../ui/layout/spinner';
 import { StrengthMeter } from '../../ui/strength-meter';
 import { Logo } from '../../ui/logo';
-import { PasswordField } from '../../ui/password-field';
+import { PasswordField } from '../../ui/fields/password-field';
 
 type Mode = 'server' | 'setup' | 'signin' | 'register' | 'recover' | 'unlock' | 'kit';
 

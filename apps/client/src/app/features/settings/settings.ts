@@ -7,11 +7,18 @@ import { KdbxError } from '../../core/import/kdbx-import';
 import { SessionService } from '../../core/session.service';
 import { VaultStore } from '../../core/vault.store';
 import { Button } from '../../ui/button';
-import { accept, hint, label, options } from '../../ui/field-metadata';
-import { FileField, SelectField } from '../../ui/fields';
+import { accept, hint, label, options } from '../../ui/fields/field-metadata';
+import { FileField } from '../../ui/fields/file-field';
+import { SelectField } from '../../ui/fields/select-field';
 import { Icon } from '../../ui/icon';
-import { Card, Disclosure, Page, PageHeader, Row, SecretBlock, Spinner } from '../../ui/layout';
-import { PasswordField } from '../../ui/password-field';
+import { Card } from '../../ui/layout/card';
+import { Disclosure } from '../../ui/layout/disclosure';
+import { Page } from '../../ui/layout/page';
+import { PageHeader } from '../../ui/layout/page-header';
+import { Row } from '../../ui/layout/row';
+import { SecretBlock } from '../../ui/layout/secret-block';
+import { Spinner } from '../../ui/layout/spinner';
+import { PasswordField } from '../../ui/fields/password-field';
 import { ToastService } from '../../ui/toasts';
 
 const IMPORT_ERRORS: Record<KdbxError['kind'], string> = {

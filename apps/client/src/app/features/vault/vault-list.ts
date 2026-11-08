@@ -5,10 +5,14 @@ import type { Item, ItemType } from '../../core/model';
 import { SessionService } from '../../core/session.service';
 import { VaultStore } from '../../core/vault.store';
 import { Button, IconButton } from '../../ui/button';
-import { hideLabel, icon, inputType, label, placeholder } from '../../ui/field-metadata';
-import { FieldSuffix, TextField } from '../../ui/fields';
+import { hideLabel, icon, inputType, label, placeholder } from '../../ui/fields/field-metadata';
+import { FieldSuffix } from '../../ui/fields/field-slots';
+import { TextField } from '../../ui/fields/text-field';
 import { Icon } from '../../ui/icon';
-import { Avatar, Banner, Chip, EmptyState } from '../../ui/layout';
+import { Avatar } from '../../ui/layout/avatar';
+import { Banner } from '../../ui/layout/banner';
+import { Chip } from '../../ui/layout/chip';
+import { EmptyState } from '../../ui/layout/empty-state';
 
 type Filter = 'all' | 'login' | 'note' | 'favorite';
 

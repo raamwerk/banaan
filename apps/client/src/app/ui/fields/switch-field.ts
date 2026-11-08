@@ -1,0 +1,40 @@
+import { Component, ElementRef, model, viewChild } from '@angular/core';
+import { type FormCheckboxControl } from '@angular/forms/signals';
+import { FieldUi } from './field-ui';
+import { FieldMessage } from './field-message';
+
+/** On/off switch backed by a real checkbox, label beside it. Metadata: label, hint. */
+@Component({
+  selector: 'bn-switch-field',
+  imports: [FieldMessage],
+  host: { class: 'block' },
+  template: `
+    <label [for]="ui.id()" class="flex cursor-pointer items-center justify-between gap-4 py-1.5 has-disabled:cursor-not-allowed">
+      <span class="text-[0.9375rem] text-ink-800">{{ ui.label() }}</span>
+      <input
+        #control
+        type="checkbox"
+        role="switch"
+        [id]="ui.id()"
+        [checked]="checked()"
+        (change)="checked.set(control.checked)"
+        (blur)="ui.touch()"
+        [disabled]="ui.disabled()"
+        [required]="ui.required()"
+        [attr.aria-invalid]="ui.invalid() ? 'true' : null"
+        [attr.aria-describedby]="ui.describedBy()"
+        class="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-ink-900/15 transition-colors duration-200 before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-sm before:transition-transform before:duration-200 before:ease-spring checked:bg-stem-500 checked:before:translate-x-4 disabled:cursor-not-allowed disabled:opacity-60"
+      />
+    </label>
+    <bn-field-message [ui]="ui" />
+  `,
+})
+export class SwitchField implements FormCheckboxControl {
+  readonly checked = model(false);
+  protected readonly ui = new FieldUi();
+  private readonly control = viewChild.required<ElementRef<HTMLInputElement>>('control');
+
+  focus(options?: FocusOptions): void {
+    this.control().nativeElement.focus(options);
+  }
+}

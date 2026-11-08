@@ -1,10 +1,13 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormField, form, maxLength, required, validate } from '@angular/forms/signals';
-import { configureBanaanTest } from '../testing';
+import { configureBanaanTest } from '../../testing';
 import { accept, autocomplete, hideLabel, hint, label, mono, options, placeholder } from './field-metadata';
-import { FileField, SelectField, SwitchField, TextField } from './fields';
+import { FileField } from './file-field';
 import { PasswordField } from './password-field';
+import { SelectField } from './select-field';
+import { SwitchField } from './switch-field';
+import { TextField } from './text-field';
 
 @Component({
   imports: [FormField, FileField, PasswordField, SelectField, SwitchField, TextField],
