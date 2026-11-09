@@ -528,6 +528,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-11-09 | Desktop and Android workflows made manual-only | secrets-leak-guard | Pass. Trigger narrowed to `workflow_dispatch` (write access only, no inputs); CI and gitleaks still run on every push and PR. |
 | 2026-11-07 | Tailwind CSS migration and client redesign (CSP, templates, supply chain) | appsec-reviewer | Pass with findings: 1 Low, from before the migration (in the split view a revealed password and an open delete confirmation carried over to the next item). Fixed; regression test in `features/vault/item-detail.spec.ts`. |
 | 2026-11-07 | Tailwind CSS migration | secrets-leak-guard | Pass. |
 | 2026-11-07 | Signal Forms migration, vendored `angular-developer` skill | appsec-reviewer | Pass with findings: 5 Low, three from before the migration. Server-URL check accepted `http://localhost.evil…` / `http://localhost@evil…` (now parsed with `URL`); setup token and recovery key survived an auth mode change (now cleared); a stale strength estimate could let a weak master password through when submitting quickly (now bound to the exact input); the skill's unpinned install advice is explicitly overruled (CLAUDE.md §7, §10 above); failed-attempt behaviour documented (§7). All fixed; tests in `features/forms.spec.ts`. |

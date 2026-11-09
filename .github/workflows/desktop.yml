@@ -2,10 +2,9 @@
 # signing needs the forker's own certificates as repository secrets (docs/architecture/platform-shells.md).
 name: Desktop
 
+# Manual runs only (Actions tab → Run workflow, or `gh workflow run`): these builds are slow and,
+# on private repositories, macOS and Windows minutes count extra against the free allowance.
 on:
-  push:
-    branches: [main]
-    paths: ['apps/client/**', 'apps/desktop/**', 'packages/**', 'pnpm-lock.yaml']
   workflow_dispatch:
 
 permissions:

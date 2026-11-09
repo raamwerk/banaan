@@ -2,10 +2,9 @@
 # keystore as repository secrets (docs/architecture/platform-shells.md).
 name: Android
 
+# Manual runs only (Actions tab → Run workflow, or `gh workflow run`): the build is slow and uses
+# Actions minutes, which are limited on private repositories.
 on:
-  push:
-    branches: [main]
-    paths: ['apps/client/**', 'apps/mobile/**', 'packages/**', 'pnpm-lock.yaml']
   workflow_dispatch:
 
 permissions:
