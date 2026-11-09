@@ -8,7 +8,7 @@
     "dev:reset": "node scripts/dev-reset.mjs",
     "build:web": "ng build && node scripts/csp-hashes.mjs",
     "test": "pnpm run test:packages && pnpm run test:server && pnpm run test:client",
-    "test:packages": "pnpm --filter ./packages/* test",
+    "test:packages": "pnpm --filter \"./packages/*\" test",
     "test:server": "pnpm --filter @banaan/server test",
     "test:client": "ng test --watch=false",
     "e2e": "pnpm --filter @banaan/e2e test",

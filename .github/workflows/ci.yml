@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Manual runs also make gitleaks scan the full history (push runs scan only the pushed commits).
+  workflow_dispatch:
 
 permissions:
   contents: read
