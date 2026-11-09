@@ -16,7 +16,7 @@ What is built and what is still planned is tracked per feature in [ROADMAP.md](R
              │  ─ VaultStore (decrypted signals)                ─ OPAQUE client                       │
              │  ─ IndexedDB cache (ciphertext only)             ─ all keys, KeePass import, generator │
              └───────────────┬───────────────────────────────────────────────────────────────────────┘
-       Web (same origin)     │ HTTPS, JSON, Bearer tokens          Tauri (Windows/macOS/Linux)
+       Web (same origin)     │ HTTPS, JSON, Bearer tokens          Tauri (Windows)
        Capacitor (Android)   ▼                                     shells host the same build
              ┌──────────── Cloudflare Worker (Hono) ────────────┐
              │ /api: OPAQUE auth, sessions, invites, vaults,    │──► D1 (SQLite): OPAQUE records, wrapped

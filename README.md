@@ -1,7 +1,7 @@
 # 🍌 Banaan
 
 An open-source (MIT), self-hostable, **zero-knowledge** password manager. It runs on the web, on
-Windows/macOS/Linux (Tauri) and on Android (Capacitor), and you can host it on **your own
+Windows (Tauri) and on Android (Capacitor), with iOS, macOS and Linux planned, and you can host it on **your own
 Cloudflare account on the free plan**.
 
 > **Status:** early development, not yet independently audited. Don't trust it with real secrets

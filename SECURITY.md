@@ -535,6 +535,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-11-09 | Desktop workflow limited to Windows, platform docs | secrets-leak-guard | Pass. |
 | 2026-11-09 | Gradle distribution checksum pin | secrets-leak-guard | Pass. |
 | 2026-11-09 | Desktop and Android workflows made manual-only | secrets-leak-guard | Pass. Trigger narrowed to `workflow_dispatch` (write access only, no inputs); CI and gitleaks still run on every push and PR. |
 | 2026-11-07 | Tailwind CSS migration and client redesign (CSP, templates, supply chain) | appsec-reviewer | Pass with findings: 1 Low, from before the migration (in the split view a revealed password and an open delete confirmation carried over to the next item). Fixed; regression test in `features/vault/item-detail.spec.ts`. |

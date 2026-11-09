@@ -16,7 +16,7 @@ Phase 1 (foundation + core) is done: one personal vault per user with logins, TO
 synced through a self-hosted Cloudflare Worker, readable offline, on web, Windows and Android.
 The biggest gaps are **sharing**, **offline editing**, **PIN unlock**, **encrypted
 export/import**, **account maintenance** (password change, key rotation) and **real-device
-testing** of the native apps.
+testing** of the native apps. **iOS, macOS and Linux** are planned but not built yet.
 
 ## Accounts & sign-in
 
@@ -128,12 +128,14 @@ testing** of the native apps.
 | Feature | Status | Notes / where |
 |---|---|---|
 | Web app served by the Worker | ✅ | Strict CSP, Trusted Types, SRI |
-| Windows desktop (Tauri, NSIS + MSI) | 🟡 | Builds locally; **never launched or manually tested**; unsigned |
-| Android (Capacitor) | 🟡 | Debug APK builds and manifest verified; **never run on a device/emulator**; no release signing |
+| Windows desktop (Tauri, NSIS + MSI) | 🟡 | Builds locally and in CI (`desktop.yml`, manual); **never launched or manually tested**; unsigned |
+| Android (Capacitor) | 🟡 | Debug APK builds locally and in CI (`android.yml`, manual); **never run on a device/emulator**; no release signing |
 | Code signing (desktop, Android release) | ⬜ | Forks add their own keys as CI secrets ([platform-shells.md](docs/architecture/platform-shells.md)) |
 | Auto-update for desktop | ⬜ | |
 | Native sensitive-clipboard bridges (Android, Windows) | ⬜ | SECURITY.md §9 |
-| macOS / Linux desktop, iOS | 💭 | Not targeted; code is mostly portable |
+| macOS desktop (Tauri) | ⬜ | Planned. Tauri supports it; needs a CI build, the `tauri://localhost` origin (already in the default `ALLOWED_ORIGINS`), real-device testing and Apple code signing/notarisation |
+| Linux desktop (Tauri) | ⬜ | Planned. Tauri supports it (WebKitGTK); needs a CI build, packaging (AppImage / deb / rpm) and testing |
+| iOS (Capacitor) | ⬜ | Planned. Capacitor supports it; needs an `ios/` project, the lock-on-background and screenshot protection equivalents of Android's (SECURITY.md §8), a Mac to build, and Apple signing |
 | Browser extension / autofill (web, Android Autofill) | 💭 | Not in the original plan |
 
 ## Self-hosting & operations
