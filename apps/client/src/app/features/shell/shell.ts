@@ -24,15 +24,15 @@ import { Toasts } from '../../ui/toasts';
         class="sticky top-0 z-30 flex items-center gap-1 border-b border-ink-900/6 bg-banana-50/85 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-lg"
       >
         <div class="flex h-14 flex-1 items-center gap-2.5 pl-1">
-          <bn-logo [peeled]="true" class="size-8" />
-          <span class="text-lg font-bold tracking-tight">Banaan</span>
+          <bn-logo class="size-8" />
+          <span class="font-display text-lg font-semibold">Banaan</span>
           <span [class]="statusDot()" [attr.title]="statusText()"></span>
         </div>
         <button bnIconButton icon="refresh" type="button" (click)="vault.sync()" [disabled]="vault.syncing() || !session.online()" aria-label="Sync now"></button>
         <button bnIconButton icon="lock" type="button" (click)="session.lock()" aria-label="Lock" data-testid="lock"></button>
       </header>
 
-      <main class="min-w-0"><router-outlet /></main>
+      <main class="min-w-0 [view-transition-name:bn-main]"><router-outlet /></main>
 
       <nav
         class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-ink-900/6 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg"
@@ -49,8 +49,8 @@ import { Toasts } from '../../ui/toasts';
       <div class="grid min-h-dvh grid-cols-[15rem_minmax(0,1fr)]">
         <aside class="sticky top-0 flex h-dvh flex-col gap-1 border-r border-ink-900/6 bg-banana-100/60 px-3 py-5" data-testid="side-nav">
           <div class="mb-6 flex items-center gap-2.5 px-2">
-            <bn-logo [peeled]="true" class="size-9" />
-            <span class="text-xl font-bold tracking-tight">Banaan</span>
+            <bn-logo class="size-9" />
+            <span class="font-display text-xl font-semibold">Banaan</span>
           </div>
           <nav class="flex flex-col gap-1" aria-label="Main">
             @for (l of links; track l.path) {
@@ -68,7 +68,7 @@ import { Toasts } from '../../ui/toasts';
             <button bnButton variant="secondary" icon="lock" block type="button" (click)="session.lock()" data-testid="lock">Lock</button>
           </div>
         </aside>
-        <main class="min-w-0"><router-outlet /></main>
+        <main class="min-w-0 [view-transition-name:bn-main]"><router-outlet /></main>
       </div>
     }
     <bn-toasts />

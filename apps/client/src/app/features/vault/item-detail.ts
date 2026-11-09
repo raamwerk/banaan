@@ -55,7 +55,7 @@ export function safeHttpUrl(raw: string): string | undefined {
         <div class="flex items-center gap-4">
           <bn-avatar large [name]="e.item.name" [kind]="e.item.type" />
           <div class="min-w-0">
-            <h1 class="truncate text-2xl font-bold tracking-tight" data-testid="item-name">{{ e.item.name || 'Untitled' }}</h1>
+            <h1 class="truncate text-2xl font-semibold" data-testid="item-name">{{ e.item.name || 'Untitled' }}</h1>
             <p class="text-sm text-ink-500">{{ e.item.type === 'login' ? 'Login' : 'Secure note' }}</p>
           </div>
         </div>
@@ -121,7 +121,7 @@ export function safeHttpUrl(raw: string): string | undefined {
         </bn-disclosure>
       </bn-page>
     } @else {
-      <bn-empty-state heading="Not found">
+      <bn-empty-state icon="search" heading="Not found">
         This item no longer exists.
         <a bnButton variant="secondary" size="sm" actions routerLink="/" class="mt-2">Back to vault</a>
       </bn-empty-state>

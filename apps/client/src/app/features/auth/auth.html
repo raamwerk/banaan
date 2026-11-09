@@ -8,34 +8,34 @@
     autocomplete="off"
   >
     <div class="mb-7 flex flex-col items-center gap-3 text-center">
-      <bn-logo [peeled]="mode() === 'kit'" class="size-16 drop-shadow-md" [class.animate-wobble]="busy()" />
+      <bn-logo class="size-16 drop-shadow-md" [class.animate-wobble]="busy()" />
       @switch (mode()) {
         @case ('server') {
-          <h1 class="text-2xl font-bold tracking-tight text-ink-900">Banaan</h1>
+          <h1 class="text-2xl font-semibold text-ink-900">Banaan</h1>
           <p class="text-sm leading-relaxed text-ink-600">Which Banaan server do you use?</p>
         }
         @case ('setup') {
-          <h1 class="text-2xl font-bold tracking-tight text-ink-900">Welcome to Banaan</h1>
+          <h1 class="text-2xl font-semibold text-ink-900">Welcome to Banaan</h1>
           <p class="text-sm leading-relaxed text-ink-600">Create the first account. It becomes the administrator of this server.</p>
         }
         @case ('signin') {
-          <h1 class="text-2xl font-bold tracking-tight text-ink-900">Sign in</h1>
+          <h1 class="text-2xl font-semibold text-ink-900">Sign in</h1>
           <p class="text-sm leading-relaxed text-ink-600">Your vault is encrypted on this device before it ever leaves.</p>
         }
         @case ('register') {
-          <h1 class="text-2xl font-bold tracking-tight text-ink-900">Join with an invite</h1>
+          <h1 class="text-2xl font-semibold text-ink-900">Join with an invite</h1>
           <p class="text-sm leading-relaxed text-ink-600">Ask the administrator of this server for an invite code.</p>
         }
         @case ('recover') {
-          <h1 class="text-2xl font-bold tracking-tight text-ink-900">Recover your account</h1>
+          <h1 class="text-2xl font-semibold text-ink-900">Recover your account</h1>
           <p class="text-sm leading-relaxed text-ink-600">Use your recovery key to choose a new master password.</p>
         }
         @case ('unlock') {
-          <h1 class="text-2xl font-bold tracking-tight text-ink-900">Locked</h1>
+          <h1 class="text-2xl font-semibold text-ink-900">Locked</h1>
           <p class="text-sm leading-relaxed text-ink-600">Hi {{ session.account()?.username }}, enter your master password to peel.</p>
         }
         @case ('kit') {
-          <h1 class="text-2xl font-bold tracking-tight text-ink-900">Your recovery key</h1>
+          <h1 class="text-2xl font-semibold text-ink-900">Your recovery key</h1>
           <p class="text-sm leading-relaxed text-ink-600">
             If you forget your password, this key is the only way back in. Nobody else can reset it — not even the server. Keep it as safe as your password.
           </p>

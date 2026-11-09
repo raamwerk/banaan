@@ -302,8 +302,13 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
 - **Subresource integrity** for the page's scripts, including lazily loaded chunks (import map).
   Web Workers are not covered: browsers apply neither import maps nor an integrity option to a
   worker's top-level script or to its imports. Workers are same-origin and served with the same
-  headers.
-- **No third-party origins:** no web fonts, CDNs, analytics or telemetry. System fonts only.
+  headers. The stylesheet is SRI-protected too; the fonts it references (`media/*.woff2`) cannot
+  carry integrity (browsers have none for `@font-face`), but their URLs come from that protected
+  stylesheet, are same-origin and content-hashed, and sit in the same trust boundary as the
+  scripts (§9).
+- **No third-party origins:** no CDNs, analytics or telemetry, and no third-party font services. The
+  two fonts (Fredoka, Nunito) are bundled into the build and served from our own origin
+  (`font-src 'self'` on web, Tauri and Android), so loading them reveals nothing to anyone else.
 - **XSS:** Angular templates only (auto-escaping). Lint bans `innerHTML`, `outerHTML`,
   `insertAdjacentHTML`, `bypassSecurityTrust*`, `eval`, `new Function`, `localStorage` and
   `sessionStorage`. Item URLs are opened only for `http:`/`https:`, with `noopener noreferrer`.
@@ -449,6 +454,13 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
   scripts, so `allowBuilds` stays unchanged. Like every lint plugin it executes
   with the developer's and CI's permissions, which is the accepted cost of a maintained, AST-based
   check over a hand-written regex script. Review autofix diffs like any other change.
+- **Fonts:** `@fontsource-variable/fredoka` and `@fontsource-variable/nunito` (5.3.0, exact,
+  dev-only, SIL OFL 1.1, released 2026-07-19). They contain CSS/SCSS, JSON metadata, an empty type-declaration
+  stub and `woff2` files: no JavaScript, no dependencies, no install scripts. Only `wght.css`
+  (upright, variable weight) is imported, so 8 `woff2` subsets ship. The build copies the files into the app, so they ship to users
+  as static fonts from our own origin. A font file is parsed by the browser engine; that is the
+  accepted residual risk of any font, kept small by pinning, the lockfile integrity hashes and
+  well-known upstream sources.
 - Build-time tool downloads: the Tauri CLI fetches its NSIS/WiX packaging tools from Tauri's
   official releases and validates their hashes; the Android command-line tools are verified
   against the SHA-1 published in Google's repository index.
@@ -476,6 +488,9 @@ independent audit.
 | 2026-11-07 | `*Field` controls with schema metadata; KeePass import as a signal form; OnPush declarations removed | appsec-reviewer | Pass with findings: 2 Low. L1: `autocomplete="off"` overclaimed for Chromium password inputs, and the import had become a native form submit (now `submit()` from a plain button; residual risk accepted in §7). L2: the key file stayed selected after an import (now everything is cleared on success), and a failed auto-lock save left the select showing an inactive value (now snaps back with an error toast). Info: password reveal now resets when the field is cleared. |
 | 2026-11-07 | Same change, plus the OnPush commit | secrets-leak-guard | Pass. |
 | 2026-11-08 | Canonical Tailwind class lint (`eslint-plugin-better-tailwindcss` 4.10.0, dev-only) and class rewrites | secrets-leak-guard | Pass; all new lockfile entries resolve from the public npm registry. |
+| 2026-11-08 | Design pass: logo and app icons, two-half peel, self-hosted fonts (`@fontsource-variable/fredoka`, `nunito` 5.3.0) | appsec-reviewer | Pass with findings: 2 Low, documentation only. The font packages were described as "only CSS and woff2" (they also hold SCSS, JSON and an empty type stub; corrected in §10), and §7 didn't say that `@font-face` files can't carry SRI (added, with why that is within the trust model). CSP verified on web, Tauri and Android; nothing loads from a third-party origin. |
+| 2026-11-08 | Design pass | secrets-leak-guard | Pass; icon files carry no metadata chunks; new lockfile entries resolve from the public npm registry. |
+| 2026-11-09 | Design pass follow-up: key icon, curling peel, content-only route transitions (final pre-commit diff) | secrets-leak-guard | Pass; no deployment details, generated config or metadata in the diff (gitleaks not installed locally, CI runs it). |
 | 2026-11-06 | client engine & session flows (crypto) | crypto-auditor | Pass with findings: 1 Medium (a lost finish response could lose the new recovery key), 5 Low (error-path wipes, unvalidated server responses, recovery/finish not proving AK, overstated rotation docs, renew signing out on any error), 7 Info. All fixed; regression tests in `apps/client/src/app/core/audit-regressions.spec.ts` and `apps/server/test/review-regressions.spec.ts`. |
 | 2026-11-06 | client, importer, Tauri/Capacitor shells | appsec-reviewer | Pass with findings: 3 Medium (stuck worker blocks locking via KDBX, clipboard clear failing when unfocused, plaintext resurrected by an in-flight save), 8 Low, Info. All fixed or documented (§7–§9); the KDBX parser moved to an isolated worker. |
 | 2026-11-06 | whole repository | secrets-leak-guard | Pass. Added a CI guard for real D1 ids and a narrow gitleaks allowlist for test-only tokens. |

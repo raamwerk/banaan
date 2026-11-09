@@ -9,7 +9,7 @@ import { FieldMessage } from './field-message';
   host: { class: 'flex flex-col gap-1.5' },
   template: `
     @if (ui().label()) {
-      <label [for]="ui().id()" class="text-sm font-medium text-ink-700" [class.sr-only]="ui().hideLabel()">{{ ui().label() }}</label>
+      <label [for]="ui().id()" class="text-sm font-semibold text-ink-700" [class.sr-only]="ui().hideLabel()">{{ ui().label() }}</label>
     }
     <ng-content />
     <bn-field-message [ui]="ui()" />

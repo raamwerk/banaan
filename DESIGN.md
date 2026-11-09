@@ -6,17 +6,23 @@ desktop and mobile, and only the layout adapts.
 
 ## The peel (core metaphor)
 
-- **Locked = inside the peel.** Before sign-in or unlock the whole screen is a **darker, ripe
-  yellow** peel: four vertical strips joined at the bottom, with a little brown stem at the top and
-  brown tips. The sign-in / unlock card floats on the peel.
-- **Unlocked = the fruit.** On unlock the four strips fold outward and downward around their
-  bottom edge (3D, staggered from the centre outwards, ~950 ms), revealing the **light, creamy
-  yellow** fruit, which is the app. The page background shifts from peel to fruit at the same time.
-- **Locking reverses it:** the strips appear and fold back up, and the vault UI is removed.
+- **Locked = inside the peel.** Before sign-in or unlock the whole screen is a **ripe yellow**
+  peel in two halves, split by one seam through the centre at **30° from vertical** (leaning like
+  "/"). Each half shades darker towards the seam, like the curve of the fruit, so the seam reads as
+  a crease. No stem, no brown tips, no light gaps. The sign-in / unlock card floats on the peel.
+- **Unlocked = the fruit.** On unlock the halves peel apart like a banana skin opening along a
+  slit: starting at the seam, each half curls over towards the viewer and rolls outward to its
+  own edge, showing its cream inside, until it has rolled off the screen (3D, ~800 ms, the right
+  half 80 ms after the left). The strip in the crease is shaded slightly so the roll reads as a
+  curl. This reveals the **light, creamy yellow** fruit, which is the app. The page background
+  shifts from peel to fruit at the same time.
+- **Locking reverses it:** the halves roll back in from the edges and close at the seam, and the
+  vault UI is removed.
 - The recovery kit is shown on the closed peel; the peel only opens after the user confirms they
   stored the key.
-- Implementation: `ui/peel.ts` + `src/styles/peel.css`. `App` sets `html[data-locked]`, which
-  drives the `locked:` Tailwind variant.
+- Implementation: `ui/peel.ts` + `src/styles/peel.css`. Each half is a chain of 16 hinged strips
+  parallel to the seam (in a frame rotated by 30°); a bend travels from hinge to hinge, which makes
+  the rolling crease. `App` sets `html[data-locked]`, which drives the `locked:` Tailwind variant.
 
 ## Visual language
 
@@ -30,16 +36,20 @@ desktop and mobile, and only the layout adapts.
   ink block, so they stand out and are easy to read and transcribe.
 - **Shape:** rounded throughout: fields `rounded-xl`, cards `rounded-2xl`, the auth card and FAB
   larger; buttons and chips are pills.
-- **Type:** the system UI font (no web fonts: privacy and CSP). Titles are bold with tight
-  tracking; field labels in cards are small caps.
+- **Type:** playful but readable, self-hosted (no third-party font requests; CSP `font-src
+  'self'`, works offline). **Nunito** (rounded) for text, fields and buttons (`font-sans`);
+  **Fredoka** (bubbly) for headings, the wordmark and avatar initials (`font-display`; `h1–h3` get
+  it automatically). Headings are semibold with normal tracking; field labels are small semibold
+  text. Monospace stays the system mono for secrets.
 
 ## Tokens (`apps/client/src/styles.css`, Tailwind `@theme`)
 
 | Token | Values | Use |
 |---|---|---|
-| `banana-50…900` | `#fffdf4` → `#efb715` (500) → `#563a0f` | fruit (50–200), peel (400–600), tips and stem (800–900) |
+| `banana-50…900` | `#fffdf4` → `#efb715` (500) → `#563a0f` | fruit (50–200), peel (300–700), deep accents (800–900) |
 | `ink-50…900` | `#faf8f3` → `#231c10` | text, borders, dark surfaces, primary buttons |
 | `stem-100/500/600` | `#e7f2da` / `#4f8a2b` / `#3e6e21` | success, synced, TOTP ring, notes avatar |
+| `font-sans`, `font-display` | Nunito, Fredoka (variable, self-hosted) | text and fields; headings, wordmark, avatars |
 | `focus` | `#1f5fbf` | focus rings (`:focus-visible`, always visible) |
 | breakpoints `md` / `lg` | 720 px / 1080 px | the size classes below |
 | `ease-spring`, `ease-smooth` | cubic-béziers | pops and entrances |
@@ -83,14 +93,20 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
 | Utility | Duration | Used for |
 |---|---|---|
 | `animate-fade-in` / `animate-fade-out` | 240 / 140 ms | fades, empty states, the shell |
-| `animate-rise` / `animate-sink` | 420 / 240 ms | screen entrances (`bn-page`), list rows (staggered), menus |
+| `animate-rise` / `animate-sink` | 420 / 240 ms | list rows (staggered), menus, inline panels |
 | `animate-pop` / `animate-pop-out` | 260 / 140 ms | the auth card, toasts |
 | `animate-shake` | 420 ms | wrong password |
 | `animate-wobble` | 1.1 s loop | the banana while booting or busy |
-| peel | 950 ms | peel open/close (`peel.css`) |
+| peel | ~800 ms | peel open/close (`peel.css`) |
+| route: forward / back | 260 / 340 ms | deeper into the vault (list → item → edit) slides the new screen in from the end; back from the start |
+| route: switch | 140 + 300 ms | another section or a sibling item: crossfade with a small lift |
 
 - Angular's `animate.enter` / `animate.leave` take these utility classes; route changes use the
-  View Transitions API. Small state changes (hover, press, switches, chevrons, the FAB's
+  View Transitions API (`core/route-transitions.ts`, keyframes in `motion.css`). Only the content
+  area animates (`bn-main`, and the detail pane `bn-detail` in the split view): the header, bottom
+  navigation and sidebar never move. The kind of navigation picks the animation. In the split
+  view, navigating within the vault (opening an item, "+" new entry) leaves the list pane still
+  and animates only the detail pane. Small state changes (hover, press, switches, chevrons, the FAB's
   plus → close) use Tailwind transitions.
 - `prefers-reduced-motion: reduce` collapses every animation and transition (`motion.css`); the
   peel then simply fades.
@@ -134,5 +150,9 @@ first launch.
 
 ## Iconography & logo
 
-Hand-drawn 24×24 stroke icons (`ui/icon.ts`). The logo is a banana: whole when locked, peeled
-open when unlocked (`ui/logo.ts`).
+Hand-drawn 24×24 stroke icons (`ui/icon.ts`). The logo is always the **whole banana**
+(`ui/logo.ts`): a plump crescent from a short curved stem at the top end to the small dark tip
+at the other end, with a soft ridge and highlight. `public/favicon.svg` is the same drawing, and
+the desktop and Android icons are rendered from it (`pnpm --filter @banaan/desktop icons`, then
+copy the Android mipmaps into `apps/mobile/android/.../res`). Empty states use an icon that
+says what is (not) there (`bn-empty-state icon="…"`), not the logo.

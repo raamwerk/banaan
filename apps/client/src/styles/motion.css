@@ -65,20 +65,111 @@
   }
 }
 
-/* Route transitions (View Transitions API). */
-::view-transition-old(root) {
-  animation: bn-fade-out 140ms linear both;
-}
+/*
+ * Route transitions (View Transitions API, core/route-transitions.ts). The page itself (root) does
+ * not animate, so the header, navigation and sidebar stay perfectly still; only the content area
+ * (bn-main, and the detail pane bn-detail in the split view) moves. html[data-nav] says how:
+ * forward slides the new screen in from the end, back from the start, switch crossfades with a lift.
+ */
+::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: bn-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: none;
+}
+::view-transition-group(bn-main),
+::view-transition-group(bn-detail) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-smooth);
+}
+/* Clip the sliding screens to the content area, so nothing slides under the navigation. */
+::view-transition-image-pair(bn-main),
+::view-transition-image-pair(bn-detail) {
+  overflow: clip;
+}
+
+/* switch (also the default) */
+::view-transition-old(bn-main),
+::view-transition-old(bn-detail) {
+  animation: bn-vt-fade-out 140ms linear both;
+}
+::view-transition-new(bn-main),
+::view-transition-new(bn-detail) {
+  animation: bn-vt-lift-in 300ms var(--ease-smooth) 60ms both;
+}
+
+/* forward / back */
+html[data-nav='forward']::view-transition-old(bn-main),
+html[data-nav='forward']::view-transition-old(bn-detail) {
+  animation: bn-vt-out-start 260ms var(--ease-smooth) both;
+}
+html[data-nav='forward']::view-transition-new(bn-main),
+html[data-nav='forward']::view-transition-new(bn-detail) {
+  animation: bn-vt-in-end 340ms var(--ease-smooth) both;
+}
+html[data-nav='back']::view-transition-old(bn-main),
+html[data-nav='back']::view-transition-old(bn-detail) {
+  animation: bn-vt-out-end 260ms var(--ease-smooth) both;
+}
+html[data-nav='back']::view-transition-new(bn-main),
+html[data-nav='back']::view-transition-new(bn-detail) {
+  animation: bn-vt-in-start 340ms var(--ease-smooth) both;
+}
+
+/*
+ * Split view, within the vault: the list pane belongs to both screens, so the content area holding
+ * it stays put (the new snapshot simply replaces the old) and only the detail pane (bn-detail) moves.
+ */
+html[data-layout='expanded'][data-nav-within='vault']::view-transition-group(bn-main),
+html[data-layout='expanded'][data-nav-within='vault']::view-transition-new(bn-main) {
+  animation: none;
+}
+html[data-layout='expanded'][data-nav-within='vault']::view-transition-old(bn-main) {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes bn-vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes bn-vt-lift-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+}
+@keyframes bn-vt-out-start {
+  to {
+    opacity: 0;
+    transform: translateX(-12%);
+  }
+}
+@keyframes bn-vt-in-end {
+  from {
+    opacity: 0;
+    transform: translateX(18%);
+  }
+}
+@keyframes bn-vt-out-end {
+  to {
+    opacity: 0;
+    transform: translateX(12%);
+  }
+}
+@keyframes bn-vt-in-start {
+  from {
+    opacity: 0;
+    transform: translateX(-18%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after,
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;

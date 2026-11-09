@@ -13,7 +13,7 @@ export class Avatar {
   protected readonly letter = computed(() => ([...this.name().trim()][0] ?? '•').toUpperCase());
   protected readonly classes = computed(
     () =>
-      'grid shrink-0 place-items-center font-bold ' +
+      'grid shrink-0 place-items-center font-display font-semibold ' +
       (this.large() ? 'size-14 rounded-2xl text-2xl ' : 'size-10 rounded-xl text-base ') +
       (this.kind() === 'note' ? 'bg-stem-100 text-stem-600' : 'bg-banana-200 text-banana-900'),
   );

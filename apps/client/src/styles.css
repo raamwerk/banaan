@@ -7,6 +7,10 @@
  * styles, so the CSP stays `style-src 'self'` on every platform (SECURITY.md §7).
  */
 @import 'tailwindcss' source('.');
+/* Self-hosted variable fonts (SIL OFL, SECURITY.md §10): served from our own origin, so
+   font-src 'self' holds and they work offline. unicode-range: only the needed subsets load. */
+@import '@fontsource-variable/fredoka/wght.css';
+@import '@fontsource-variable/nunito/wght.css';
 @import './styles/motion.css';
 @import './styles/peel.css';
 
@@ -18,7 +22,10 @@
   --breakpoint-md: 45rem;
   --breakpoint-lg: 67.5rem;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Playful but readable: rounded Nunito for text and fields, bubbly Fredoka for headings and the
+     wordmark (font-display). System fonts are the fallback while they load. */
+  --font-sans: 'Nunito Variable', ui-rounded, 'SF Pro Rounded', ui-sans-serif, system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: 'Fredoka Variable', 'Nunito Variable', ui-rounded, ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
 
   /* Banana: the fruit (50–200) through the ripe peel (400–600) to the brown tips (800–900). */
@@ -69,6 +76,11 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
   }
   :focus-visible {
     outline: 2px solid var(--color-focus);

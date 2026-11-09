@@ -114,7 +114,8 @@ testing** of the native apps.
 
 | Feature | Status | Notes / where |
 |---|---|---|
-| Banana theme, peel-open unlock animation | ✅ | [DESIGN.md](DESIGN.md) |
+| Banana theme, two-half peel with unpeel animation, whole-banana logo | ✅ | [DESIGN.md](DESIGN.md) |
+| Playful self-hosted fonts (Fredoka headings, Nunito text) | ✅ | DESIGN.md "Visual language", SECURITY.md §10 |
 | Tailwind CSS design system with reusable UI components | ✅ | `apps/client/src/app/ui`, DESIGN.md "Building UI" |
 | Smooth transitions, respects reduced motion | ✅ | DESIGN.md "Motion" |
 | Adaptive layout (bottom nav / side nav, compact → expanded) | ✅ | DESIGN.md "Platforms & layout" |

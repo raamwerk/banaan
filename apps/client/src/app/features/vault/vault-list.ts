@@ -23,7 +23,7 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
   template: `
     <div class="sticky top-0 z-20 flex flex-col gap-3 bg-banana-50/90 px-4 pt-5 pb-3 backdrop-blur-lg md:px-6" [class]="pane() ? '' : 'md:pt-8'">
       <div class="flex items-center gap-2">
-        <h1 class="flex-1 text-2xl font-bold tracking-tight">Vault</h1>
+        <h1 class="flex-1 text-2xl font-semibold">Vault</h1>
         <span class="text-sm text-ink-500">{{ vault.items().length }} item{{ vault.items().length === 1 ? '' : 's' }}</span>
       </div>
       <bn-text-field [formField]="search">
@@ -79,9 +79,9 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
         </ul>
       } @else if (!vault.loading()) {
         @if (query() || filter() !== 'all') {
-          <bn-empty-state heading="Nothing matches">Try another search or filter.</bn-empty-state>
+          <bn-empty-state icon="search" heading="Nothing matches">Try another search or filter.</bn-empty-state>
         } @else {
-          <bn-empty-state heading="Your vault is empty">Add your first login with the + button.</bn-empty-state>
+          <bn-empty-state icon="key" heading="Your vault is empty">Add your first login with the + button.</bn-empty-state>
         }
       }
     </div>

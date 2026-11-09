@@ -5,7 +5,7 @@ import { Component, input } from '@angular/core';
   selector: 'bn-fieldset',
   template: `
     <fieldset class="flex min-w-0 flex-col gap-2">
-      <legend class="mb-1.5 text-sm font-medium text-ink-700">{{ legend() }}</legend>
+      <legend class="mb-1.5 text-sm font-semibold text-ink-700">{{ legend() }}</legend>
       <ng-content />
     </fieldset>
   `,
