@@ -28,7 +28,7 @@ too. Humans who update dependencies follow the same rules.
 | GitHub Actions | `.github/workflows/*.yml`, pinned to commit SHAs | updated (new release → new SHA) |
 | Vendored code | OPAQUE glue/WASM hashes in `apps/server/scripts/vendor-opaque.mjs`; `.claude/skills/angular-developer` | **proposed only**, never applied automatically |
 | Tool pins | `scripts/deps/osv-scanner.mjs` | updated like a dependency |
-| Android Gradle | `apps/mobile/android` | out of scope; managed through Capacitor |
+| Android Gradle | `apps/mobile/android` | out of scope; managed through Capacitor. A Gradle wrapper change must update `distributionSha256Sum` (SECURITY.md §10) |
 
 ## 3. Cooldown: 14 days
 
@@ -123,7 +123,7 @@ A change is only proposed when all of these pass (skipped steps are named in the
 3. `pnpm e2e` (needs a Playwright browser; in a cloud session it may not be downloadable, then CI
    runs it on the PR)
 4. Cargo changes: `cargo check --locked` in `apps/desktop/src-tauri` when the system libraries are
-   available. The **desktop** and **android** workflows only run on `main` or by hand: dispatch them
+   available. The **desktop** and **android** workflows only run by hand (cost): dispatch them
    on the PR branch when Cargo, Tauri or Capacitor changed, or list them in the PR as required
    manual checks.
 5. A fresh audit (`pnpm audit`, osv-scanner) shows no new findings.

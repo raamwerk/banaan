@@ -447,6 +447,13 @@ _None recorded yet._
   age check, never the trust policy: security fixes only for GitHub-reviewed, High/Critical
   advisories in shipped code (a fresh "fix" release is exactly what a hijacked maintainer account
   would publish), and the versions already locked when the policy started (expire 2026-11-20).
+- **Gradle wrapper (Android build):** `gradlew` downloads the Gradle distribution named in
+  `apps/mobile/android/gradle/wrapper/gradle-wrapper.properties` and runs it. The download is
+  pinned with `distributionSha256Sum`, so a tampered or substituted archive fails the build instead
+  of running. The value is Gradle's published SHA-256 for that exact archive, cross-checked against
+  both `services.gradle.org/…/<archive>.sha256` and gradle.org/release-checksums; the committed
+  `gradle-wrapper.jar` matches a published wrapper JAR checksum. Changing the Gradle version means
+  updating the checksum the same way, in the same change.
 - **Dependency automation threat model.** The skills run unattended with a GitHub identity that can
   push branches. Risks and mitigations:
   - *Prompt injection:* advisory text, release notes, changelogs, tool output and PR comments are
@@ -528,6 +535,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-11-09 | Gradle distribution checksum pin | secrets-leak-guard | Pass. |
 | 2026-11-09 | Desktop and Android workflows made manual-only | secrets-leak-guard | Pass. Trigger narrowed to `workflow_dispatch` (write access only, no inputs); CI and gitleaks still run on every push and PR. |
 | 2026-11-07 | Tailwind CSS migration and client redesign (CSP, templates, supply chain) | appsec-reviewer | Pass with findings: 1 Low, from before the migration (in the split view a revealed password and an open delete confirmation carried over to the next item). Fixed; regression test in `features/vault/item-detail.spec.ts`. |
 | 2026-11-07 | Tailwind CSS migration | secrets-leak-guard | Pass. |
