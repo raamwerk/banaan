@@ -535,6 +535,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-11-09 | FEATURES.md and roadmap rewrite (docs only) | secrets-leak-guard | Pass. |
 | 2026-11-09 | Desktop workflow limited to Windows, platform docs | secrets-leak-guard | Pass. |
 | 2026-11-09 | Gradle distribution checksum pin | secrets-leak-guard | Pass. |
 | 2026-11-09 | Desktop and Android workflows made manual-only | secrets-leak-guard | Pass. Trigger narrowed to `workflow_dispatch` (write access only, no inputs); CI and gitleaks still run on every push and PR. |

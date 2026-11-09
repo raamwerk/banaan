@@ -1,8 +1,8 @@
 # 🍌 Banaan
 
 An open-source (MIT), self-hostable, **zero-knowledge** password manager. It runs on the web, on
-Windows (Tauri) and on Android (Capacitor), with iOS, macOS and Linux planned, and you can host it on **your own
-Cloudflare account on the free plan**.
+Windows (Tauri) and on Android (Capacitor), with iOS, macOS and Linux planned, and you can host it
+on **your own Cloudflare account on the free plan**.
 
 > **Status:** early development, not yet independently audited. Don't trust it with real secrets
 > yet. See [SECURITY.md](SECURITY.md).
@@ -13,6 +13,9 @@ Cloudflare account on the free plan**.
 - **Offline unlock** from an encrypted on-device cache. **TOTP** codes built in. Password
   generator. **KeePass (.kdbx) import**, done entirely on your device.
 - **A recovery key** instead of an admin "reset": nobody, including the server, can read your vault.
+
+Everything that works today is listed in [FEATURES.md](FEATURES.md); what is coming next (AutoFill,
+a browser extension, sharing, …) is in [ROADMAP.md](ROADMAP.md).
 
 ## Quick start (local, no Cloudflare account needed)
 
@@ -44,7 +47,7 @@ pnpm e2e           # Playwright against a local instance
 ```
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md), [DESIGN.md](DESIGN.md) and [SECURITY.md](SECURITY.md)
-before contributing, and [CONTRIBUTING.md](CONTRIBUTING.md) for commit messages. Feature status and what is still to come: [ROADMAP.md](ROADMAP.md).
+before contributing, and [CONTRIBUTING.md](CONTRIBUTING.md) for commit messages. What works today: [FEATURES.md](FEATURES.md); what is still to come: [ROADMAP.md](ROADMAP.md).
 AI agents: see [CLAUDE.md](CLAUDE.md).
 
 ## License
