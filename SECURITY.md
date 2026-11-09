@@ -507,7 +507,11 @@ _None recorded yet._
 - Build-time tool downloads: the Tauri CLI fetches its NSIS/WiX packaging tools from Tauri's
   official releases and validates their hashes; the Android command-line tools are verified
   against the SHA-1 published in Google's repository index.
-- CI runs gitleaks; the `secrets-leak-guard` agent checks for deployment details before commits.
+- CI runs gitleaks (push runs scan the pushed commits; a manual `workflow_dispatch` run scans the
+  full history); the `secrets-leak-guard` agent checks for deployment details before commits. The
+  gitleaks allowlist (`.gitleaks.toml`) holds test-only paths (server tests, crypto specs, the e2e
+  helpers) and exact test values: the mock/e2e/test bootstrap tokens and the RFC 6238 TOTP test
+  seed in base32 (`GEZDGNBVGY3TQOJQ`).
 - **AI agent skill:** `.claude/skills/angular-developer` is copied verbatim from the official
   `angular/skills` repository (commit `9274c6e`, MIT, Google), not installed with the unpinned
   `npx skills` CLI. It is markdown only (no scripts) and was read before it was added. It is
@@ -536,6 +540,7 @@ independent audit.
 | 2026-11-09 | Design pass follow-up: key icon, curling peel, content-only route transitions (final pre-commit diff) | secrets-leak-guard | Pass; no deployment details, generated config or metadata in the diff (gitleaks not installed locally, CI runs it). |
 | 2026-11-09 | Dependency policy, pnpm cooldown/trust settings, `deps-audit`/`deps-update` skills, `scripts/deps` | appsec-reviewer | Pass with findings: 3 High (no prompt-injection rules for an unattended agent; dependency code runs with a token that could dispatch `deploy.yml`; self-learning could weaken the policy), 5 Medium (security-fix cooldown bypass as an attack path; GitHub tag/path handling in the age check; npm `time` keys; scanner pin trust; threat model undocumented), 6 Low, Info. Fixed: untrusted-input rules, dispatch allowlist and required repo settings, self-learning limited to the own SKILL.md with instructions from `main` and a mechanical `guard`, narrowed security exception, input validation/encoding, verify-then-run scanner, per-commit secrets review, API reviewer for server deps. Accepted (maintainer decision): the osv-scanner pin is trusted from its release's checksum file, without SLSA verification. |
 | 2026-11-09 | Same change | secrets-leak-guard | Pass; no deployment details, account names or repository slugs; the scanner binary is never in the repo (cached outside it). |
+| 2026-11-09 | Full git history, first CI run of gitleaks (15 commits) | gitleaks (CI) | 4 findings, all the same test fixture: the RFC 6238 TOTP test seed in base32 in `kdbx.spec.ts` and `e2e/tests/vault.spec.ts`. Not a secret; allowlisted as that exact value. |
 | 2026-11-09 | Final diff and full git history (before the first push to a private GitHub repository) | secrets-leak-guard | Pass; generated config and `.dev.vars` were never committed, local secret values appear nowhere in history. Info: `keystore.properties` is not git-ignored yet (file does not exist). |
 | 2026-11-09 | Same change, re-review of the fixes | appsec-reviewer | All High/Medium fixed or accepted. 4 new Low, all fixed: `guard` missed `allowBuilds` additions in CRLF files (now normalized); `guard` did not cover other escape hatches (`trustPolicyExclude`, `dangerouslyAllowAllBuilds`, registry/`.npmrc` changes, exceptions added by `deps-update`, process-file edits; now checked with `--skill`); the helpers ran from the PR branch (now copied from `main`); the exception pattern accepted ranges (now strict semver). |
 | 2026-11-06 | client engine & session flows (crypto) | crypto-auditor | Pass with findings: 1 Medium (a lost finish response could lose the new recovery key), 5 Low (error-path wipes, unvalidated server responses, recovery/finish not proving AK, overstated rotation docs, renew signing out on any error), 7 Info. All fixed; regression tests in `apps/client/src/app/core/audit-regressions.spec.ts` and `apps/server/test/review-regressions.spec.ts`. |

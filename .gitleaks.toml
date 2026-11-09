@@ -15,4 +15,6 @@ regexes = [
   '''mock-bootstrap-token-for-local-development-only''',
   '''e2e-bootstrap-token-0123456789abcdef-not-a-secret''',
   '''test-bootstrap-token-0123456789abcdef0123456789''',
+  # TOTP test secret: base32 of "1234567890" (the RFC 6238 test seed), used in unit and e2e tests.
+  '''GEZDGNBVGY3TQOJQ''',
 ]
