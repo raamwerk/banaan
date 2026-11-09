@@ -1,0 +1,72 @@
+# Contributing to Banaan
+
+Read [CLAUDE.md](CLAUDE.md) first: it holds the rules for security, deployment details,
+documentation and code conventions, and applies to people as much as to AI agents.
+
+## Commit messages
+
+Banaan uses [Conventional Commits 1.0](https://www.conventionalcommits.org/en/v1.0.0/). CI checks
+every commit pushed to `main` or proposed in a pull request (`scripts/check-commits.mjs`).
+
+```
+<type>(<scope>): <summary>
+
+<body: what and why, wrapped at ~72 columns>
+
+<footers, e.g. BREAKING CHANGE: …, Co-Authored-By: …>
+```
+
+### Header
+
+- **type** (required), one of:
+
+  | Type | For |
+  |---|---|
+  | `feat` | a new feature or user-visible capability |
+  | `fix` | a bug fix |
+  | `security` | a fix or hardening for a security issue (including vulnerable dependencies) |
+  | `perf` | a performance improvement |
+  | `refactor` | a code change that neither fixes a bug nor adds a feature |
+  | `style` | formatting only, no code change |
+  | `test` | adding or fixing tests |
+  | `docs` | documentation only |
+  | `build` | build system, tooling and dependencies |
+  | `ci` | CI workflows |
+  | `chore` | anything else that changes no shipped code (repo housekeeping) |
+  | `revert` | reverting an earlier commit (say which in the body) |
+
+- **scope** (optional): the part of the repository the change is about. One of `client`, `server`,
+  `desktop`, `mobile`, `crypto`, `protocol`, `importers`, `e2e`, `deps`, `skills`, `agents`,
+  `repo` (root tooling and config). Several are separated by commas (`feat(client,server): …`);
+  leave the scope out when a change spans the whole project.
+- **`!`** after the type/scope marks a breaking change (`feat(protocol)!: …`); explain it in a
+  `BREAKING CHANGE:` footer.
+- **summary**: imperative mood ("add", not "added"), lower-case first word (except names and code
+  such as `SECURITY.md` or `ng update`), no full stop at the end. The whole header is at most
+  **72 characters**.
+
+### Body and footers
+
+- Separated from the header by a blank line. Explain what changed and why, not how; list notable
+  details as bullets. Mention reviews (SECURITY.md §11) and docs that were updated.
+- Footers: `BREAKING CHANGE: …`, `Refs: …`, `Co-Authored-By: Name <email>`.
+- Never put secrets, tokens, account ids, domains or other deployment details in a commit message
+  (CLAUDE.md §2).
+
+### Examples
+
+```
+feat(client): add PIN quick-unlock
+fix(server): reject reused refresh tokens in the same batch
+security(deps): override @xmldom/xmldom to 0.8.15 (GHSA-…)
+build(deps): update Angular 22.2.6 → 22.3.1
+docs: describe the recovery kit in README.md
+ci: run gitleaks over the full history on manual runs
+```
+
+Merge commits keep git's default message and are not checked.
+
+## Identity
+
+Commit with an identity that does not expose a personal e-mail address, for example your GitHub
+noreply address (`git config user.email <id>+<login>@users.noreply.github.com`).

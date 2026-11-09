@@ -168,9 +168,11 @@ Fix findings or record a reasoned acceptance. Add one row per review to SECURITY
 
 ## 6. Commit, push, PR
 
-- Commits: one per family, message `deps(update): <family> <from> → <to>`, ending with the
+- Commits: one per family, following CONTRIBUTING.md (Conventional Commits, header ≤ 72 characters):
+  `build(deps): update <family> <from> → <to>`, ending with the
   co-author trailer your harness asks for. Self-updates of this skill get their own commit
-  `deps(update): skill learned <what>` (§8).
+  `chore(skills): deps-update learned <what>` (§8); removing expired exceptions is
+  `build(deps): drop expired cooldown exceptions`.
 - Docs: a changed tool or version that SECURITY.md §10, ARCHITECTURE.md or a README names is updated
   in the same commit (CLAUDE.md §4).
 - `git push origin HEAD:<branch>` (plain push; it must be a fast-forward).

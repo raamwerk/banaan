@@ -160,9 +160,11 @@ Fix findings or record a reasoned acceptance. Add one row per review to SECURITY
 
 ## 6. Commit, push, PR
 
-- Commits: one per fix, message `deps(audit): <what> (<advisory ids>)`, ending with the
+- Commits: one per fix, following CONTRIBUTING.md (Conventional Commits, header ≤ 72 characters):
+  `security(deps): <what> (<advisory id>)`, ending with the
   co-author trailer your harness asks for. Self-updates of this skill get their own commit
-  `deps(audit): skill learned <what>` (§8).
+  `chore(skills): deps-audit learned <what>` (§8); removing expired exceptions is
+  `build(deps): drop expired cooldown exceptions`.
 - `git push origin HEAD:<branch>` (plain push; it must be a fast-forward).
 - When `Cargo.lock`, `@tauri-apps/*` or `@capacitor/*` changed, try to run the desktop/android
   workflows on the branch, and only these two:

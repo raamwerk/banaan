@@ -148,3 +148,6 @@ pnpm typecheck
   respect `prefers-reduced-motion`.
 - TypeScript strict everywhere. No `any` in security-relevant code.
 - Pin exact versions for security-critical dependencies (crypto, OPAQUE, KDBX).
+- Commits follow [CONTRIBUTING.md](CONTRIBUTING.md): Conventional Commits (`type(scope): summary`,
+  header ≤ 72 characters), checked in CI by `scripts/check-commits.mjs`. Never use a personal
+  e-mail address as the commit identity.

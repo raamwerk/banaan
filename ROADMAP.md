@@ -165,5 +165,6 @@ testing** of the native apps.
 | Scheduled dependency runs (Claude Code cloud scheduled tasks) | ⬜ | Needs a GitHub remote; then schedule both skills |
 | Vulnerability scan in CI (`pnpm audit`, osv-scanner) | 💭 | The skills scan on schedule; a CI gate would also catch new advisories on every PR |
 | CI, desktop and Android workflows | 🟡 | Written and SHA-pinned; **never run on GitHub** (no remote yet) |
+| Commit convention (Conventional Commits) checked in CI | ✅ | [CONTRIBUTING.md](CONTRIBUTING.md), `scripts/check-commits.mjs` |
 | gitleaks in local workflow | 🟡 | Configured (`.gitleaks.toml`) and in CI; not installed locally |
 | Independent external security audit | ⬜ | Required before trusting real secrets (README, SECURITY.md) |
