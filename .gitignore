@@ -73,6 +73,8 @@ apps/mobile/android/local.properties
 apps/mobile/android/app/src/main/assets/public/
 *.keystore
 *.jks
+# Android release signing (store and key passwords); never commit it.
+keystore.properties
 # Signing material and per-deployment mobile config
 *.pfx
 *.p12
