@@ -37,6 +37,13 @@ Project subagents live in [.claude/agents](.claude/agents). Use them:
 
 Fix every finding, or record an explicit, reasoned acceptance in SECURITY.md.
 
+### Dependencies
+
+Dependency updates and vulnerability fixes follow [docs/dependency-policy.md](docs/dependency-policy.md)
+(14-day cooldown enforced by pnpm, provenance trust policy, Angular only via `ng update`, crypto
+packages handled separately). The skills `deps-audit` and `deps-update` in `.claude/skills` apply it
+and open pull requests; use them rather than updating by hand.
+
 ## 2. No deployment details in the repo — ever
 
 Anyone must be able to host their own instance on **their own** Cloudflare account.

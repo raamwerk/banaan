@@ -160,6 +160,10 @@ testing** of the native apps.
 | Signal Forms throughout the client | ✅ | [client.md](docs/architecture/client.md) "Forms" |
 | `*Field` controls with label, hint and error, configured by schema metadata | ✅ | `ui/fields/`, client.md "Field controls" |
 | Angular agent skill for coding agents | ✅ | `.claude/skills/angular-developer`, SECURITY.md §10 |
+| Dependency policy: 14-day cooldown and provenance trust policy enforced by pnpm | ✅ | [dependency-policy.md](docs/dependency-policy.md), `pnpm-workspace.yaml` |
+| Self-learning dependency skills (`deps-audit`, `deps-update`) that open PRs | 🟡 | `.claude/skills`, `scripts/deps`; written and tested locally, PR flow untested (no remote yet) |
+| Scheduled dependency runs (Claude Code cloud scheduled tasks) | ⬜ | Needs a GitHub remote; then schedule both skills |
+| Vulnerability scan in CI (`pnpm audit`, osv-scanner) | 💭 | The skills scan on schedule; a CI gate would also catch new advisories on every PR |
 | CI, desktop and Android workflows | 🟡 | Written and SHA-pinned; **never run on GitHub** (no remote yet) |
 | gitleaks in local workflow | 🟡 | Configured (`.gitleaks.toml`) and in CI; not installed locally |
 | Independent external security audit | ⬜ | Required before trusting real secrets (README, SECURITY.md) |

@@ -427,8 +427,51 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
 - **PIN unlock (planned):** valid only while the app process holds an in-memory ephemeral key; a
   restart requires the master password. Five failed attempts force a full lock.
 
+### Dependency advisories
+
+Known vulnerabilities in dependencies that have no fixed version yet, each with an assessment of
+whether and how Banaan is affected ([dependency policy](docs/dependency-policy.md) §6). Entries are
+added by the `deps-audit` skill or by hand, and removed once a fix is adopted.
+
+_None recorded yet._
+
 ## 10. Supply chain
 
+- **Updates and vulnerabilities follow the [dependency policy](docs/dependency-policy.md):**
+  releases are adopted only after a 14-day cooldown, enforced for npm by pnpm itself
+  (`minimumReleaseAge`, which also checks the lockfile); `trustPolicy: no-downgrade` rejects
+  releases with weaker publish provenance than earlier ones; vulnerabilities are found with
+  `pnpm audit` and a pinned, checksum-verified osv-scanner (npm and Cargo). The `deps-audit` and
+  `deps-update` skills (`.claude/skills/`) apply it and open pull requests; they never merge.
+  Exceptions to the cooldown are exact versions with a reason and an end date, and waive only the
+  age check, never the trust policy: security fixes only for GitHub-reviewed, High/Critical
+  advisories in shipped code (a fresh "fix" release is exactly what a hijacked maintainer account
+  would publish), and the versions already locked when the policy started (expire 2026-11-20).
+- **Dependency automation threat model.** The skills run unattended with a GitHub identity that can
+  push branches. Risks and mitigations:
+  - *Prompt injection:* advisory text, release notes, changelogs, tool output and PR comments are
+    attacker-controllable. The skills treat them as data, act only on structured, registry-checked
+    facts, quote instruction-like text under "Suspicious content", and never paste external text
+    into a PR outside code blocks (policy §10).
+  - *Third-party code with a token:* the verification gate runs tests, builds, `ng update`
+    migrations and Cargo build scripts of updated dependencies, outside `allowBuilds`. Accepted
+    residual risk, bounded by the cooldown and trust policy, by a token without the `workflow`
+    scope, by dispatching only `desktop.yml`/`android.yml` (never `deploy.yml`), and by the
+    repository settings the policy requires before scheduling (protected `main` with reviews, the
+    `production` environment limited to `main` with a reviewer, CODEOWNERS on process files).
+  - *Self-learning:* a skill may commit changes only to its own `SKILL.md`; anything else is a
+    proposal in the PR text. Runs follow the skill and policy from `main`, so an unmerged
+    self-update steers nothing, and run the `scripts/deps` helpers copied from `main`, so a PR
+    branch cannot weaken its own checks. Learnings may not suppress advisories (accepted only via
+    §9), and `release-age.mjs guard` mechanically rejects a lowered cooldown, a changed trust
+    policy, added escape hatches, new `allowBuilds` entries, registry or `.npmrc` changes,
+    versionless exceptions, exceptions added by `deps-update`, and process-file edits beyond the
+    skill's own `SKILL.md`.
+  - *Scanner integrity:* osv-scanner is pinned by version and SHA-256 (taken from its release's
+    checksum file, so it protects against later tampering, not a compromised release), cached
+    outside the repo in a user-only directory, and re-verified right before each run.
+  - Inputs that reach URLs or `gh api` paths (package names, versions, tags, repositories, branch
+    names) are validated and encoded; nothing runs through a shell.
 - Exact versions for security-critical dependencies (`libsodium-wrappers-sumo`,
   `@serenity-kit/opaque`, `kdbxweb`, `hash-wasm`), lockfile committed, CI uses
   `pnpm install --frozen-lockfile`.
@@ -491,6 +534,10 @@ independent audit.
 | 2026-11-08 | Design pass: logo and app icons, two-half peel, self-hosted fonts (`@fontsource-variable/fredoka`, `nunito` 5.3.0) | appsec-reviewer | Pass with findings: 2 Low, documentation only. The font packages were described as "only CSS and woff2" (they also hold SCSS, JSON and an empty type stub; corrected in §10), and §7 didn't say that `@font-face` files can't carry SRI (added, with why that is within the trust model). CSP verified on web, Tauri and Android; nothing loads from a third-party origin. |
 | 2026-11-08 | Design pass | secrets-leak-guard | Pass; icon files carry no metadata chunks; new lockfile entries resolve from the public npm registry. |
 | 2026-11-09 | Design pass follow-up: key icon, curling peel, content-only route transitions (final pre-commit diff) | secrets-leak-guard | Pass; no deployment details, generated config or metadata in the diff (gitleaks not installed locally, CI runs it). |
+| 2026-11-09 | Dependency policy, pnpm cooldown/trust settings, `deps-audit`/`deps-update` skills, `scripts/deps` | appsec-reviewer | Pass with findings: 3 High (no prompt-injection rules for an unattended agent; dependency code runs with a token that could dispatch `deploy.yml`; self-learning could weaken the policy), 5 Medium (security-fix cooldown bypass as an attack path; GitHub tag/path handling in the age check; npm `time` keys; scanner pin trust; threat model undocumented), 6 Low, Info. Fixed: untrusted-input rules, dispatch allowlist and required repo settings, self-learning limited to the own SKILL.md with instructions from `main` and a mechanical `guard`, narrowed security exception, input validation/encoding, verify-then-run scanner, per-commit secrets review, API reviewer for server deps. Accepted (maintainer decision): the osv-scanner pin is trusted from its release's checksum file, without SLSA verification. |
+| 2026-11-09 | Same change | secrets-leak-guard | Pass; no deployment details, account names or repository slugs; the scanner binary is never in the repo (cached outside it). |
+| 2026-11-09 | Final diff and full git history (before the first push to a private GitHub repository) | secrets-leak-guard | Pass; generated config and `.dev.vars` were never committed, local secret values appear nowhere in history. Info: `keystore.properties` is not git-ignored yet (file does not exist). |
+| 2026-11-09 | Same change, re-review of the fixes | appsec-reviewer | All High/Medium fixed or accepted. 4 new Low, all fixed: `guard` missed `allowBuilds` additions in CRLF files (now normalized); `guard` did not cover other escape hatches (`trustPolicyExclude`, `dangerouslyAllowAllBuilds`, registry/`.npmrc` changes, exceptions added by `deps-update`, process-file edits; now checked with `--skill`); the helpers ran from the PR branch (now copied from `main`); the exception pattern accepted ranges (now strict semver). |
 | 2026-11-06 | client engine & session flows (crypto) | crypto-auditor | Pass with findings: 1 Medium (a lost finish response could lose the new recovery key), 5 Low (error-path wipes, unvalidated server responses, recovery/finish not proving AK, overstated rotation docs, renew signing out on any error), 7 Info. All fixed; regression tests in `apps/client/src/app/core/audit-regressions.spec.ts` and `apps/server/test/review-regressions.spec.ts`. |
 | 2026-11-06 | client, importer, Tauri/Capacitor shells | appsec-reviewer | Pass with findings: 3 Medium (stuck worker blocks locking via KDBX, clipboard clear failing when unfocused, plaintext resurrected by an in-flight save), 8 Low, Info. All fixed or documented (§7–§9); the KDBX parser moved to an isolated worker. |
 | 2026-11-06 | whole repository | secrets-leak-guard | Pass. Added a CI guard for real D1 ids and a narrow gitleaks allowlist for test-only tokens. |

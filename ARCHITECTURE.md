@@ -38,6 +38,8 @@ What is built and what is still planned is tracked per feature in [ROADMAP.md](R
 | `packages/importers` | KeePass KDBX importer (runs only on the device). |
 | `e2e` | Playwright tests against a fully local worker. |
 | `docs/architecture` | Detailed design documents (linked below). |
+| `docs/dependency-policy.md` | How dependencies are updated and vulnerabilities fixed (cooldown, trust, reviews, PRs). |
+| `scripts/deps` | Helpers for the dependency skills: pinned osv-scanner, release-age checks, PR upsert via GitHub REST. |
 
 ## Key ideas
 
