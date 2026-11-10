@@ -141,12 +141,23 @@ first launch.
 
 ## Accessibility
 
+The target is **WCAG 2.2 level AA** on every platform. UI changes are reviewed with the
+`ui-review` skill (`.claude/skills/ui-review`), which runs the `ui-a11y-reviewer` agent
+(`.claude/agents/ui-a11y-reviewer.md`) and checks the running mock client.
+
 - Every control has a label. Icons are `aria-hidden` and icon buttons carry `aria-label`s.
 - Focus rings are always visible (`:focus-visible`).
 - The active navigation entry and list row use `aria-current="page"`, which also drives their
   styling.
 - Errors use `role="alert"`; toasts are a polite live region.
 - Text contrast meets WCAG AA on both the peel and the fruit backgrounds.
+
+### Accepted deviations
+
+Findings from a review that were deliberately not fixed, each with the reason and the conditions
+under which it holds. Reviewers do not re-report these unless the conditions change.
+
+None yet.
 
 ## Iconography & logo
 

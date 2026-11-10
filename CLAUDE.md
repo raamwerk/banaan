@@ -148,6 +148,13 @@ pnpm typecheck
 - Advanced features are tucked away; the default UI stays simple.
 - Every operation that changes what is on screen should animate smoothly and
   respect `prefers-reduced-motion`.
+- **Accessibility is a requirement, not polish**: the client targets **WCAG 2.2 AA** (DESIGN.md
+  "Accessibility"). Every change to the UI (`apps/client` templates, `ui/` components,
+  `styles.css`, `styles/*.css`, `index.html`) is checked with the `ui-review` skill in
+  `.claude/skills` before it is committed: the `ui-a11y-reviewer` agent reviews the code, then the
+  running mock client is checked live. Fix every finding, or record an explicit, reasoned
+  acceptance under DESIGN.md → Accessibility → Accepted deviations. A shared problem is fixed in
+  the `ui/` component, not per screen.
 - TypeScript strict everywhere. No `any` in security-relevant code.
 - Pin exact versions for security-critical dependencies (crypto, OPAQUE, KDBX).
 - Commits follow [CONTRIBUTING.md](CONTRIBUTING.md): Conventional Commits (`type(scope): summary`,
