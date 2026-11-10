@@ -18,6 +18,7 @@ app.use('*', async (c, next) => {
   h.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
   h.set('X-Content-Type-Options', 'nosniff');
   h.set('Referrer-Policy', 'no-referrer');
+  h.set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet, noimageindex');
   h.set('Cache-Control', 'no-store');
   h.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
   h.set('Cross-Origin-Resource-Policy', 'same-origin');

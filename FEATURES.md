@@ -31,6 +31,8 @@ screen. Exceptions are noted per feature.
   admin, can reset it for you.
 - **Offline reading:** your vault is cached on the device, encrypted, so you can unlock and read
   it without a connection.
+- **Not indexed:** a hosted instance tells search engines and other crawlers to stay away
+  (`robots.txt` and `noindex` headers).
 
 ## Accounts & sign-in
 

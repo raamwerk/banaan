@@ -78,7 +78,11 @@ malicious server cannot downgrade them.
 - Passwords are **NFKC-normalized** (never trimmed) before OPAQUE and before local Argon2id, so the
   same password typed on different platforms yields the same keys.
 - The OPAQUE **server setup** (long-term server keypair + OPRF seed) is created by
-  `pnpm cf:setup` and stored only as the Worker secret `OPAQUE_SERVER_SETUP`.
+  `cf-setup.mjs` (`pnpm cf:setup` locally, or the Deploy workflow in the runner), piped straight
+  into `wrangler secret put`, and stored only as the Worker secret `OPAQUE_SERVER_SETUP`. It is
+  never printed, written to disk or readable back from Cloudflare, so there is no copy to leak and
+  also none to restore: deleting the secret or the Worker locks every user out (operators are told
+  so in self-hosting.md).
 - Login state between `login/start` and `login/finish` is stored server-side in D1, is
   single-use, bound to the username, and expires after 60 s.
 - **User enumeration:** for unknown usernames the server runs `startLogin` with a null record,
@@ -293,6 +297,11 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
   - Other headers on the web: HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
     `Referrer-Policy: no-referrer`, COOP and CORP `same-origin`, and a restrictive
     `Permissions-Policy` (including `clipboard-read=()`).
+  - **Crawlers:** a deployed instance must not be indexed or archived. `robots.txt` disallows
+    everything, and `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex` is sent on
+    static assets (`_headers`) and on every API response. The header covers crawlers that ignore
+    `robots.txt`; it is hygiene against discovery, not an access control. `robots.txt` is stripped
+    from the Capacitor bundle.
 - **Trusted Types** are enforced. Angular uses its own policies. Banaan adds a narrow `default`
   policy (`src/trusted-types.ts`) that only creates *script URLs* for same-origin
   `worker-*.js` files emitted by our build; it defines no HTML or script conversions. Two
@@ -560,6 +569,7 @@ independent audit.
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
 | 2026-11-10 | UI/a11y fixes: editor draft vs. sync, always-enabled submits, "Change server" (native), toast tones | appsec-reviewer | Pass with findings: 1 Low, 2 Info. L1: "Change server" was possible during an in-flight sign-in (now refused via `authInFlight`, button hidden while busy; test in `session.service.spec.ts`). I1: an item deleted elsewhere and found through a save conflict turned into a blank new item (now keeps the loaded item and shows the deleted banner). I2: the editor's revision handling is now described in §7. |
+| 2026-11-10 | self-hosting.md rewrite (local vs. Actions first deploy, where Worker secrets live, repository secret values), `OPAQUE_SERVER_SETUP` handling note | secrets-leak-guard | Pass: placeholders only; docs match `cf-setup.mjs` and `deploy.yml` |
 | 2026-11-10 | Squash-only merging, PR-title check (`pr-title.yml`, `check-commits.mjs --title`), Conventional PR titles in the dependency skills | secrets-leak-guard | Pass: no secrets or deployment details; workflow uses `pull_request`, read-only token, no persisted credentials, title via env only |
 | 2026-11-10 | CI runner labels pinned (`ubuntu-24.04`, `windows-2025`), exact toolchains (Node 24.22.1, Temurin 21.0.13+9, Rust 1.99.1), setup-node in the guard job, runner-image policy | secrets-leak-guard | Pass: no secrets or deployment details; generated config stays ignored |
 | 2026-11-10 | Generator die icon | secrets-leak-guard | Pass. |
