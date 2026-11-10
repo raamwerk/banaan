@@ -93,10 +93,10 @@
         <bn-banner tone="danger" role="alert">{{ error() }}</bn-banner>
       }
 
-      <button bnButton block type="submit" class="mt-1" [disabled]="busy()" data-testid="submit">
-        @if (busy()) {
+      <button bnButton block type="submit" class="mt-1" [disabled]="busy()" [attr.aria-disabled]="checking() ? 'true' : null" data-testid="submit">
+        @if (busy() || checking()) {
           <bn-spinner />
-          <span>{{ mode() === 'unlock' || mode() === 'signin' ? 'Unlocking…' : 'Working…' }}</span>
+          <span>{{ checking() ? 'Checking password…' : mode() === 'unlock' || mode() === 'signin' ? 'Unlocking…' : 'Working…' }}</span>
         } @else {
           @switch (mode()) {
             @case ('server') {

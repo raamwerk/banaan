@@ -1,9 +1,10 @@
 import { Component, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
-import { FormField, FormRoot, form, required, validate } from '@angular/forms/signals';
+import { FormField, FormRoot, form, required, submit as submitForm, validate } from '@angular/forms/signals';
 import { SessionError, SessionService } from '../../core/session.service';
 import { measure, type Strength } from '../../core/strength';
 import { PlatformService } from '../../core/platform.service';
 import { ClipboardService } from '../../core/clipboard.service';
+import { Announcer } from '../../ui/announcer';
 import { Button } from '../../ui/button';
 import { autocomplete, hint, inputMode, inputType, label, mono, placeholder } from '../../ui/fields/field-metadata';
 import { focusFirstInvalid } from '../../ui/fields/focus-first-invalid';
@@ -52,6 +53,7 @@ const MESSAGES: Record<SessionError['kind'], string> = {
 })
 export class Auth {
   protected readonly session = inject(SessionService);
+  private readonly announcer = inject(Announcer);
   protected readonly platform = inject(PlatformService);
   private readonly injector = inject(Injector);
   private readonly clipboard = inject(ClipboardService);
@@ -74,6 +76,15 @@ export class Auth {
   });
 
   protected readonly busy = signal(false);
+  /**
+   * A submit attempt waiting for the strength estimate: for which screen and input. It is dropped,
+   * not submitted, if the screen or the password/username changes meanwhile.
+   */
+  private readonly waiting = signal<{ mode: Mode; password: string; username: string } | undefined>(undefined);
+  protected readonly checking = computed(() => !!this.waiting());
+  /** The strength checker could not be loaded (offline, a new deploy); a keystroke retries. */
+  private readonly measureFailed = signal(false);
+  private static readonly MEASURE_FAILED = 'Couldn’t check the password’s strength. Check your connection and try again.';
   protected readonly error = signal<string | undefined>(undefined);
   protected readonly shake = signal(false);
   protected readonly needsStrength = computed(() => ['setup', 'register', 'recover'].includes(this.mode()));
@@ -139,13 +150,15 @@ export class Auth {
       );
       validate(s.password, ({ value }) => {
         if (inMode('server', 'kit') || !value()) return undefined;
+        // A submit is waiting for this password's estimate: no verdict (and nothing read out) yet.
+        if (this.checking()) return { kind: 'pending' };
         if (!this.needsStrength() || this.strength()?.acceptable) return undefined;
         // Validity uses only the estimate for this exact input (SECURITY.md §7). The estimate is
         // asynchronous and goes stale on every keystroke, so the *message* comes from the last one
         // that arrived: it doesn't flicker or get re-announced while typing. While a new estimate
         // is pending after an acceptable one, the error has no message and the hint stays.
         const last = this.measured()?.strength;
-        if (!this.strength() && last?.acceptable) return { kind: 'weak' };
+        if (!this.strength() && (!last || last.acceptable)) return { kind: 'weak' }; // no verdict yet
         return { kind: 'weak', message: last?.warning || 'This password is too easy to guess. A few more words make it stronger.' };
       });
       validate(s.confirm, ({ value, valueOf }) =>
@@ -159,7 +172,23 @@ export class Auth {
       );
       validate(s.recoveryKey, ({ value }) => (inMode('recover') && value() && !value().trim() ? { kind: 'blank', message: 'Enter your recovery key.' } : undefined));
     },
-    { submission: { action: () => this.submit(), onInvalid: focusFirstInvalid } },
+    {
+      submission: {
+        action: () => this.submit(),
+        onInvalid: (f) => {
+          // Submitted before the strength estimate for this password arrived: wait for it and try
+          // again, instead of silently doing nothing (the constructor retries).
+          if (this.needsStrength() && this.credentials().password && !this.strength() && this.measureFailed()) {
+            this.error.set(Auth.MEASURE_FAILED);
+          } else if (this.needsStrength() && this.credentials().password && !this.strength()) {
+            const { password, username } = this.credentials();
+            this.waiting.set({ mode: this.mode(), password, username });
+            this.announcer.say('Checking password…', 'polite');
+          }
+          else focusFirstInvalid(f);
+        },
+      },
+    },
   );
 
   constructor() {
@@ -168,7 +197,33 @@ export class Auth {
       const pw = this.authForm.password().value();
       const user = this.authForm.username().value();
       if (!this.needsStrength()) return;
-      void measure(pw, [user]).then((strength) => this.measured.set({ password: pw, username: user, strength }));
+      void measure(pw, [user]).then(
+        (strength) => {
+          this.measureFailed.set(false);
+          this.measured.set({ password: pw, username: user, strength });
+        },
+        () => {
+          this.measureFailed.set(true);
+          if (untracked(this.waiting)) {
+            this.waiting.set(undefined);
+            this.error.set(Auth.MEASURE_FAILED);
+          }
+        },
+      );
+    });
+    effect(() => {
+      const w = this.waiting();
+      if (!w) return;
+      const { password, username } = this.credentials();
+      if (this.mode() !== w.mode || password !== w.password || username !== w.username) {
+        untracked(() => this.waiting.set(undefined)); // changed meanwhile: the user submits again
+        return;
+      }
+      if (!this.strength()) return;
+      untracked(() => {
+        this.waiting.set(undefined);
+        void submitForm(this.authForm);
+      });
     });
     effect(() => {
       const acc = this.session.account();
@@ -179,6 +234,7 @@ export class Auth {
       this.mode();
       untracked(() => {
         this.error.set(undefined);
+        this.waiting.set(undefined);
         this.measured.set(undefined);
         this.patch({ password: '', confirm: '', code: '', recoveryKey: '' });
         this.authForm().reset();

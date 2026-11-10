@@ -5,6 +5,7 @@ import { SessionService } from './core/session.service';
 import { VaultStore } from './core/vault.store';
 import { Auth } from './features/auth/auth';
 import { Shell } from './features/shell/shell';
+import { AnnouncerRegions } from './ui/announcer';
 import { Logo } from './ui/logo';
 import { Peel } from './ui/peel';
 
@@ -15,8 +16,9 @@ import { Peel } from './ui/peel';
  */
 @Component({
   selector: 'bn-root',
-  imports: [Auth, Shell, Peel, Logo],
+  imports: [AnnouncerRegions, Auth, Shell, Peel, Logo],
   template: `
+    <bn-announcer />
     @if (peelOpen()) {
       <bn-shell />
     }

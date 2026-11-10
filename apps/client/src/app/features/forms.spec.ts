@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { MOCK_BOOTSTRAP_TOKEN } from '../core/api/mock-api';
 import { configureBanaanTest } from '../testing';
 import { SessionService } from '../core/session.service';
 import { Auth, isServerUrl } from './auth/auth';
@@ -144,6 +145,24 @@ describe('signal forms', () => {
     type(byLabel(el, 'Repeat password'), 'ripe yellow banana peel orchard');
     await fixture.whenStable();
     expect(valid()).toBe(true);
+  });
+
+  it('setup: a submit before the strength estimate arrived waits for it and then goes through', async () => {
+    configureBanaanTest();
+    const session = TestBed.inject(SessionService);
+    await session.boot();
+    const fixture = TestBed.createComponent(Auth);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const submit = el.querySelector<HTMLButtonElement>('[data-testid="submit"]')!;
+    type(byLabel(el, 'Username'), 'admin');
+    type(byLabel(el, 'Setup token'), MOCK_BOOTSTRAP_TOKEN);
+    type(byLabel(el, 'Choose a master password'), 'ripe yellow banana peel orchard');
+    type(byLabel(el, 'Repeat password'), 'ripe yellow banana peel orchard');
+    submit.click(); // no wait: the estimate is still running
+    fixture.detectChanges();
+    expect(submit.textContent).toContain('Checking password…');
+    await vi.waitFor(() => expect(session.pendingRecoveryKit()).toBeTruthy(), { timeout: 15000 });
   });
 
   it('setup: typing on in a touched strong password never flashes the weak-password alert', async () => {

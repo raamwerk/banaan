@@ -172,13 +172,19 @@ The target is **WCAG 2.2 level AA** on every platform. UI changes are reviewed w
   focused element never scrolls underneath them.
 - The active navigation entry and list row use `aria-current="page"`, which also drives their
   styling: a banana fill with an `ink-500` ring (≥ 3:1), not colour alone.
-- A field's error is announced (`role="alert"`) when it appears or changes while the user is in
-  that field (e.g. Enter pressed in it), has edited it or has left it (`FieldUi.announce`). Errors
-  a submit attempt reveals on other fields are not: focus moves to the first invalid one, which
-  reads its error through `aria-describedby`, so each is heard once and they don't all interrupt
-  at once. A reset forgets that a field was left. The file field counts as left only after a file
-  was chosen, since opening the picker moves focus away.
-  Banners and other errors use `role="alert"`; confirmation toasts are a polite live region and error toasts an
+- Field errors reach screen readers once, through the always-present regions of `bn-announcer`
+  (`ui/announcer.ts`, rules in `FieldUi`): assertively when the user leaves a field that shows an
+  error (politely if they moved into another field) or presses Enter in it (again on every Enter),
+  politely when the error changes while they type, so it doesn't cut off their typing. Errors a
+  submit attempt reveals on other fields are not announced: focus moves to the first invalid one,
+  which reads its error through `aria-describedby`. Pressing the submit button with the mouse or by
+  touch from inside a field (a press of under half a second) doesn't count as leaving it, and a
+  reset forgets that a field was left. The file field counts as left only after a file was chosen,
+  since opening the picker moves focus away.
+- A sign-up submitted before the password's strength estimate arrived waits for it ("Checking
+  password…") and then goes through or shows why not; it is never silently ignored. If the
+  password or the screen changes meanwhile, it is dropped and the user submits again.
+- Banners and other errors use `role="alert"`; confirmation toasts are a polite live region and error toasts an
   alert region, both always in the DOM. The strength meter's word is read out ("Password
   strength: Strong"); only its bar is hidden from screen readers.
 - Text contrast meets WCAG AA on both the peel and the fruit backgrounds.

@@ -27,6 +27,8 @@ function load() {
     });
     return (pw: string, inputs: string[]) => factory.check(pw, inputs);
   });
+  // A failed load (offline, a new deploy) is not cached, so the next keystroke tries again.
+  ready.catch(() => (ready = undefined));
   return ready;
 }
 

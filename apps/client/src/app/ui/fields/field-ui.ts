@@ -1,8 +1,31 @@
-import { type Signal, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
+import { DOCUMENT, DestroyRef, type Signal, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Announcer } from '../announcer';
 import { FORM_FIELD, type MetadataKey } from '@angular/forms/signals';
 import { AUTOCOMPLETE, HIDE_LABEL, HINT, LABEL, MONO, PLACEHOLDER } from './field-metadata';
 
 let movingFocus = false;
+
+/** Counts submit attempts that ended invalid, so a field the user is in can say its error again. */
+export const submitAttempts = signal(0);
+
+/** How many fields have focus (0 or 1): another field's error then doesn't interrupt assertively. */
+const focusedFields = signal(0);
+
+/** When the pointer last went down on a submit button (a mouse or touch submit, any browser). */
+let pointerSubmitAt = 0;
+let pointerWatched = false;
+function watchPointer(doc: Document): void {
+  if (pointerWatched) return;
+  pointerWatched = true;
+  doc.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.target instanceof Element && e.target.closest('button[type="submit"]')) pointerSubmitAt = Date.now();
+    },
+    { capture: true },
+  );
+  doc.addEventListener('pointercancel', () => (pointerSubmitAt = 0), { capture: true });
+}
 
 /**
  * Runs `fn`, which moves focus to a field (e.g. the first invalid one after a submit attempt), so
@@ -52,42 +75,71 @@ export class FieldUi {
   }
 
   /**
-   * Whether an error is announced (`role="alert"`): while the user is in this field (pressing Enter
-   * in it), once they edited it, or once they have left it. Errors that a submit attempt reveals on the
-   * other fields stay silent: the submit moves focus to the first invalid one, which reads its error
-   * through `aria-describedby`, so each error is heard once and they don't all interrupt together.
+   * How a field's error reaches screen readers (through `Announcer`), so each is heard once:
+   * - when the user leaves the field and it shows an error: assertive;
+   * - when they press Enter in it (also again, with the same error): assertive;
+   * - when it changes while they type in it: polite, so it doesn't cut off their typing;
+   * - errors a submit attempt reveals on other fields: not at all. The submit moves focus to the
+   *   first invalid field, which reads its error through `aria-describedby`.
    * "Left" is forgotten when the field is reset (`touched` goes back to false).
    */
+  private readonly announcer = inject(Announcer);
+  private readonly watching = watchPointer(inject(DOCUMENT));
+  // A focused field removed from the page (lock, screen change) may never fire blur.
+  private readonly cleanup = inject(DestroyRef).onDestroy(() => this.exit());
   private readonly focused = signal(false);
   private readonly left = signal(false);
+  private lastError = '';
+  private lastAttempt = untracked(submitAttempts);
   private readonly forgetLeft = effect(() => {
     if (!this.state().touched()) this.left.set(false);
   });
-  /**
-   * Decided each time the error text appears or changes, never flipped onto text already on screen
-   * (screen readers differ on whether that is read out).
-   */
-  private readonly announceState = linkedSignal({ source: () => this.error(), computation: (error) => !!error && untracked(() => this.focused() || this.left() || this.state().dirty()) });
-  readonly announce = this.announceState.asReadonly();
   private readonly blurWhenDisabled = effect(() => {
     // A control disabled (or removed) while focused may never fire blur.
-    if (this.state().disabled()) this.focused.set(false);
+    if (this.state().disabled()) untracked(() => this.exit());
+  });
+  private readonly speak = effect(() => {
+    const error = this.error();
+    const attempt = submitAttempts();
+    untracked(() => {
+      const changed = error !== this.lastError;
+      const retried = attempt !== this.lastAttempt;
+      this.lastError = error;
+      this.lastAttempt = attempt;
+      if (!error || !(changed || retried)) return;
+      if (this.focused()) this.announcer.say(error, changed && !retried && this.state().dirty() ? 'polite' : 'assertive');
+      else if (changed && this.left()) this.announcer.say(error, focusedFields() > 0 ? 'polite' : 'assertive');
+    });
   });
 
   /** Call on the control's `focus` event. */
   enter(): void {
-    if (!movingFocus) this.focused.set(true);
+    if (this.focused()) return;
+    this.focused.set(true);
+    focusedFields.update((n) => n + 1);
+    if (movingFocus) {
+      // Focus moved here by a submit: the field reads its current error itself, so don't announce
+      // that one; from now on the user is in this field (Enter again, typing) like any other.
+      this.lastError = untracked(this.error);
+      this.lastAttempt = untracked(submitAttempts);
+    }
   }
 
   /** Call on the control's `blur` event when leaving must not count as "left" (the file picker). */
   exit(): void {
+    if (!this.focused()) return;
     this.focused.set(false);
+    focusedFields.update((n) => n - 1);
   }
 
-  /** Call on the control's `blur` event. */
+  /**
+   * Call on the control's `blur` event. Two blurs don't count as leaving, because the submit then
+   * focuses the first invalid field, which reads its error: pressing a submit button with the mouse
+   * or by touch from inside the field, and focus moved away by a submit attempt itself.
+   */
   touch(): void {
     this.exit();
     this.state().markAsTouched();
-    this.left.set(true);
+    if (!movingFocus && Date.now() - pointerSubmitAt > 500) this.left.set(true);
   }
 }

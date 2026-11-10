@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormField, form, maxLength, required, validate } from '@angular/forms/signals';
 import { configureBanaanTest } from '../../testing';
+import { Announcer } from '../announcer';
 import { CheckboxField } from './checkbox-field';
 import { focusFirstInvalid } from './focus-first-invalid';
 import { accept, autocomplete, hideLabel, hint, label, mono, options, placeholder } from './field-metadata';
@@ -31,7 +32,7 @@ class Host {
     hint(s.name, 'What to call it.');
     placeholder(s.name, 'e.g. Banana Bank');
     mono(s.name);
-    maxLength(s.name, 10);
+    maxLength(s.name, 10, { message: 'Keep it short.' });
     validate(s.name, ({ value }) => (value() === 'bad' ? { kind: 'bad', message: 'Not that one.' } : undefined));
     label(s.search, 'Search');
     hideLabel(s.search);
@@ -90,8 +91,9 @@ describe('*Field controls', () => {
     expect(labelled('Title').control).toBe(control);
   });
 
-  it('show the error once touched and point aria-describedby at it', async () => {
+  it('show the error once touched, point aria-describedby at it and announce it on leaving', async () => {
     const { fixture, el, labelled } = await setup();
+    const announcer = TestBed.inject(Announcer);
     const { control } = labelled<HTMLInputElement>('Name');
     control.value = 'bad';
     control.dispatchEvent(new Event('input'));
@@ -102,7 +104,7 @@ describe('*Field controls', () => {
     expect(control.getAttribute('aria-invalid')).toBe('true');
     const error = el.querySelector(`[id="${control.getAttribute('aria-describedby')}"]`)!;
     expect(error.textContent!.trim()).toBe('Not that one.');
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(announcer.last()).toEqual({ text: 'Not that one.', politeness: 'assertive' });
   });
 
   it('keep a hidden label for assistive technology', async () => {
@@ -111,7 +113,7 @@ describe('*Field controls', () => {
     expect(labelled('Name').label.classList).not.toContain('sr-only');
   });
 
-  it('checkbox: a submit attempt while unticked marks it invalid, describes the error (once, not as an alert) and focuses it', async () => {
+  it('checkbox: a submit attempt while unticked marks it invalid, describes the error and focuses it, without an extra announcement', async () => {
     const { fixture, host, el, labelled } = await setup();
     const stored = labelled<HTMLInputElement>('I stored it').control;
     host.f.agree().value.set(true);
@@ -121,30 +123,72 @@ describe('*Field controls', () => {
     expect(stored.getAttribute('aria-invalid')).toBe('true');
     const described = el.querySelector(`[id="${stored.getAttribute('aria-describedby')}"]`);
     expect(described?.textContent?.trim()).toBe('Tick it once you stored it.');
-    expect(described?.getAttribute('role')).toBeNull(); // read via aria-describedby on focus, not announced twice
+    expect(TestBed.inject(Announcer).last()).toBeUndefined(); // read once, via aria-describedby on focus
     expect(document.activeElement).toBe(stored);
   });
 
-  it('announce an error as an alert in the field the user is in or has left, not on other fields a submit reveals', async () => {
-    const { fixture, host, el, labelled } = await setup();
-    const role = (c: HTMLElement) => el.querySelector(`[id="${c.getAttribute('aria-describedby')}"]`)?.getAttribute('role') ?? null;
+  it('announce errors once: Enter in a field (again too), politely while typing, never for other fields a submit reveals', async () => {
+    const { fixture, host, labelled } = await setup();
+    const announcer = TestBed.inject(Announcer);
     const name = labelled<HTMLInputElement>('Name').control;
-    const stored = labelled<HTMLInputElement>('I stored it').control;
-    name.value = 'bad';
-    name.dispatchEvent(new Event('input'));
-    name.dispatchEvent(new Event('focus')); // e.g. Enter pressed inside the field
-    host.f().markAsTouched(); // what a submit attempt does
-    await fixture.whenStable();
-    expect(role(name)).toBe('alert');
-    expect(role(stored)).toBeNull();
+    const typeName = async (v: string) => {
+      name.value = v;
+      name.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const submitAttempt = async () => {
+      host.f().markAsTouched();
+      focusFirstInvalid(host.f);
+      await fixture.whenStable();
+    };
+    name.dispatchEvent(new Event('focus'));
+    await typeName('bad');
+    await submitAttempt(); // Enter pressed inside Name
+    expect(announcer.last()).toEqual({ text: 'Not that one.', politeness: 'assertive' }); // not the other fields' errors
 
-    // After a reset, having left the field earlier no longer counts.
+    announcer.last.set(undefined);
+    await submitAttempt(); // Enter again, same error
+    expect(announcer.last()).toEqual({ text: 'Not that one.', politeness: 'assertive' });
+
+    await typeName('much too long');
+    expect(announcer.last()).toEqual({ text: 'Keep it short.', politeness: 'polite' });
+  });
+
+  it('a field a submit moved focus to is read once, then says its error again on the next Enter', async () => {
+    const { fixture, host, labelled } = await setup();
+    const announcer = TestBed.inject(Announcer);
+    const stored = labelled<HTMLInputElement>('I stored it').control;
+    host.f.agree().value.set(true);
+    host.f().markAsTouched();
+    focusFirstInvalid(host.f); // submit with the button: focus lands on the checkbox
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(stored);
+    expect(announcer.last()).toBeUndefined(); // read via aria-describedby
+    focusFirstInvalid(host.f); // Enter pressed in the checkbox
+    await fixture.whenStable();
+    expect(announcer.last()).toEqual({ text: 'Tick it once you stored it.', politeness: 'assertive' });
+  });
+
+  it('a mouse submit from inside a field and a reset do not count as leaving the field', async () => {
+    const { fixture, host, el, labelled } = await setup();
+    const announcer = TestBed.inject(Announcer);
+    const stored = labelled<HTMLInputElement>('I stored it').control;
+    const button = document.createElement('button');
+    button.type = 'submit';
+    el.appendChild(button);
+    button.dispatchEvent(new Event('pointerdown', { bubbles: true })); // pressing Submit with the mouse
     stored.dispatchEvent(new Event('blur'));
+    host.f().markAsTouched();
+    await fixture.whenStable();
+    expect(announcer.last()).toBeUndefined();
+
+    await new Promise((r) => setTimeout(r, 600));
+    stored.dispatchEvent(new Event('blur')); // really left
     host.f().reset();
     await fixture.whenStable();
     host.f().markAsTouched();
     await fixture.whenStable();
-    expect(role(stored)).toBeNull();
+    expect(announcer.last()).toBeUndefined();
   });
 
   it('password: never autocompletes by default; select, switch, checkbox and file sync their values', async () => {

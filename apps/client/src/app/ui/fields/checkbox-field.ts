@@ -28,7 +28,7 @@ import { FieldMessage } from './field-message';
           [required]="ui.required()"
           [attr.aria-invalid]="ui.invalid() ? 'true' : null"
           [attr.aria-describedby]="ui.describedBy()"
-          class="peer size-5 cursor-pointer appearance-none rounded-md border-[1.5px] border-ink-500 bg-white transition-colors duration-150 hover:border-ink-700 checked:border-ink-900 checked:bg-ink-900 focus:outline-2 focus:outline-offset-2 focus:outline-focus aria-invalid:border-red-700 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-color-adjust-none forced-colors:checked:border-[Highlight] forced-colors:checked:bg-[Highlight] forced-colors:focus:outline-[Highlight] forced-colors:aria-invalid:border-[3px] forced-colors:aria-invalid:border-[CanvasText] forced-colors:disabled:border-[GrayText] disabled:cursor-not-allowed disabled:opacity-60"
+          class="peer size-5 cursor-pointer appearance-none rounded-md border-[1.5px] border-ink-500 bg-white transition-colors duration-150 hover:border-ink-700 checked:border-ink-900 checked:bg-ink-900 focus:outline-2 focus:outline-offset-2 focus:outline-focus aria-invalid:border-red-700 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-color-adjust-none forced-colors:checked:border-[Highlight] forced-colors:checked:bg-[Highlight] forced-colors:focus:outline-[Highlight] forced-colors:aria-invalid:border-[3px] forced-colors:aria-invalid:border-[CanvasText] forced-colors:checked:aria-invalid:border-[CanvasText] forced-colors:disabled:border-[GrayText] disabled:cursor-not-allowed disabled:opacity-60"
         />
         <bn-icon
           name="check"
