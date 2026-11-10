@@ -81,7 +81,10 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
 
 - Forms use Signal Forms. Every `*Field` renders the same anatomy: label (visible, or kept for
   screen readers only, e.g. search and website rows), control, projected extras (a strength
-  meter), then the hint, or the error once the field was left (or a submit was tried). Fields have
+  meter), then the hint, and below it the error once the field was left (or a submit was tried).
+  The hint stays while the error shows, so the guidance is there while the user corrects the input
+  (as GOV.UK and USWDS do); `aria-describedby` names the error first, then the hint. Only when both
+  would say the same (the new password's strength warning) is it shown once, as the error. Fields have
   a visible `ink-500` border; on focus it becomes a 2 px `banana-700` ring (≥ 3.7:1 on white,
   the fruit and the cards; the lighter `banana-500` was only 1.8:1), without a separate outline. Label, hint, placeholder and the
   like are part of the form schema, so a template line is just `<bn-text-field [formField]="f.name" />`.

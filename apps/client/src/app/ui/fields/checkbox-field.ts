@@ -38,7 +38,7 @@ import { FieldMessage } from './field-message';
       </span>
       <span class="text-[0.9375rem] leading-snug text-ink-800">{{ ui.label() }}</span>
     </label>
-    <bn-field-message class="block pl-8" [ui]="ui" />
+    <bn-field-message class="pl-8" [ui]="ui" />
   `,
 })
 export class CheckboxField implements FormCheckboxControl {

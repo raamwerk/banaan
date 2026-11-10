@@ -71,7 +71,17 @@ export class FieldUi {
   /** The first error with a message, once the user has left the field (or tried to submit). */
   readonly error = computed(() => (this.state().touched() ? (this.formField.errors().find((e) => e.message)?.message ?? '') : ''));
   readonly invalid = computed(() => this.state().touched() && this.state().invalid());
-  readonly describedBy = computed(() => (this.error() ? this.errorId() : this.hint() ? this.hintId() : null));
+  /**
+   * The hint stays visible next to an error, so the guidance is there while the user corrects the
+   * input (GOV.UK and USWDS do the same). Hidden only while the error says exactly the same (the new
+   * password's strength warning).
+   */
+  readonly shownHint = computed(() => {
+    const hint = this.hint();
+    return hint && hint !== this.error() ? hint : '';
+  });
+  /** Error first, then the hint: what's wrong, then the guidance. */
+  readonly describedBy = computed(() => [this.error() && this.errorId(), this.shownHint() && this.hintId()].filter(Boolean).join(' ') || null);
 
   meta<M, F = M>(key: MetadataKey<Signal<M | undefined>, M, M | undefined>, fallback: F): Signal<M | F> {
     return computed(() => this.state().metadata(key)?.() ?? fallback);

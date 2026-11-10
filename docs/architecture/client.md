@@ -88,7 +88,7 @@ Features never use bare native inputs. Each control is a `*Field` component in `
   `inputType`, `inputMode`, `mono`, `icon`, `options`, `accept`, `optional` ("(optional)" after the
   label, only while the field isn't also `required()`). Setters take a constant or a
   reactive logic function, e.g. the auth password label per mode, or `Length: ${value()}`.
-- Each renders its label, the hint or (once touched) the first error with a message, and wires
+- Each renders its label, the hint and (once touched) the first error with a message below it, and wires
   `aria-describedby` / `aria-invalid`. Content can be projected: `[bnFieldAction]` beside the
   control, `[bnFieldSuffix]` inside a text field, anything else below the control.
 

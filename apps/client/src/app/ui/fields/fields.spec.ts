@@ -38,6 +38,8 @@ class Host {
     label(s.search, 'Search');
     hideLabel(s.search);
     label(s.secret, 'Secret');
+    hint(s.secret, () => (this.model().secret === 'x' ? 'Too short.' : ''));
+    validate(s.secret, ({ value }) => (value() === 'x' ? { kind: 'short', message: 'Too short.' } : undefined));
     optional(s.secret);
     optional(s.name, () => this.nameOptional());
     optional(s.choice);
@@ -96,7 +98,7 @@ describe('*Field controls', () => {
     expect(labelled('Title').control).toBe(control);
   });
 
-  it('show the error once touched, point aria-describedby at it and announce it on leaving', async () => {
+  it('keep the hint next to the error, describe both (error first) and announce the error on leaving', async () => {
     const { fixture, el, labelled } = await setup();
     const announcer = TestBed.inject(Announcer);
     const { control } = labelled<HTMLInputElement>('Name');
@@ -107,8 +109,9 @@ describe('*Field controls', () => {
     control.dispatchEvent(new Event('blur'));
     await fixture.whenStable();
     expect(control.getAttribute('aria-invalid')).toBe('true');
-    const error = el.querySelector(`[id="${control.getAttribute('aria-describedby')}"]`)!;
-    expect(error.textContent!.trim()).toBe('Not that one.');
+    const [error, hint] = control.getAttribute('aria-describedby')!.split(' ').map((id) => el.querySelector(`[id="${id}"]`)!);
+    expect(error?.textContent?.trim()).toBe('Not that one.');
+    expect(hint?.textContent?.trim()).toBe('What to call it.'); // the guidance stays visible
     expect(announcer.last()).toEqual({ text: 'Not that one.', politeness: 'assertive' });
   });
 
@@ -119,6 +122,17 @@ describe('*Field controls', () => {
     host.nameOptional.set(true);
     await fixture.whenStable();
     expect(labelled('Name (optional)').control).toBeTruthy();
+  });
+
+  it('show a hint that says the same as the error only once, as the error', async () => {
+    const { fixture, el, labelled } = await setup();
+    const { control } = labelled<HTMLInputElement>('Secret (optional)');
+    control.value = 'x';
+    control.dispatchEvent(new Event('input'));
+    control.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(el.textContent!.split('Too short.').length - 1).toBe(1);
+    expect(control.getAttribute('aria-describedby')).toBe(`${control.id}-error`);
   });
 
   it('keep a hidden label for assistive technology', async () => {

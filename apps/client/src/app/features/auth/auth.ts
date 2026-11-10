@@ -159,7 +159,7 @@ export class Auth {
         // is pending after an acceptable one, the error has no message and the hint stays.
         const last = this.measured()?.strength;
         if (!this.strength() && (!last || last.acceptable)) return { kind: 'weak' }; // no verdict yet
-        return { kind: 'weak', message: last?.warning || 'This password is too easy to guess. A few more words make it stronger.' };
+        return { kind: 'weak', message: last?.warning || 'This password is too easy to guess.' };
       });
       validate(s.confirm, ({ value, valueOf }) =>
         this.needsStrength() && value() && value() !== valueOf(s.password) ? { kind: 'mismatch', message: 'The passwords don’t match.' } : undefined,

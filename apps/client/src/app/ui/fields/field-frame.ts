@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 import { FieldUi } from './field-ui';
 import { FieldMessage } from './field-message';
 
-/** Label above, the control, extra projected content, then hint or error. */
+/** Label above, the control, extra projected content, then the hint and, below it, the error. */
 @Component({
   selector: 'bn-field-frame',
   imports: [FieldMessage],
