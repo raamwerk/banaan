@@ -85,7 +85,8 @@ Features never use bare native inputs. Each control is a `*Field` component in `
   `ng.form2.urls.0`), so consumers never pick ids.
 - Presentation is schema metadata (`ui/fields/field-metadata.ts`, built on `createMetadataKey` and
   `metadata()`): `label`, `hideLabel`, `hint`, `placeholder`, `autocomplete` (default `off`),
-  `inputType`, `inputMode`, `mono`, `icon`, `options`, `accept`. Setters take a constant or a
+  `inputType`, `inputMode`, `mono`, `icon`, `options`, `accept`, `optional` ("(optional)" after the
+  label, only while the field isn't also `required()`). Setters take a constant or a
   reactive logic function, e.g. the auth password label per mode, or `Length: ${value()}`.
 - Each renders its label, the hint or (once touched) the first error with a message, and wires
   `aria-describedby` / `aria-invalid`. Content can be projected: `[bnFieldAction]` beside the

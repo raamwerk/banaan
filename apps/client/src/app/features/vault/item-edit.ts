@@ -94,7 +94,7 @@ import { GeneratorPanel } from '../generator/generator-panel';
                 <bn-generator-panel useLabel="Use this password" (use)="usePassword($event)" />
               </div>
             }
-            <bn-fieldset legend="Websites">
+            <bn-fieldset legend="Websites" [optional]="true">
               @for (url of editForm.urls; track $index; let i = $index) {
                 <bn-text-field class="animate-rise" [formField]="url">
                   <button bnIconButton bnFieldAction icon="close" type="button" (click)="removeUrl(i)" aria-label="Remove website"></button>
@@ -149,7 +149,6 @@ export class ItemEdit {
       applyEach(s.urls, (url) => {
         label(url, ({ index }) => `Website ${index() + 1}`);
         hideLabel(url);
-        optional(url);
         placeholder(url, 'https://');
         inputMode(url, 'url');
       });

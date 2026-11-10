@@ -156,6 +156,7 @@ export class Settings {
       optional(s.keyFile);
       label(s.password, 'Database password');
       optional(s.password);
+      hint(s.password, 'Leave it empty only if your database has no password.');
     },
   );
   /** The select's value (a string), following the stored preference. */

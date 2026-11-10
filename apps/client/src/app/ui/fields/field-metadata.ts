@@ -40,6 +40,8 @@ export const INPUT_MODE: Key<FieldInputMode> = createMetadataKey<FieldInputMode>
 /**
  * Shows "(optional)" after the label. Forms that mix required and optional fields mark the optional
  * ones; forms where every field is required mark none (WCAG 3.3.2, DESIGN.md "Accessibility").
+ * Shown by the fields that use `FieldFrame` (not the switch and checkbox, which are settings or
+ * confirmations); a group of fields uses `bn-fieldset [optional]`.
  */
 export const OPTIONAL: Key<boolean> = createMetadataKey<boolean>();
 /** Monospace text, for keys and codes. */
