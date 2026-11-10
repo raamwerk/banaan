@@ -50,7 +50,7 @@ desktop and mobile, and only the layout adapts.
 | `ink-50…900` | `#faf8f3` → `#766747` (500) → `#231c10` | text, borders, dark surfaces, primary buttons; 500 is the lightest ink for text and field borders (≥ 4.5:1 on every fruit surface) |
 | `stem-100/500/600` | `#e7f2da` / `#4f8a2b` / `#3e6e21` | success, synced, TOTP ring, notes avatar |
 | `font-sans`, `font-display` | Nunito, Fredoka (variable, self-hosted) | text and fields; headings, wordmark, avatars |
-| `focus` | `#1f5fbf` | focus rings of buttons, links and other controls (`:focus-visible`, always visible); fields use a banana ring |
+| `focus` | = `banana-700` | focus rings of buttons, links and other controls (`:focus-visible`, always visible); fields use the same gold as a ring |
 | breakpoints `md` / `lg` | 720 px / 1080 px | the size classes below |
 | `ease-spring`, `ease-smooth` | cubic-béziers | pops and entrances |
 
@@ -82,8 +82,8 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
 - Forms use Signal Forms. Every `*Field` renders the same anatomy: label (visible, or kept for
   screen readers only, e.g. search and website rows), control, projected extras (a strength
   meter), then the hint, or the error once the field was left (or a submit was tried). Fields have
-  a visible `ink-500` border; on focus it becomes a 2 px `banana-700` ring (≥ 3.78:1 on white,
-  the fruit and the cards; the lighter `banana-500` was only 1.8:1), without the blue outline. Label, hint, placeholder and the
+  a visible `ink-500` border; on focus it becomes a 2 px `banana-700` ring (≥ 3.7:1 on white,
+  the fruit and the cards; the lighter `banana-500` was only 1.8:1), without a separate outline. Label, hint, placeholder and the
   like are part of the form schema, so a template line is just `<bn-text-field [formField]="f.name" />`.
   Rules (required, lengths, "at least one character set") live in the schema too, each with a
   message that says how to fix it, and a rule-disabled control looks disabled (e.g. the
@@ -158,8 +158,12 @@ The target is **WCAG 2.2 level AA** on every platform. UI changes are reviewed w
 (`.claude/agents/ui-a11y-reviewer.md`) and checks the running mock client.
 
 - Every control has a label. Icons are `aria-hidden` and icon buttons carry `aria-label`s.
-- Focus rings are always visible: the `focus` token on buttons and links (`banana-200` on dark
-  surfaces) and a `banana-700` ring on fields. Fields hide the outline with `outline-hidden`, which
+- Focus rings are always visible and gold: a 2 px `focus` (`banana-700`) outline with a 2 px gap on
+  buttons and links (`banana-200` on dark surfaces) and a `banana-700` ring on fields. `banana-700`
+  keeps ≥ 3:1 on white, the cards, `banana-100`–`300` and `ink-900`; it is too faint on
+  `banana-400`/`500`, so nothing focusable sits directly on those (the locked backdrop shows
+  only the card), and the compact top bar is `banana-50/95` so rings on it stay ≥ 3:1
+  even with a dark block scrolled underneath. Fields hide the outline with `outline-hidden`, which
   keeps it in Windows high-contrast mode, so focus shows there too. In
   the compact layout `<html>` has scroll padding for the top bar and bottom navigation, so a
   focused element never scrolls underneath them.

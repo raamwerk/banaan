@@ -21,7 +21,7 @@ import { Toasts } from '../../ui/toasts';
   template: `
     @if (compact()) {
       <header
-        class="sticky top-0 z-30 flex items-center gap-1 border-b border-ink-900/6 bg-banana-50/85 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-lg"
+        class="sticky top-0 z-30 flex items-center gap-1 border-b border-ink-900/6 bg-banana-50/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-lg"
       >
         <div class="flex h-14 flex-1 items-center gap-2.5 pl-1">
           <bn-logo class="size-8" />
