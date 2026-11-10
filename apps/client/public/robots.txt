@@ -1,0 +1,3 @@
+# Banaan is a private password manager. Nothing here should be indexed or archived.
+User-agent: *
+Disallow: /
