@@ -1,0 +1,5 @@
+# Exact Rust toolchain for the desktop shell (docs/dependency-policy.md §2). Keep in sync with
+# `toolchain:` in .github/workflows/desktop.yml.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"

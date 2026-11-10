@@ -28,7 +28,39 @@ too. Humans who update dependencies follow the same rules.
 | GitHub Actions | `.github/workflows/*.yml`, pinned to commit SHAs | updated (new release → new SHA) |
 | Vendored code | OPAQUE glue/WASM hashes in `apps/server/scripts/vendor-opaque.mjs`; `.claude/skills/angular-developer` | **proposed only**, never applied automatically |
 | Tool pins | `scripts/deps/osv-scanner.mjs` | updated like a dependency |
+| Toolchains | `.node-version`, `java-version` in `android.yml`, `rust-toolchain.toml` + `desktop.yml` | updated like a dependency (see "CI runner images" below) |
+| CI runner images | `runs-on:` in `.github/workflows/*.yml`, versioned labels | **proposed only** (see below) |
 | Android Gradle | `apps/mobile/android` | out of scope; managed through Capacitor. A Gradle wrapper change must update `distributionSha256Sum` (SECURITY.md §10) |
+
+### CI runner images
+
+- **Versioned labels only** (`ubuntu-24.04`, `windows-2025`), never `*-latest`: a `-latest` label
+  moves to a new OS release on GitHub's schedule, so the build environment would change without a
+  commit or a review.
+- GitHub-hosted images **cannot be pinned exactly**: there is no digest, and GitHub rebuilds each
+  versioned image about weekly with updated preinstalled software. That residual risk is accepted
+  in SECURITY.md §10.
+- **Don't rely on the image's software:** every job installs its toolchains itself, through
+  SHA-pinned setup actions or versions recorded in the repo, never from what the image happens to
+  ship. Only the OS, the shell and `git` come from the image. Every toolchain is an exact version:
+
+  | Toolchain | Pinned in | Installed by |
+  |---|---|---|
+  | Node | `.node-version` | `setup-node` (`node-version-file`) |
+  | pnpm | `packageManager` in `package.json` | `pnpm/action-setup` |
+  | Temurin JDK (Android) | `java-version` in `android.yml` (full version incl. build, e.g. `21.0.13+9`) | `setup-java` |
+  | Rust (desktop) | `apps/desktop/src-tauri/rust-toolchain.toml` **and** `toolchain:` in `desktop.yml` (must match) | `dtolnay/rust-toolchain` |
+  | Playwright browser | the locked `@playwright/test` version | `playwright install` |
+  | gitleaks | fixed by the pinned `gitleaks-action` commit | the action |
+
+  The Android SDK tools come from `setup-android`, verified against Google's repository index.
+  Toolchain updates follow the same 14-day cooldown as packages (§3): pick the newest release
+  published at least 14 days ago, and stay on the same major (Node, JDK: the LTS line in use;
+  moving to a new LTS line is its own change).
+- **Moving to a newer label** (e.g. `ubuntu-26.04`) is its own reviewed change: only once that image
+  is generally available (not beta) and has been for at least 14 days; dispatch the manual
+  workflows on the branch. `deps-update` only proposes it in its PR (a new OS can need workflow
+  changes); it also flags a label GitHub has announced for deprecation.
 
 ## 3. Cooldown: 14 days
 

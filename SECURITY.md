@@ -488,6 +488,15 @@ _None recorded yet._
   (Cloudflare's runtime binary) is allowed.
 - Patched dependencies are recorded in `patches/` and are reviewable: `kdbxweb` gets only a
   `browser` field that stubs Node's `crypto`.
+- **CI runner images** use versioned labels (`ubuntu-24.04`, `windows-2025`), never `*-latest`, so
+  an OS upgrade only happens through a reviewed commit. Accepted residual risk: GitHub-hosted
+  images cannot be pinned to a digest and GitHub rebuilds them about weekly, so the preinstalled
+  software changes without a commit. We trust GitHub as the runner operator anyway (it executes
+  every job and holds the secrets), and the workflows install their own toolchains instead of
+  using the image's (policy §2); exact pinning would need self-hosted runners or container jobs,
+  which cost more than they protect here. The toolchains are exact versions recorded in the repo
+  (`.node-version`, the JDK build in `android.yml`, `rust-toolchain.toml`) and follow the 14-day
+  cooldown, so a compromised or broken toolchain release does not reach CI on publication day.
 - GitHub Actions are pinned to full commit SHAs. The Android build uses only `@capacitor/app` as a
   plugin; the Tauri app uses no plugins. `Cargo.lock` is committed once generated.
 - Password-strength estimation uses `@zxcvbn-ts/*` (exact versions), loaded lazily, offline.
@@ -535,6 +544,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-11-10 | CI runner labels pinned (`ubuntu-24.04`, `windows-2025`), exact toolchains (Node 24.22.1, Temurin 21.0.13+9, Rust 1.99.1), setup-node in the guard job, runner-image policy | secrets-leak-guard | Pass: no secrets or deployment details; generated config stays ignored |
 | 2026-11-10 | Generator die icon | secrets-leak-guard | Pass. |
 | 2026-11-10 | Unlock wording (no more "peel" in UI text) | secrets-leak-guard | Pass. |
 | 2026-11-09 | FEATURES.md and roadmap rewrite (docs only) | secrets-leak-guard | Pass. |

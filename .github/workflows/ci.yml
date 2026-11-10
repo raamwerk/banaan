@@ -1,5 +1,7 @@
 # Lint, typecheck, unit tests (packages, worker, Angular), e2e (Playwright against a local worker),
-# secret scanning and deployment-detail guards. Third-party actions are pinned to commit SHAs.
+# secret scanning and deployment-detail guards. Third-party actions are pinned to commit SHAs and
+# runners to versioned image labels; toolchains are exact versions installed by setup actions,
+# not taken from the image (docs/dependency-policy.md §2).
 name: CI
 
 on:
@@ -19,11 +21,14 @@ concurrency:
 jobs:
   guard:
     name: Secrets & deployment-detail guard
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
       - name: Commit messages follow the convention (CONTRIBUTING.md)
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -52,13 +57,13 @@ jobs:
 
   test:
     name: Lint, typecheck & unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @banaan/server run vendor
@@ -71,14 +76,14 @@ jobs:
 
   e2e:
     name: End-to-end (Playwright)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @banaan/e2e exec playwright install --with-deps chromium
