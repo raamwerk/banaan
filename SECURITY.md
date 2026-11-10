@@ -524,7 +524,8 @@ _None recorded yet._
   official releases and validates their hashes; the Android command-line tools are verified
   against the SHA-1 published in Google's repository index.
 - CI runs gitleaks (push runs scan the pushed commits; a manual `workflow_dispatch` run scans the
-  full history); the `secrets-leak-guard` agent checks for deployment details before commits. The
+  full history; on pull requests the guard job alone also gets read-only `pull-requests` permission so
+  gitleaks can list the PR commits, everything else stays `contents: read`); the `secrets-leak-guard` agent checks for deployment details before commits. The
   gitleaks allowlist (`.gitleaks.toml`) holds test-only paths (server tests, crypto specs, the e2e
   helpers) and exact test values: the mock/e2e/test bootstrap tokens and the RFC 6238 TOTP test
   seed in base32 (`GEZDGNBVGY3TQOJQ`).
