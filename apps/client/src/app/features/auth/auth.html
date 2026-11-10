@@ -32,7 +32,7 @@
         }
         @case ('unlock') {
           <h1 class="text-2xl font-semibold text-ink-900">Locked</h1>
-          <p class="text-sm leading-relaxed text-ink-600">Hi {{ session.account()?.username }}, enter your master password to peel.</p>
+          <p class="text-sm leading-relaxed text-ink-600">Hi {{ session.account()?.username }}, enter your master password to unlock.</p>
         }
         @case ('kit') {
           <h1 class="text-2xl font-semibold text-ink-900">Your recovery key</h1>
@@ -96,7 +96,7 @@
       <button bnButton block type="submit" class="mt-1" [disabled]="!canSubmit()" data-testid="submit">
         @if (busy()) {
           <bn-spinner />
-          <span>{{ mode() === 'unlock' || mode() === 'signin' ? 'Peeling…' : 'Working…' }}</span>
+          <span>{{ mode() === 'unlock' || mode() === 'signin' ? 'Unlocking…' : 'Working…' }}</span>
         } @else {
           @switch (mode()) {
             @case ('server') {
