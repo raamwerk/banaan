@@ -74,7 +74,7 @@ message that says how to fix it.
 
 Features never use bare native inputs. Each control is a `*Field` component in `ui/fields/`, one file each
 (`text-field.ts`, `textarea-field.ts`, `password-field.ts`, `select-field.ts`, `range-field.ts`,
-`switch-field.ts`, `file-field.ts`), built from shared parts in the same folder (`field-ui.ts`,
+`switch-field.ts`, `checkbox-field.ts`, `file-field.ts`), built from shared parts in the same folder (`field-ui.ts`,
 `field-frame.ts`, `field-message.ts`, `control.ts`, `field-slots.ts`, `fieldset.ts`):
 
 - It implements `FormValueControl` / `FormCheckboxControl` (a `value` / `checked` model kept in

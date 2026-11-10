@@ -7,7 +7,7 @@ import { ClipboardService } from '../../core/clipboard.service';
 import { Button } from '../../ui/button';
 import { autocomplete, hint, inputMode, inputType, label, mono, placeholder } from '../../ui/fields/field-metadata';
 import { focusFirstInvalid } from '../../ui/fields/focus-first-invalid';
-import { SwitchField } from '../../ui/fields/switch-field';
+import { CheckboxField } from '../../ui/fields/checkbox-field';
 import { TextField } from '../../ui/fields/text-field';
 import { TextareaField } from '../../ui/fields/textarea-field';
 import { Banner } from '../../ui/layout/banner';
@@ -47,7 +47,7 @@ const MESSAGES: Record<SessionError['kind'], string> = {
  */
 @Component({
   selector: 'bn-auth',
-  imports: [FormField, FormRoot, Banner, Button, Logo, PasswordField, SecretBlock, Spinner, StrengthMeter, SwitchField, TextField, TextareaField],
+  imports: [FormField, FormRoot, Banner, Button, CheckboxField, Logo, PasswordField, SecretBlock, Spinner, StrengthMeter, TextField, TextareaField],
   templateUrl: './auth.html',
 })
 export class Auth {

@@ -25,6 +25,10 @@ audit, split the work so each agent reads its files closely, for example (a) `ui
 `styles.css`/`styles/*.css`, (b) `features/auth`, `features/shell` and `app.ts`, (c)
 `features/vault`, `features/generator`, `features/settings`.
 
+Tell every agent: each observation of something that could be better is a numbered finding, `info`
+and polish included. No unnumbered remarks, "polish" lists or side notes; only checks that passed
+go unnumbered under "verified fine".
+
 ## 2. Live check
 
 Start the `client-mock` configuration from `.claude/launch.json` with `preview_start` (the
@@ -54,12 +58,15 @@ when done.
 ## 3. Report
 
 Merge static and live results into one list, removing duplicates, most severe first, with the
-agent's format: id, severity, WCAG SC (or `UX` / `DESIGN.md`), `file:line`, scenario, fix. Mark
+agent's format. **Number everything**: every observation, down to `info`, is a finding with its own
+id. Nothing is left in an unnumbered remark, a polish list or a summary line, so nothing gets lost.
+Each finding has: id, severity, WCAG SC (or `UX` / `DESIGN.md`), `file:line`, scenario, fix. Mark
 each finding as confirmed live, static only, or live only. Leave out anything already listed in
 DESIGN.md → Accessibility → Accepted deviations. End with what could not be verified (real screen
 readers — NVDA, TalkBack, VoiceOver — and the native Tauri/Android shells).
 
-Then ask the user which findings to fix now. For each one they decline, offer to record it as an
+Then ask the user which findings to fix now, listing every id (grouping by severity is fine; leaving
+`low` or `info` findings out of the question is not). For each one they decline, offer to record it as an
 accepted deviation in DESIGN.md with the reason. Fixes follow CLAUDE.md: shared problems are fixed
 in the `ui/` component, DESIGN.md is updated in the same change, and the `appsec-reviewer` runs
 too if a fix touches secrets, clipboard, storage or CSP.

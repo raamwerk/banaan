@@ -71,7 +71,7 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
   | `button[bnButton]`, `a[bnButton]` | text buttons: `primary`, `secondary`, `ghost`, `danger`; `sm`; `block`; optional `icon` |
   | `button[bnIconButton]`, `a[bnIconButton]` | round icon buttons: `plain`, `tinted`, `inverse` (on dark); sizes `sm`/`md`/`lg` |
   | `bn-text-field`, `bn-textarea-field`, `bn-password-field` | text, multi-line text, password with reveal toggle; optional start icon, `mono` for keys and codes |
-  | `bn-select-field`, `bn-range-field`, `bn-switch-field`, `bn-file-field` | drop-down, slider, on/off switch (a real checkbox), file picker |
+  | `bn-select-field`, `bn-range-field`, `bn-switch-field`, `bn-checkbox-field`, `bn-file-field` | drop-down, slider, on/off switch for a setting that applies at once (a real checkbox), checkbox for something confirmed or picked on submit (e.g. "I have stored my recovery key"), file picker |
   | `bn-fieldset` | captioned group of fields (e.g. websites) |
   | `[bnFieldAction]`, `[bnFieldSuffix]` | project a button beside a field, or inside the end of a text field |
   | `bn-card`, `bn-row` | surfaces, and label/value rows with actions |

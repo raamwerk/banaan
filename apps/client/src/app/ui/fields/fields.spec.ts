@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormField, form, maxLength, required, validate } from '@angular/forms/signals';
 import { configureBanaanTest } from '../../testing';
+import { CheckboxField } from './checkbox-field';
 import { accept, autocomplete, hideLabel, hint, label, mono, options, placeholder } from './field-metadata';
 import { FileField } from './file-field';
 import { PasswordField } from './password-field';
@@ -10,18 +11,19 @@ import { SwitchField } from './switch-field';
 import { TextField } from './text-field';
 
 @Component({
-  imports: [FormField, FileField, PasswordField, SelectField, SwitchField, TextField],
+  imports: [FormField, CheckboxField, FileField, PasswordField, SelectField, SwitchField, TextField],
   template: `
     <bn-text-field [formField]="f.name" />
     <bn-text-field [formField]="f.search" />
     <bn-password-field [formField]="f.secret" />
     <bn-select-field [formField]="f.choice" />
     <bn-switch-field [formField]="f.agree" />
+    <bn-checkbox-field [formField]="f.stored" />
     <bn-file-field [formField]="f.file" />
   `,
 })
 class Host {
-  readonly model = signal({ name: '', search: '', secret: '', choice: 'b', agree: false, file: null as File | null });
+  readonly model = signal({ name: '', search: '', secret: '', choice: 'b', agree: false, stored: false, file: null as File | null });
   readonly nameLabel = signal('Name');
   readonly f = form(this.model, (s) => {
     label(s.name, () => this.nameLabel());
@@ -40,6 +42,8 @@ class Host {
     ]);
     label(s.agree, 'I agree');
     required(s.agree);
+    label(s.stored, 'I stored it');
+    required(s.stored, { message: 'Tick it once you stored it.' });
     label(s.file, 'File');
     accept(s.file, '.kdbx');
     autocomplete(s.name, 'nickname');
@@ -106,7 +110,19 @@ describe('*Field controls', () => {
     expect(labelled('Name').label.classList).not.toContain('sr-only');
   });
 
-  it('password: never autocompletes by default; select, switch and file sync their values', async () => {
+  it('checkbox: a submit attempt while unticked marks it invalid, describes the error and focuses it', async () => {
+    const { fixture, host, el, labelled } = await setup();
+    const stored = labelled<HTMLInputElement>('I stored it').control;
+    host.f.stored().markAsTouched();
+    host.f.stored().focusBoundControl();
+    await fixture.whenStable();
+    expect(stored.getAttribute('aria-invalid')).toBe('true');
+    const described = el.querySelector(`[id="${stored.getAttribute('aria-describedby')}"]`);
+    expect(described?.getAttribute('role')).toBe('alert');
+    expect(document.activeElement).toBe(stored);
+  });
+
+  it('password: never autocompletes by default; select, switch, checkbox and file sync their values', async () => {
     const { fixture, host, labelled } = await setup();
     expect(labelled<HTMLInputElement>('Secret').control.getAttribute('autocomplete')).toBe('off');
 
@@ -115,10 +131,15 @@ describe('*Field controls', () => {
     select.value = 'a';
     select.dispatchEvent(new Event('change'));
     labelled<HTMLInputElement>('I agree').control.click();
+    const stored = labelled<HTMLInputElement>('I stored it').control;
+    expect(stored.type).toBe('checkbox');
+    expect(stored.getAttribute('role')).toBeNull(); // a plain checkbox, not a switch
+    stored.click();
     const file = labelled<HTMLInputElement>('File').control;
     expect(file.accept).toBe('.kdbx');
     await fixture.whenStable();
-    expect(host.model()).toMatchObject({ choice: 'a', agree: true, file: null });
+    expect(host.model()).toMatchObject({ choice: 'a', agree: true, stored: true, file: null });
     expect(host.f.agree().valid()).toBe(true);
+    expect(host.f.stored().valid()).toBe(true);
   });
 });

@@ -83,7 +83,9 @@ Cite the WCAG success criterion (e.g. `1.4.3`) on every a11y finding.
     and say what to do next; busy buttons are disabled and show progress, and double submit is
     impossible; copy is plain, consistent and does not blame the user (it says "unlock", not
     jargon); secrets are shown on `bn-secret-block`; the same screen works in `compact`, `medium`
-    and `expanded`; long names, URLs and notes do not break layouts.
+    and `expanded`; long names, URLs and notes do not break layouts. Each control fits its job: the
+    WAI-ARIA APG patterns (https://www.w3.org/WAI/ARIA/apg/patterns/) describe what each kind of
+    widget is for.
 12. **Library discipline**: reusable UI is a component in `ui/`; no bare native inputs or buttons
     styled ad hoc in features; no new shared CSS classes, `@apply`, component styles or inline
     styles; class strings in TS are `UPPER_CASE` constants or `computed()`. A fix should be made in
@@ -103,10 +105,12 @@ running app.
 ## 3. Output
 
 1. Verdict: **PASS / PASS WITH FINDINGS / FAIL** (FAIL = any `critical` or `high`).
-2. Findings, most severe first, each with: id (`UI-1`, `UI-2`, …), severity
+2. Findings, most severe first. Every observation of something that could be better is a finding
+   with an id, `info` included; no unnumbered notes or polish lists. Each has: id (`UI-1`, `UI-2`, …), severity
    (`critical` blocks a task for some users; `high` serious barrier or clear AA failure;
    `medium` AA failure with a workaround or a notable UX problem; `low` minor; `info` AAA or polish),
    WCAG SC (or `UX` / `DESIGN.md`), `file:line`, who is affected and how (concrete scenario), and the
    smallest fix — naming the `ui/` component to change when the problem is shared.
 3. Needs a live check (see §2).
-4. What you verified and found fine, briefly.
+4. What you verified and found fine, briefly. Only checks that passed go here, unnumbered; anything
+   with a suggestion is a finding under 2.
