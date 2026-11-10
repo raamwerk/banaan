@@ -92,7 +92,7 @@ describe('ItemEdit', () => {
 
   it('a submit attempt with an empty name shows why and focuses the field', async () => {
     const { fixture, el, name, type } = await setup();
-    await type('');
+    await type('   ');
     el.querySelector<HTMLButtonElement>('[data-testid="save"]')!.click();
     await fixture.whenStable();
     expect(el.textContent).toContain('Give it a name.');

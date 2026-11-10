@@ -1,5 +1,5 @@
 import { Component, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
-import { FormField, FormRoot, form, validate } from '@angular/forms/signals';
+import { FormField, FormRoot, form, required, validate } from '@angular/forms/signals';
 import { SessionError, SessionService } from '../../core/session.service';
 import { measure, type Strength } from '../../core/strength';
 import { PlatformService } from '../../core/platform.service';
@@ -118,18 +118,27 @@ export class Auth {
       label(s.kitSaved, 'I have stored my recovery key safely');
 
       // Every rule says how to fix it: the submit button stays enabled, and a submit attempt shows
-      // these on the fields and focuses the first one (WCAG 3.3.1 / 3.3.3).
+      // these on the fields and focuses the first one (WCAG 3.3.1 / 3.3.3). Required fields use
+      // `required()`, so the control is marked required for assistive tech before any submit.
+      required(s.serverUrl, { when: () => inMode('server'), message: 'Enter the full address, starting with https://' });
+      required(s.username, {
+        when: () => inMode('signin', 'setup', 'register', 'recover'),
+        message: () => (inMode('signin', 'recover') ? 'Enter your username.' : 'Choose a username.'),
+      });
+      required(s.password, {
+        when: () => !inMode('server', 'kit'),
+        message: () => (inMode('signin', 'unlock') ? 'Enter your master password.' : 'Choose a master password.'),
+      });
+      required(s.confirm, { when: () => this.needsStrength(), message: 'Repeat the password.' });
+      required(s.code, { when: () => inMode('setup', 'register'), message: () => (inMode('setup') ? 'Enter the setup token.' : 'Enter your invite code.') });
+      required(s.recoveryKey, { when: () => inMode('recover'), message: 'Enter your recovery key.' });
+      required(s.kitSaved, { when: () => inMode('kit'), message: 'Store the recovery key first, then confirm it here.' });
+
       validate(s.serverUrl, ({ value }) =>
-        inMode('server') && !isServerUrl(value()) ? { kind: 'server-url', message: 'Enter the full address, starting with https://' } : undefined,
-      );
-      validate(s.username, ({ value }) =>
-        inMode('signin', 'setup', 'register', 'recover') && !value()
-          ? { kind: 'required', message: inMode('signin', 'recover') ? 'Enter your username.' : 'Choose a username.' }
-          : undefined,
+        inMode('server') && value() && !isServerUrl(value()) ? { kind: 'server-url', message: 'Enter the full address, starting with https://' } : undefined,
       );
       validate(s.password, ({ value }) => {
-        if (inMode('server', 'kit')) return undefined;
-        if (!value()) return { kind: 'required', message: inMode('signin', 'unlock') ? 'Enter your master password.' : 'Choose a master password.' };
+        if (inMode('server', 'kit') || !value()) return undefined;
         if (!this.needsStrength() || this.strength()?.acceptable) return undefined;
         // Validity uses only the estimate for this exact input (SECURITY.md §7). The estimate is
         // asynchronous and goes stale on every keystroke, so the *message* comes from the last one
@@ -140,15 +149,15 @@ export class Auth {
         return { kind: 'weak', message: last?.warning || 'This password is too easy to guess. A few more words make it stronger.' };
       });
       validate(s.confirm, ({ value, valueOf }) =>
-        this.needsStrength() && value() !== valueOf(s.password) ? { kind: 'mismatch', message: 'The passwords don’t match.' } : undefined,
+        this.needsStrength() && value() && value() !== valueOf(s.password) ? { kind: 'mismatch', message: 'The passwords don’t match.' } : undefined,
       );
+      // Spaces only: required() accepts them, these don't.
       validate(s.code, ({ value }) =>
-        inMode('setup', 'register') && !value().trim() ? { kind: 'required', message: inMode('setup') ? 'Enter the setup token.' : 'Enter your invite code.' } : undefined,
+        inMode('setup', 'register') && value() && !value().trim()
+          ? { kind: 'blank', message: inMode('setup') ? 'Enter the setup token.' : 'Enter your invite code.' }
+          : undefined,
       );
-      validate(s.recoveryKey, ({ value }) => (inMode('recover') && !value().trim() ? { kind: 'required', message: 'Enter your recovery key.' } : undefined));
-      validate(s.kitSaved, ({ value }) =>
-        inMode('kit') && !value() ? { kind: 'required', message: 'Store the recovery key first, then confirm it here.' } : undefined,
-      );
+      validate(s.recoveryKey, ({ value }) => (inMode('recover') && value() && !value().trim() ? { kind: 'blank', message: 'Enter your recovery key.' } : undefined));
     },
     { submission: { action: () => this.submit(), onInvalid: focusFirstInvalid } },
   );

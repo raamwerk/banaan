@@ -91,7 +91,8 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
 - Submit buttons are never disabled because the form is invalid, only while busy (and the
   editor's Save when the item was deleted on another device, with a banner saying so): a submit
   attempt (button or Enter) shows every field's error and focuses the first invalid field
-  (`onInvalid: focusFirstInvalid`, `ui/fields/focus-first-invalid.ts`).
+  (`onInvalid: focusFirstInvalid`, `ui/fields/focus-first-invalid.ts`). Required fields use
+  `required()` in the schema, so they are marked required for screen readers from the start.
 - Toasts confirm (`ToastService.show(text)`, ink with a check, 2.2 s) or report a failure
   (`{ tone: 'error' }`, red with an alert icon, 6 s, announced as an alert).
 - Variants such as `locked:` (inside the peel) and the size breakpoints `md:` / `lg:` are the only
@@ -158,7 +159,9 @@ The target is **WCAG 2.2 level AA** on every platform. UI changes are reviewed w
 (`.claude/agents/ui-a11y-reviewer.md`) and checks the running mock client.
 
 - Every control has a label. Icons are `aria-hidden` and icon buttons carry `aria-label`s.
-- Focus rings are always visible and gold: a 2 px `focus` (`banana-700`) outline with a 2 px gap on
+- Focus rings are always visible and gold (every field, switch, checkbox, slider and file picker
+  shows its ring on any focus, also after a mouse click or a submit moved focus there; in Windows high contrast they use
+  the system Highlight colour): a 2 px `focus` (`banana-700`) outline with a 2 px gap on
   buttons and links (`banana-200` on dark surfaces) and a `banana-700` ring on fields. `banana-700`
   keeps ≥ 3:1 on white, the cards, `banana-100`–`300` and `ink-900`; it is too faint on
   `banana-400`/`500`, so nothing focusable sits directly on those (the locked backdrop shows
@@ -169,7 +172,13 @@ The target is **WCAG 2.2 level AA** on every platform. UI changes are reviewed w
   focused element never scrolls underneath them.
 - The active navigation entry and list row use `aria-current="page"`, which also drives their
   styling: a banana fill with an `ink-500` ring (≥ 3:1), not colour alone.
-- Errors use `role="alert"`; confirmation toasts are a polite live region and error toasts an
+- A field's error is announced (`role="alert"`) when it appears or changes while the user is in
+  that field (e.g. Enter pressed in it), has edited it or has left it (`FieldUi.announce`). Errors
+  a submit attempt reveals on other fields are not: focus moves to the first invalid one, which
+  reads its error through `aria-describedby`, so each is heard once and they don't all interrupt
+  at once. A reset forgets that a field was left. The file field counts as left only after a file
+  was chosen, since opening the picker moves focus away.
+  Banners and other errors use `role="alert"`; confirmation toasts are a polite live region and error toasts an
   alert region, both always in the DOM. The strength meter's word is read out ("Password
   strength: Strong"); only its bar is hidden from screen readers.
 - Text contrast meets WCAG AA on both the peel and the fruit backgrounds.

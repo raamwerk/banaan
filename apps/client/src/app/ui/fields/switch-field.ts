@@ -3,7 +3,11 @@ import { type FormCheckboxControl } from '@angular/forms/signals';
 import { FieldUi } from './field-ui';
 import { FieldMessage } from './field-message';
 
-/** On/off switch backed by a real checkbox, label beside it. Metadata: label, hint. */
+/**
+ * On/off switch backed by a real checkbox, label beside it, for a setting that applies at once. For
+ * something the user confirms or picks that only counts on submit, use `bn-checkbox-field`.
+ * Metadata: label, hint.
+ */
 @Component({
   selector: 'bn-switch-field',
   imports: [FieldMessage],
@@ -18,12 +22,13 @@ import { FieldMessage } from './field-message';
         [id]="ui.id()"
         [checked]="checked()"
         (change)="checked.set(control.checked)"
+        (focus)="ui.enter()"
         (blur)="ui.touch()"
         [disabled]="ui.disabled()"
         [required]="ui.required()"
         [attr.aria-invalid]="ui.invalid() ? 'true' : null"
         [attr.aria-describedby]="ui.describedBy()"
-        class="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-ink-500 transition-colors duration-200 before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-sm before:transition-transform before:duration-200 before:ease-spring checked:bg-stem-500 checked:before:translate-x-4 forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-color-adjust-none forced-colors:before:bg-[CanvasText] forced-colors:checked:bg-[Highlight] forced-colors:checked:before:bg-[HighlightText] disabled:cursor-not-allowed disabled:opacity-60"
+        class="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-ink-500 transition-colors duration-200 before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-sm before:transition-transform before:duration-200 before:ease-spring checked:bg-stem-500 checked:before:translate-x-4 focus:outline-2 focus:outline-offset-2 focus:outline-focus forced-colors:focus:outline-[Highlight] forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-color-adjust-none forced-colors:before:bg-[CanvasText] forced-colors:checked:bg-[Highlight] forced-colors:checked:before:bg-[HighlightText] disabled:cursor-not-allowed disabled:opacity-60"
       />
     </label>
     <bn-field-message [ui]="ui" />

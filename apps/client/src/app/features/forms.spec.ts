@@ -121,6 +121,31 @@ describe('signal forms', () => {
     expect(valid()).toBe(false);
   });
 
+  it('setup: an empty confirmation and a token of only spaces each block the submit with their own message', async () => {
+    configureBanaanTest();
+    await TestBed.inject(SessionService).boot();
+    const fixture = TestBed.createComponent(Auth);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const valid = () => fixture.componentInstance['authForm']().valid();
+    expect(byLabel(el, 'Repeat password').required).toBe(true); // announced as required before any submit
+
+    type(byLabel(el, 'Username'), 'admin');
+    type(byLabel(el, 'Choose a master password'), 'ripe yellow banana peel orchard');
+    type(byLabel(el, 'Setup token'), '   ');
+    await new Promise((r) => setTimeout(r, 300));
+    el.querySelector<HTMLButtonElement>('[data-testid="submit"]')!.click();
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Enter the setup token.');
+    expect(el.textContent).toContain('Repeat the password.');
+    expect(valid()).toBe(false);
+
+    type(byLabel(el, 'Setup token'), 'token');
+    type(byLabel(el, 'Repeat password'), 'ripe yellow banana peel orchard');
+    await fixture.whenStable();
+    expect(valid()).toBe(true);
+  });
+
   it('setup: typing on in a touched strong password never flashes the weak-password alert', async () => {
     configureBanaanTest();
     await TestBed.inject(SessionService).boot();

@@ -27,6 +27,7 @@ import { FieldUi } from './field-ui';
             [type]="revealed() ? 'text' : 'password'"
             [value]="value()"
             (input)="value.set(control.value)"
+            (focus)="ui.enter()"
             (blur)="ui.touch()"
             [disabled]="ui.disabled()"
             [readOnly]="ui.readonly()"

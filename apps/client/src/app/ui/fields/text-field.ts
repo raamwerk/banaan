@@ -34,6 +34,7 @@ import { Control } from './control';
             [type]="type()"
             [value]="value()"
             (input)="value.set(control.value)"
+            (focus)="ui.enter()"
             (blur)="ui.touch()"
             [disabled]="ui.disabled()"
             [readOnly]="ui.readonly()"

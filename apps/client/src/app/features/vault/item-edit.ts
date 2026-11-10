@@ -1,5 +1,5 @@
 import { Component, Injector, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { FormField, FormRoot, applyEach, form, maxLength, validate } from '@angular/forms/signals';
+import { FormField, FormRoot, applyEach, form, maxLength, required, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { parseTotp } from '@banaan/crypto/totp';
 import { type DecryptedItem, type Item, type ItemType, newItem } from '../../core/model';
@@ -154,7 +154,8 @@ export class ItemEdit {
       label(s.totp, 'Setup key or otpauth:// link');
       mono(s.totp);
 
-      validate(s.name, ({ value }) => (value().trim() ? undefined : { kind: 'required', message: 'Give it a name.' }));
+      required(s.name, { message: 'Give it a name.' });
+      validate(s.name, ({ value }) => (value() && !value().trim() ? { kind: 'blank', message: 'Give it a name.' } : undefined));
       maxLength(s.name, 256, { message: 'Keep the name under 256 characters.' });
       maxLength(s.notes, 32768, { message: 'Notes are limited to 32,768 characters.' });
       validate(s.totp, ({ value }) =>

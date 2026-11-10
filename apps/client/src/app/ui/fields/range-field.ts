@@ -13,12 +13,13 @@ import { FieldFrame } from './field-frame';
       <input
         #control
         type="range"
-        class="w-full cursor-pointer accent-ink-900 disabled:cursor-not-allowed disabled:opacity-60"
+        class="w-full cursor-pointer accent-ink-900 focus:outline-2 focus:outline-offset-2 focus:outline-focus forced-colors:focus:outline-[Highlight] disabled:cursor-not-allowed disabled:opacity-60"
         [id]="ui.id()"
         [attr.min]="lower()"
         [attr.max]="upper()"
         [value]="value()"
         (input)="value.set(control.valueAsNumber)"
+        (focus)="ui.enter()"
         (blur)="ui.touch()"
         [disabled]="ui.disabled()"
         [attr.aria-invalid]="ui.invalid() ? 'true' : null"

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormField, form, maxLength, required, validate } from '@angular/forms/signals';
 import { configureBanaanTest } from '../../testing';
 import { CheckboxField } from './checkbox-field';
+import { focusFirstInvalid } from './focus-first-invalid';
 import { accept, autocomplete, hideLabel, hint, label, mono, options, placeholder } from './field-metadata';
 import { FileField } from './file-field';
 import { PasswordField } from './password-field';
@@ -110,16 +111,40 @@ describe('*Field controls', () => {
     expect(labelled('Name').label.classList).not.toContain('sr-only');
   });
 
-  it('checkbox: a submit attempt while unticked marks it invalid, describes the error and focuses it', async () => {
+  it('checkbox: a submit attempt while unticked marks it invalid, describes the error (once, not as an alert) and focuses it', async () => {
     const { fixture, host, el, labelled } = await setup();
     const stored = labelled<HTMLInputElement>('I stored it').control;
+    host.f.agree().value.set(true);
     host.f.stored().markAsTouched();
-    host.f.stored().focusBoundControl();
+    focusFirstInvalid(host.f);
     await fixture.whenStable();
     expect(stored.getAttribute('aria-invalid')).toBe('true');
     const described = el.querySelector(`[id="${stored.getAttribute('aria-describedby')}"]`);
-    expect(described?.getAttribute('role')).toBe('alert');
+    expect(described?.textContent?.trim()).toBe('Tick it once you stored it.');
+    expect(described?.getAttribute('role')).toBeNull(); // read via aria-describedby on focus, not announced twice
     expect(document.activeElement).toBe(stored);
+  });
+
+  it('announce an error as an alert in the field the user is in or has left, not on other fields a submit reveals', async () => {
+    const { fixture, host, el, labelled } = await setup();
+    const role = (c: HTMLElement) => el.querySelector(`[id="${c.getAttribute('aria-describedby')}"]`)?.getAttribute('role') ?? null;
+    const name = labelled<HTMLInputElement>('Name').control;
+    const stored = labelled<HTMLInputElement>('I stored it').control;
+    name.value = 'bad';
+    name.dispatchEvent(new Event('input'));
+    name.dispatchEvent(new Event('focus')); // e.g. Enter pressed inside the field
+    host.f().markAsTouched(); // what a submit attempt does
+    await fixture.whenStable();
+    expect(role(name)).toBe('alert');
+    expect(role(stored)).toBeNull();
+
+    // After a reset, having left the field earlier no longer counts.
+    stored.dispatchEvent(new Event('blur'));
+    host.f().reset();
+    await fixture.whenStable();
+    host.f().markAsTouched();
+    await fixture.whenStable();
+    expect(role(stored)).toBeNull();
   });
 
   it('password: never autocompletes by default; select, switch, checkbox and file sync their values', async () => {

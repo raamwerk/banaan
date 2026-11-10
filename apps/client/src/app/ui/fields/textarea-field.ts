@@ -19,6 +19,7 @@ import { Control } from './control';
         [rows]="rows()"
         [value]="value()"
         (input)="value.set(control.value)"
+        (focus)="ui.enter()"
         (blur)="ui.touch()"
         [disabled]="ui.disabled()"
         [readOnly]="ui.readonly()"
