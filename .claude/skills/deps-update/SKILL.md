@@ -190,7 +190,7 @@ Fix findings or record a reasoned acceptance. Add one row per review to SECURITY
   `gh api repos/<owner>/<repo>/actions/workflows/desktop.yml/dispatches -f ref=<branch>` (same for
   `android.yml`). If that is refused, list them in the PR as manual checks.
 - Write the description (§7) to `$TMP/pr-body.md`, then
-  `node "$DEPS"/pr.mjs upsert <branch> "Dependency updates" "$TMP/pr-body.md"`.
+  `node "$DEPS"/pr.mjs upsert <branch> "build(deps): update dependencies" "$TMP/pr-body.md"`.
 - **Nothing to update and no PR open:** no branch, no PR; end with a short report (including the
   proposed-only and blocked updates, if any).
 - **Nothing new but a PR is open:** still merge `main` (§1), push if that created a commit, and

@@ -171,7 +171,7 @@ Fix findings or record a reasoned acceptance. Add one row per review to SECURITY
   `gh api repos/<owner>/<repo>/actions/workflows/desktop.yml/dispatches -f ref=<branch>` (same for
   `android.yml`). If that is refused, list them in the PR as manual checks.
 - Write the description (§7) to `$TMP/pr-body.md`, then
-  `node "$DEPS"/pr.mjs upsert <branch> "Security: fix vulnerable dependencies" "$TMP/pr-body.md"`.
+  `node "$DEPS"/pr.mjs upsert <branch> "security(deps): fix vulnerable dependencies" "$TMP/pr-body.md"`.
   This opens a ready (non-draft) PR to `main`, or updates the open one.
 - **Nothing to change and no PR open:** no branch, no PR; end with a short report ("no known
   vulnerabilities" or the list of documented, accepted ones).

@@ -523,6 +523,11 @@ _None recorded yet._
 - Build-time tool downloads: the Tauri CLI fetches its NSIS/WiX packaging tools from Tauri's
   official releases and validates their hashes; the Android command-line tools are verified
   against the SHA-1 published in Google's repository index.
+- **PR-title check** (`pr-title.yml`): PRs are squash-merged only (a repository setting), so the
+  PR title becomes a commit header on `main` and is checked before the merge. The title is
+  attacker-controlled, so the workflow uses the `pull_request` event (never `pull_request_target`:
+  no secrets, read-only token), `contents: read`, a checkout without persisted credentials, and
+  passes the title through an environment variable instead of interpolating it into a shell step.
 - CI runs gitleaks (push runs scan the pushed commits; a manual `workflow_dispatch` run scans the
   full history; on pull requests the guard job alone also gets read-only `pull-requests` permission so
   gitleaks can list the PR commits, everything else stays `contents: read`); the `secrets-leak-guard` agent checks for deployment details before commits. The
@@ -545,6 +550,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-11-10 | Squash-only merging, PR-title check (`pr-title.yml`, `check-commits.mjs --title`), Conventional PR titles in the dependency skills | secrets-leak-guard | Pass: no secrets or deployment details; workflow uses `pull_request`, read-only token, no persisted credentials, title via env only |
 | 2026-11-10 | CI runner labels pinned (`ubuntu-24.04`, `windows-2025`), exact toolchains (Node 24.22.1, Temurin 21.0.13+9, Rust 1.99.1), setup-node in the guard job, runner-image policy | secrets-leak-guard | Pass: no secrets or deployment details; generated config stays ignored |
 | 2026-11-10 | Generator die icon | secrets-leak-guard | Pass. |
 | 2026-11-10 | Unlock wording (no more "peel" in UI text) | secrets-leak-guard | Pass. |

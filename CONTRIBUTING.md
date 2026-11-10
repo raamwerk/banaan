@@ -66,6 +66,15 @@ ci: run gitleaks over the full history on manual runs
 
 Merge commits keep git's default message and are not checked.
 
+## Pull requests
+
+Pull requests are **squash-merged** (the repository allows no other merge method), so each PR
+becomes one commit on `main`. With several commits, GitHub uses the **PR title** as that commit's
+header, so the PR title must follow the same convention (type, scope, ≤ 72 characters). A PR with
+a single commit keeps that commit's header. The `PR title` workflow checks the title on every PR
+and whenever it is edited (`node scripts/check-commits.mjs --title`, reading `PR_TITLE`). The
+` (#123)` GitHub appends to a squash commit does not count towards the 72 characters.
+
 ## Identity
 
 Commit with an identity that does not expose a personal e-mail address, for example your GitHub

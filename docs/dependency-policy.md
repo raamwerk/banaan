@@ -198,6 +198,8 @@ step, and the token rules in §8 limit what such code could do.
 repo can enforce them):
 
 - `main` protected: pull requests with at least one approving review; no direct pushes.
+- Squash merging only (merge commits and rebase merging disabled), so a skill's PR lands on `main`
+  as one commit under its Conventional Commits PR title (CONTRIBUTING.md).
 - The `production` environment (used by `deploy.yml`) limited to the `main` branch, with a required
   reviewer, so no workflow run on a `deps/*` branch can reach the deployment secrets.
 - The GitHub identity of the scheduled task can push branches and open PRs, ideally limited by a

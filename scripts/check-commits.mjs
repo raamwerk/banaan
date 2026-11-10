@@ -3,20 +3,25 @@
 // Banaan's types and scopes). No dependencies: only git.
 //
 //   node scripts/check-commits.mjs [<base>] [<head>]
+//   node scripts/check-commits.mjs --title        (checks the PR title in the PR_TITLE env var)
 //
 // Checks the commits in <base>..<head> (head defaults to HEAD). Without a base, or with an all-zero
 // base (a new branch push), it checks every commit reachable from head. Merge commits are skipped.
+// PRs are squash-merged, so the PR title becomes a commit header on main; `--title` checks it
+// before the merge. The " (#123)" suffix GitHub appends to squash commits is not counted.
 import { execFileSync } from 'node:child_process';
 
 const TYPES = ['feat', 'fix', 'security', 'perf', 'refactor', 'style', 'test', 'docs', 'build', 'ci', 'chore', 'revert'];
 const SCOPES = ['client', 'server', 'desktop', 'mobile', 'crypto', 'protocol', 'importers', 'e2e', 'deps', 'skills', 'agents', 'repo'];
 const MAX_HEADER = 72;
 const HEADER = /^([a-z]+)(?:\(([a-z0-9-]+(?:,[a-z0-9-]+)*)\))?(!)?: (.+)$/;
+/** The pull request reference GitHub appends to a squash-merge commit header. */
+const PR_SUFFIX = / \(#\d+\)$/;
 
 /** Problems with one commit message (empty when it follows the convention). */
 function check(message) {
   const lines = message.replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
-  const header = lines[0] ?? '';
+  const header = (lines[0] ?? '').replace(PR_SUFFIX, '');
   const problems = [];
   const m = HEADER.exec(header);
   if (!m) return [`header is not "<type>(<scope>): <summary>": ${header}`];
@@ -36,7 +41,20 @@ function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
+/** Checks a pull request title, read from the environment so it never passes through a shell. */
+function checkTitle() {
+  const title = process.env.PR_TITLE ?? '';
+  const problems = /[\r\n]/.test(title) ? ['title spans several lines'] : check(title);
+  if (problems.length) {
+    console.error(`PR title: ${title}\n  - ${problems.join('\n  - ')}`);
+    console.error('\nPRs are squash-merged, so the title becomes the commit header on main (CONTRIBUTING.md).');
+    process.exit(1);
+  }
+  console.log('The PR title follows the commit convention.');
+}
+
 function main() {
+  if (process.argv[2] === '--title') return checkTitle();
   const [base, head = 'HEAD'] = process.argv.slice(2);
   // After a force push the old base may not exist in this clone: then check everything.
   const known = (rev) => {
