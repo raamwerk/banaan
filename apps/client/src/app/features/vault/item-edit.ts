@@ -5,7 +5,7 @@ import { parseTotp } from '@banaan/crypto/totp';
 import { type DecryptedItem, type Item, type ItemType, newItem } from '../../core/model';
 import { ConflictError, VaultStore } from '../../core/vault.store';
 import { Button, IconButton } from '../../ui/button';
-import { hideLabel, inputMode, label, mono, placeholder } from '../../ui/fields/field-metadata';
+import { hideLabel, inputMode, label, mono, optional, placeholder } from '../../ui/fields/field-metadata';
 import { FieldAction } from '../../ui/fields/field-slots';
 import { focusFirstInvalid } from '../../ui/fields/focus-first-invalid';
 import { Fieldset } from '../../ui/fields/fieldset';
@@ -143,15 +143,20 @@ export class ItemEdit {
       label(s.name, 'Name');
       placeholder(s.name, 'e.g. Banana Bank');
       label(s.username, 'Username or email');
+      optional(s.username);
       label(s.password, 'Password');
+      optional(s.password);
       applyEach(s.urls, (url) => {
         label(url, ({ index }) => `Website ${index() + 1}`);
         hideLabel(url);
+        optional(url);
         placeholder(url, 'https://');
         inputMode(url, 'url');
       });
       label(s.notes, 'Notes');
+      optional(s.notes);
       label(s.totp, 'Setup key or otpauth:// link');
+      optional(s.totp);
       mono(s.totp);
 
       required(s.name, { message: 'Give it a name.' });

@@ -8,7 +8,7 @@ import { KdbxError } from '../../core/import/kdbx-import';
 import { SessionService } from '../../core/session.service';
 import { VaultStore } from '../../core/vault.store';
 import { Button } from '../../ui/button';
-import { accept, hint, label, options } from '../../ui/fields/field-metadata';
+import { accept, hint, label, optional, options } from '../../ui/fields/field-metadata';
 import { FileField } from '../../ui/fields/file-field';
 import { SelectField } from '../../ui/fields/select-field';
 import { Icon } from '../../ui/icon';
@@ -152,8 +152,10 @@ export class Settings {
       label(s.file, 'KeePass database (.kdbx)');
       accept(s.file, '.kdbx');
       required(s.file, { message: 'Choose your .kdbx file.' });
-      label(s.keyFile, 'Key file (optional)');
+      label(s.keyFile, 'Key file');
+      optional(s.keyFile);
       label(s.password, 'Database password');
+      optional(s.password);
     },
   );
   /** The select's value (a string), following the stored preference. */

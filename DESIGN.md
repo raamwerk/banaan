@@ -93,6 +93,10 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
   attempt (button or Enter) shows every field's error and focuses the first invalid field
   (`onInvalid: focusFirstInvalid`, `ui/fields/focus-first-invalid.ts`). Required fields use
   `required()` in the schema, so they are marked required for screen readers from the start.
+  Visibly, forms that mix required and optional fields mark the optional ones: `optional(field)` in
+  the schema adds a muted "(optional)" after the label (the item editor, the KeePass import). Forms
+  where every field is required (the sign-in screens) mark nothing, and settings (a switch, a
+  select that always has a value) aren't marked.
 - Toasts confirm (`ToastService.show(text)`, ink with a check, 2.2 s) or report a failure
   (`{ tone: 'error' }`, red with an alert icon, 6 s, announced as an alert).
 - Variants such as `locked:` (inside the peel) and the size breakpoints `md:` / `lg:` are the only

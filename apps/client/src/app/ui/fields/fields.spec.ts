@@ -5,7 +5,7 @@ import { configureBanaanTest } from '../../testing';
 import { Announcer } from '../announcer';
 import { CheckboxField } from './checkbox-field';
 import { focusFirstInvalid } from './focus-first-invalid';
-import { accept, autocomplete, hideLabel, hint, label, mono, options, placeholder } from './field-metadata';
+import { accept, autocomplete, hideLabel, hint, label, mono, optional, options, placeholder } from './field-metadata';
 import { FileField } from './file-field';
 import { PasswordField } from './password-field';
 import { SelectField } from './select-field';
@@ -27,6 +27,7 @@ import { TextField } from './text-field';
 class Host {
   readonly model = signal({ name: '', search: '', secret: '', choice: 'b', agree: false, stored: false, file: null as File | null });
   readonly nameLabel = signal('Name');
+  readonly nameOptional = signal(false);
   readonly f = form(this.model, (s) => {
     label(s.name, () => this.nameLabel());
     hint(s.name, 'What to call it.');
@@ -37,6 +38,10 @@ class Host {
     label(s.search, 'Search');
     hideLabel(s.search);
     label(s.secret, 'Secret');
+    optional(s.secret);
+    optional(s.name, () => this.nameOptional());
+    optional(s.choice);
+    required(s.choice); // marked optional but required after all
     label(s.choice, 'Choice');
     options(s.choice, [
       { value: 'a', label: 'A' },
@@ -58,7 +63,7 @@ async function setup() {
   await fixture.whenStable();
   const el: HTMLElement = fixture.nativeElement;
   const labelled = <T extends HTMLElement>(text: string) => {
-    const l = Array.from(el.querySelectorAll('label')).find((x) => x.textContent?.trim() === text)!;
+    const l = Array.from(el.querySelectorAll('label')).find((x) => x.textContent?.replace(/\s+/g, ' ').trim() === text)!;
     return { label: l, control: el.querySelector<T>(`[id="${l.htmlFor}"]`)! };
   };
   return { fixture, el, host: fixture.componentInstance, labelled };
@@ -70,7 +75,7 @@ describe('*Field controls', () => {
     const ids = Array.from(el.querySelectorAll('input, select')).map((c) => c.id);
     expect(ids.every(Boolean)).toBe(true);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const text of ['Name', 'Search', 'Secret', 'Choice', 'I agree', 'File']) {
+    for (const text of ['Name', 'Search', 'Secret (optional)', 'Choice', 'I agree', 'File']) {
       expect(labelled(text).control, text).toBeTruthy();
     }
   });
@@ -105,6 +110,15 @@ describe('*Field controls', () => {
     const error = el.querySelector(`[id="${control.getAttribute('aria-describedby')}"]`)!;
     expect(error.textContent!.trim()).toBe('Not that one.');
     expect(announcer.last()).toEqual({ text: 'Not that one.', politeness: 'assertive' });
+  });
+
+  it('mark optional fields after the label, never a required one', async () => {
+    const { fixture, host, labelled } = await setup();
+    expect(labelled('Secret (optional)').control).toBeTruthy();
+    expect(labelled('Choice').control).toBeTruthy(); // required wins over the marker
+    host.nameOptional.set(true);
+    await fixture.whenStable();
+    expect(labelled('Name (optional)').control).toBeTruthy();
   });
 
   it('keep a hidden label for assistive technology', async () => {
@@ -193,7 +207,7 @@ describe('*Field controls', () => {
 
   it('password: never autocompletes by default; select, switch, checkbox and file sync their values', async () => {
     const { fixture, host, labelled } = await setup();
-    expect(labelled<HTMLInputElement>('Secret').control.getAttribute('autocomplete')).toBe('off');
+    expect(labelled<HTMLInputElement>('Secret (optional)').control.getAttribute('autocomplete')).toBe('off');
 
     const select = labelled<HTMLSelectElement>('Choice').control;
     expect(select.value).toBe('b');

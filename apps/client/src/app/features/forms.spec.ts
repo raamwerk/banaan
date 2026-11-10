@@ -16,7 +16,7 @@ function type(el: HTMLInputElement | HTMLTextAreaElement, value: string): void {
 
 /** The control a visible or visually hidden label points at (labels are the public handle; ids are generated). */
 function byLabel<T extends HTMLElement = HTMLInputElement>(root: HTMLElement, text: string): T {
-  const label = Array.from(root.querySelectorAll('label')).find((l) => l.textContent?.trim() === text);
+  const label = Array.from(root.querySelectorAll('label')).find((l) => l.textContent?.replace(/\s+/g, ' ').trim() === text);
   if (!label) throw new Error(`No label "${text}"`);
   const control = root.querySelector<T>(`[id="${label.htmlFor}"]`);
   if (!control) throw new Error(`Label "${text}" points at nothing`);
@@ -69,7 +69,7 @@ describe('signal forms', () => {
     expect(el.textContent).not.toContain('Give it a name.');
     expect(byLabel(el, 'Name').maxLength).toBe(256);
 
-    const totp = byLabel(el, 'Setup key or otpauth:// link');
+    const totp = byLabel(el, 'Setup key or otpauth:// link (optional)');
     type(totp, 'not a key!');
     totp.dispatchEvent(new Event('blur'));
     await fixture.whenStable();
