@@ -137,7 +137,7 @@ Work on the project itself rather than on features. Not listed in FEATURES.md.
 | Item | Status | Notes |
 |---|---|---|
 | Independent external security audit | ⬜ | Required before trusting real secrets (README, SECURITY.md) |
-| Accessibility audit (screen readers, keyboard) | ⬜ | Labels and focus states exist; never audited |
+| Accessibility (WCAG 2.2 AA) | 🟡 | First audit 2026-11-10 (`ui-review` skill: code + mock client). Fixed: the high findings and the shared field, contrast, toast and focus-ring issues. Left: focus after navigation, per-screen page titles, the FAB menu (Escape, order), the compact sync dot, clipboard-clear notice, announcing search results, and the low findings; testing with real screen readers (NVDA, TalkBack) and Windows high-contrast mode |
 | First real run of the dependency skills' PR flow | ⬜ | `deps-audit` and `deps-update` ([dependency-policy.md](docs/dependency-policy.md)) are tested locally; opening a PR has not been tried yet |
 | Scheduled dependency runs (Claude Code cloud scheduled tasks) | ⬜ | Schedule both skills |
 | Vulnerability scan in CI (`pnpm audit`, osv-scanner) | 💭 | The skills scan on schedule; a CI gate would also catch new advisories on every PR |

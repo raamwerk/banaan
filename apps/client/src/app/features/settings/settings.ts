@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { FormField, form, required, submit } from '@angular/forms/signals';
+import { focusFirstInvalid } from '../../ui/fields/focus-first-invalid';
 import { API, type InviteInfo, type SessionInfo } from '../../core/api/api';
 import { ClipboardService } from '../../core/clipboard.service';
 import { KdbxError } from '../../core/import/kdbx-import';
@@ -62,7 +63,7 @@ const IMPORT_ERRORS: Record<KdbxError['kind'], string> = {
             @if (importStatus()) {
               <p class="text-sm text-ink-600" role="status">{{ importStatus() }}</p>
             }
-            <button bnButton type="button" class="self-start" (click)="startImport()" [disabled]="!importForm().valid() || importing() || !vault.writable()" data-testid="kdbx-import">
+            <button bnButton type="button" class="self-start" (click)="startImport()" [disabled]="importing() || !vault.writable()" data-testid="kdbx-import">
               @if (importing()) {
                 <bn-spinner />
               } @else {
@@ -150,7 +151,7 @@ export class Settings {
     (s) => {
       label(s.file, 'KeePass database (.kdbx)');
       accept(s.file, '.kdbx');
-      required(s.file);
+      required(s.file, { message: 'Choose your .kdbx file.' });
       label(s.keyFile, 'Key file (optional)');
       label(s.password, 'Database password');
     },
@@ -198,13 +199,13 @@ export class Settings {
     } catch {
       // Never show a lock time that is not in effect.
       this.autoLock.set(String(this.session.preferences().autoLockMinutes));
-      this.toast.show('Could not save the auto-lock time');
+      this.toast.show('Could not save the auto-lock time', { tone: 'error' });
     }
   }
 
   /** Signal Forms submission (marks fields touched, runs only when valid) without a native form. */
   protected startImport(): void {
-    void submit(this.importForm, () => this.importKdbx());
+    void submit(this.importForm, { action: () => this.importKdbx(), onInvalid: focusFirstInvalid });
   }
 
   /** Form submission action; runs only when the form is valid. */

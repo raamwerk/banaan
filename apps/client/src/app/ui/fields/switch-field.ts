@@ -23,7 +23,7 @@ import { FieldMessage } from './field-message';
         [required]="ui.required()"
         [attr.aria-invalid]="ui.invalid() ? 'true' : null"
         [attr.aria-describedby]="ui.describedBy()"
-        class="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-ink-900/15 transition-colors duration-200 before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-sm before:transition-transform before:duration-200 before:ease-spring checked:bg-stem-500 checked:before:translate-x-4 disabled:cursor-not-allowed disabled:opacity-60"
+        class="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-ink-500 transition-colors duration-200 before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-sm before:transition-transform before:duration-200 before:ease-spring checked:bg-stem-500 checked:before:translate-x-4 forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-color-adjust-none forced-colors:before:bg-[CanvasText] forced-colors:checked:bg-[Highlight] forced-colors:checked:before:bg-[HighlightText] disabled:cursor-not-allowed disabled:opacity-60"
       />
     </label>
     <bn-field-message [ui]="ui" />

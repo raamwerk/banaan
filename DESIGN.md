@@ -47,7 +47,7 @@ desktop and mobile, and only the layout adapts.
 | Token | Values | Use |
 |---|---|---|
 | `banana-50…900` | `#fffdf4` → `#efb715` (500) → `#563a0f` | fruit (50–200), peel (300–700), deep accents (800–900) |
-| `ink-50…900` | `#faf8f3` → `#231c10` | text, borders, dark surfaces, primary buttons |
+| `ink-50…900` | `#faf8f3` → `#766747` (500) → `#231c10` | text, borders, dark surfaces, primary buttons; 500 is the lightest ink for text and field borders (≥ 4.5:1 on every fruit surface) |
 | `stem-100/500/600` | `#e7f2da` / `#4f8a2b` / `#3e6e21` | success, synced, TOTP ring, notes avatar |
 | `font-sans`, `font-display` | Nunito, Fredoka (variable, self-hosted) | text and fields; headings, wordmark, avatars |
 | `focus` | `#1f5fbf` | focus rings (`:focus-visible`, always visible) |
@@ -81,10 +81,18 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
 
 - Forms use Signal Forms. Every `*Field` renders the same anatomy: label (visible, or kept for
   screen readers only, e.g. search and website rows), control, projected extras (a strength
-  meter), then the hint, or the error once the field was left. Label, hint, placeholder and the
+  meter), then the hint, or the error once the field was left (or a submit was tried). Fields have
+  a visible `ink-500` border and take the global focus ring. Label, hint, placeholder and the
   like are part of the form schema, so a template line is just `<bn-text-field [formField]="f.name" />`.
-  Rules (required, lengths, "at least one character set") live in the schema too, and a
-  rule-disabled control looks disabled (e.g. the generator's last enabled character set).
+  Rules (required, lengths, "at least one character set") live in the schema too, each with a
+  message that says how to fix it, and a rule-disabled control looks disabled (e.g. the
+  generator's last enabled character set).
+- Submit buttons are never disabled because the form is invalid, only while busy (and the
+  editor's Save when the item was deleted on another device, with a banner saying so): a submit
+  attempt (button or Enter) shows every field's error and focuses the first invalid field
+  (`onInvalid: focusFirstInvalid`, `ui/fields/focus-first-invalid.ts`).
+- Toasts confirm (`ToastService.show(text)`, ink with a check, 2.2 s) or report a failure
+  (`{ tone: 'error' }`, red with an alert icon, 6 s, announced as an alert).
 - Variants such as `locked:` (inside the peel) and the size breakpoints `md:` / `lg:` are the only
   way screens differ; there are no per-platform styles.
 
@@ -121,7 +129,9 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
   copy, websites, notes. Dates and "Delete" live under **More**, and deleting asks for
   confirmation.
 - Editor: name, username, password with an inline generator, websites, notes. TOTP setup is a
-  collapsed section.
+  collapsed section (opened when a save finds its key invalid). A sync never replaces unsaved
+  edits: a newer version from another device shows a banner with "Load the latest version", and
+  a save against it asks first ("save again to replace that version").
 - Generator: the password, a strength bar, one length slider; character sets under **Options**.
 - Settings: account and **Lock now** up front. Auto-lock, KeePass import, signed-in devices and
   invites (admins) live under **Advanced**.
@@ -137,7 +147,8 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
 `PlatformService` decides which structure is rendered (so hidden layouts are not in the DOM);
 Tailwind's `md:` / `lg:` breakpoints use the same widths. Safe-area insets are respected on
 mobile. Desktop windows keep the native title bar. The native shells ask for the server URL on
-first launch.
+first launch; while no account is stored, the signed-out screens (sign-in, invite, recovery,
+first-admin setup) show it with a **Change server** button.
 
 ## Accessibility
 
@@ -146,10 +157,15 @@ The target is **WCAG 2.2 level AA** on every platform. UI changes are reviewed w
 (`.claude/agents/ui-a11y-reviewer.md`) and checks the running mock client.
 
 - Every control has a label. Icons are `aria-hidden` and icon buttons carry `aria-label`s.
-- Focus rings are always visible (`:focus-visible`).
+- Focus rings are always visible (`:focus-visible`, the `focus` token; on dark surfaces
+  `banana-200`). Nothing removes the outline, so it also shows in Windows high-contrast mode. In
+  the compact layout `<html>` has scroll padding for the top bar and bottom navigation, so a
+  focused element never scrolls underneath them.
 - The active navigation entry and list row use `aria-current="page"`, which also drives their
-  styling.
-- Errors use `role="alert"`; toasts are a polite live region.
+  styling: a banana fill with an `ink-500` ring (≥ 3:1), not colour alone.
+- Errors use `role="alert"`; confirmation toasts are a polite live region and error toasts an
+  alert region, both always in the DOM. The strength meter's word is read out ("Password
+  strength: Strong"); only its bar is hidden from screen readers.
 - Text contrast meets WCAG AA on both the peel and the fruit backgrounds.
 
 ### Accepted deviations

@@ -359,7 +359,16 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
   strength estimate counts only for the exact password and username it was computed for, so an
   older estimate can never let a weak master password through. The server address must be
   `https:` or `http:` to exactly `localhost`/`127.0.0.1`, without credentials (parsed with `URL`).
-  Also, the whole app shell (with
+  On native shells the address can be changed again ("Change server", `SessionService.changeServer`)
+  only in the signed-out `signin`/`setup` states with **no stored account, no pending recovery
+  kit and no sign-in, sign-up or recovery in flight** (`authInFlight`): a stored account's keys and refresh token belong to its server, so switching would need a
+  sign-out first. The new address goes through the same validation. Submit buttons stay enabled
+  while a form is invalid (UI review 2026-11-10): Signal Forms still runs the submit action only
+  for a valid form, so this changes feedback, not what is accepted.
+  The item editor keeps unsaved edits across syncs and always saves against the revision it
+  loaded, so a newer version from another device is never overwritten silently: the server
+  rejects the stale revision, the editor rebases the draft on the latest version and only a
+  second, explicit save (after a banner saying so) replaces it. Also, the whole app shell (with
   every vault form) leaves the DOM on lock. `[formRoot]` prevents the native submit, so
   `form-action 'none'` still holds. Every control is a `*Field` component (`ui/fields/`)
   whose `autocomplete` comes from the form schema and defaults to `off`;
@@ -550,6 +559,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-11-10 | UI/a11y fixes: editor draft vs. sync, always-enabled submits, "Change server" (native), toast tones | appsec-reviewer | Pass with findings: 1 Low, 2 Info. L1: "Change server" was possible during an in-flight sign-in (now refused via `authInFlight`, button hidden while busy; test in `session.service.spec.ts`). I1: an item deleted elsewhere and found through a save conflict turned into a blank new item (now keeps the loaded item and shows the deleted banner). I2: the editor's revision handling is now described in §7. |
 | 2026-11-10 | Squash-only merging, PR-title check (`pr-title.yml`, `check-commits.mjs --title`), Conventional PR titles in the dependency skills | secrets-leak-guard | Pass: no secrets or deployment details; workflow uses `pull_request`, read-only token, no persisted credentials, title via env only |
 | 2026-11-10 | CI runner labels pinned (`ubuntu-24.04`, `windows-2025`), exact toolchains (Node 24.22.1, Temurin 21.0.13+9, Rust 1.99.1), setup-node in the guard job, runner-image policy | secrets-leak-guard | Pass: no secrets or deployment details; generated config stays ignored |
 | 2026-11-10 | Generator die icon | secrets-leak-guard | Pass. |

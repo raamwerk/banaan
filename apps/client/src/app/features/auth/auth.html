@@ -80,7 +80,7 @@
           }
           <bn-password-field [formField]="authForm.password">
             @if (needsStrength()) {
-              <bn-strength-meter [score]="credentials().password ? (strength()?.score ?? null) : null" />
+              <bn-strength-meter [score]="credentials().password ? (shownStrength()?.score ?? null) : null" />
             }
           </bn-password-field>
           @if (needsStrength()) {
@@ -93,7 +93,7 @@
         <bn-banner tone="danger" role="alert">{{ error() }}</bn-banner>
       }
 
-      <button bnButton block type="submit" class="mt-1" [disabled]="!canSubmit()" data-testid="submit">
+      <button bnButton block type="submit" class="mt-1" [disabled]="busy()" data-testid="submit">
         @if (busy()) {
           <bn-spinner />
           <span>{{ mode() === 'unlock' || mode() === 'signin' ? 'Unlocking…' : 'Working…' }}</span>
@@ -145,9 +145,14 @@
         }
       </div>
     }
-  </form>
 
-  @if (platform.needsServerUrl && (mode() === 'signin' || mode() === 'setup')) {
-    <p class="mt-5 max-w-sm truncate text-center text-xs font-medium text-banana-900/70">{{ session.preferences().serverUrl }}</p>
-  }
+    @if (showServer()) {
+      <div class="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-ink-900/8 pt-4 text-center text-xs text-ink-600" data-testid="server-line">
+        <span class="break-all">Server: {{ session.preferences().serverUrl }}</span>
+        @if (canChangeServer()) {
+          <button bnButton variant="ghost" size="sm" type="button" (click)="changeServer()" data-testid="change-server">Change server</button>
+        }
+      </div>
+    }
+  </form>
 </div>

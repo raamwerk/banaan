@@ -60,7 +60,7 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
           @for (i of visible(); track i.id; let idx = $index) {
             <li class="animate-rise [animation-delay:calc(min(var(--i),12)*22ms)]" [style.--i]="idx">
               <a
-                class="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition duration-150 hover:bg-ink-900/4 active:scale-[0.99] aria-[current=page]:bg-white aria-[current=page]:shadow-sm aria-[current=page]:ring-1 aria-[current=page]:ring-ink-900/[0.07]"
+                class="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition duration-150 hover:bg-ink-900/4 active:scale-[0.99] aria-[current=page]:bg-banana-100 aria-[current=page]:ring-1 aria-[current=page]:ring-ink-500 forced-colors:aria-[current=page]:outline-2 forced-colors:aria-[current=page]:outline-[CanvasText]"
                 [routerLink]="['/item', i.id]"
                 routerLinkActive=""
                 ariaCurrentWhenActive="page"

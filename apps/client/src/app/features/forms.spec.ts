@@ -48,7 +48,7 @@ describe('signal forms', () => {
     });
   });
 
-  it('item editor: save needs a name and blocks an invalid TOTP key', async () => {
+  it('item editor: save needs a name and rejects an invalid TOTP key, saying why', async () => {
     configureBanaanTest();
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(ItemEdit);
@@ -57,28 +57,42 @@ describe('signal forms', () => {
     const el: HTMLElement = fixture.nativeElement;
     const save = el.querySelector<HTMLButtonElement>('[data-testid="save"]')!;
 
-    expect(save.disabled).toBe(true);
+    // UI review 2026-11-10 (H2): never silently disabled; a submit attempt explains and focuses.
+    expect(save.disabled).toBe(false);
+    save.click();
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Give it a name.');
+    expect(document.activeElement).toBe(byLabel(el, 'Name'));
     type(byLabel(el, 'Name'), 'Banana Bank');
     await fixture.whenStable();
-    expect(save.disabled).toBe(false);
+    expect(el.textContent).not.toContain('Give it a name.');
     expect(byLabel(el, 'Name').maxLength).toBe(256);
 
     const totp = byLabel(el, 'Setup key or otpauth:// link');
     type(totp, 'not a key!');
     totp.dispatchEvent(new Event('blur'));
     await fixture.whenStable();
-    expect(save.disabled).toBe(true);
     expect(el.textContent).toContain('This doesn’t look like a valid TOTP key.');
+    expect(fixture.componentInstance['editForm']().valid()).toBe(false);
   });
 
-  it('setup: submit stays disabled until the passwords match and the token is filled in', async () => {
+  it('setup: the form is valid only once the passwords match and the token is filled in', async () => {
     configureBanaanTest();
     await TestBed.inject(SessionService).boot();
     const fixture = TestBed.createComponent(Auth);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
     const submit = el.querySelector<HTMLButtonElement>('[data-testid="submit"]')!;
+    const valid = () => fixture.componentInstance['authForm']().valid();
     expect(el.textContent).toContain('Welcome to Banaan');
+
+    // UI review 2026-11-10 (H2): submit stays enabled; an attempt shows every rule's message.
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Choose a username.');
+    expect(el.textContent).toContain('Enter the setup token.');
+    expect(document.activeElement).toBe(byLabel(el, 'Username'));
 
     type(byLabel(el, 'Username'), 'admin');
     type(byLabel(el, 'Choose a master password'), 'ripe yellow banana peel orchard');
@@ -89,22 +103,42 @@ describe('signal forms', () => {
     await new Promise((r) => setTimeout(r, 300));
     await fixture.whenStable();
     expect(el.textContent).toContain('The passwords don’t match.');
-    expect(submit.disabled).toBe(true);
+    expect(valid()).toBe(false);
 
     type(confirm, 'ripe yellow banana peel orchard');
     await fixture.whenStable();
     expect(el.textContent).not.toContain('The passwords don’t match.');
-    expect(submit.disabled).toBe(true); // setup token still empty
+    expect(valid()).toBe(false); // setup token still empty
 
     type(byLabel(el, 'Setup token'), 'token');
     await fixture.whenStable();
-    expect(submit.disabled).toBe(false);
+    expect(valid()).toBe(true);
 
     // AppSec 2026-11-07 L3: a strength estimate for an earlier password never counts for a new one.
     type(byLabel(el, 'Choose a master password'), 'abc');
     type(confirm, 'abc');
     await fixture.whenStable();
-    expect(submit.disabled).toBe(true);
+    expect(valid()).toBe(false);
+  });
+
+  it('setup: typing on in a touched strong password never flashes the weak-password alert', async () => {
+    configureBanaanTest();
+    await TestBed.inject(SessionService).boot();
+    const fixture = TestBed.createComponent(Auth);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const pw = byLabel(el, 'Choose a master password');
+    type(pw, 'ripe yellow banana peel orchard');
+    pw.dispatchEvent(new Event('blur'));
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(el.textContent).toContain('Password strength:');
+    });
+    // The estimate for the new value is pending right after this keystroke (UI review FIX-1).
+    type(pw, 'ripe yellow banana peel orchards');
+    fixture.detectChanges(); // render now, before the new estimate arrives
+    expect(fixture.componentInstance['strength']()).toBeUndefined();
+    expect(el.textContent).not.toContain('too easy to guess');
   });
 
   it('settings: picking another auto-lock time saves it', async () => {

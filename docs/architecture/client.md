@@ -22,7 +22,8 @@ only in the worker (initial UI bundle ≈ 100 kB over the wire).
 ## Session state machine
 
 ```
-booting ─► server (native shell without a configured server URL)
+booting ─► server (native shell without a configured server URL; also from signin/setup via
+        │          "Change server" while no account is stored)
         └► setup  (fresh instance: first-admin signup with the bootstrap token)
         └► signin (no account on this device) ──login/register/recover──► unlocked
         └► locked (account on this device)     ──unlock (offline OK)────► unlocked
@@ -56,11 +57,15 @@ the peel and the unlock form remain; a recovery kit being shown is the one excep
 Every form uses Angular Signal Forms (`@angular/forms/signals`). A component keeps its form model
 in a signal, builds the field tree with `form(model, schema, { submission })` and binds controls
 with `[formField]`; `<form [formRoot]>` runs the submission action only when the form is valid.
+Submit buttons stay enabled while the form is invalid (disabled only while busy): a submit attempt
+marks every field touched, so each shows its message, and `onInvalid: focusFirstInvalid`
+(`ui/fields/focus-first-invalid.ts`) focuses the first field with an error. Every rule carries a
+message that says how to fix it.
 
 | Form | Where | Notes |
 |---|---|---|
 | Sign-in, setup, invite, recovery, unlock, recovery kit | `features/auth` | One model; validators depend on the current mode (and on the async strength estimate). |
-| Item editor | `features/vault/item-edit.ts` | Flat draft model (name, username, password, websites, notes, TOTP); type, favourite and timestamps stay on the base item. |
+| Item editor | `features/vault/item-edit.ts` | Flat draft model (name, username, password, websites, notes, TOTP); type, favourite and timestamps stay on the base item. The draft is loaded once per route and saved against the loaded revision; a newer revision replaces it only while the form has not been edited (not dirty), otherwise a "changed elsewhere" banner (and on a save conflict the draft is rebased on the latest version; saving again replaces it). Deleted elsewhere → banner, Save off. |
 | Generator options | `features/generator` | Length via `min`/`max` rules; a `disabled` rule keeps at least one character set on. |
 | KeePass import | `settings.ts` | File, key file (`File \| null`) and password; a plain button runs `submit()` with the import (no native `<form>`, SECURITY.md §7). |
 | Search, auto-lock | `vault-list.ts`, `settings.ts` | Single-field forms over a signal; auto-lock saves from an effect on the value. |
