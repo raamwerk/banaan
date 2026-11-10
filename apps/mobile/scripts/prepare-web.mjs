@@ -14,6 +14,7 @@ if (!existsSync(join(src, 'csp.txt'))) throw new Error('Build the web client fir
 rmSync(out, { recursive: true, force: true });
 cpSync(src, out, { recursive: true });
 rmSync(join(out, '_headers'), { force: true });
+rmSync(join(out, 'robots.txt'), { force: true });
 
 const csp = readFileSync(join(src, 'csp.txt'), 'utf8')
   .trim()

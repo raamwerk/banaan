@@ -343,6 +343,7 @@ describe('headers', () => {
     expect(r.headers.get('strict-transport-security')).toContain('max-age=');
     expect(r.headers.get('x-content-type-options')).toBe('nosniff');
     expect(r.headers.get('cache-control')).toBe('no-store');
+    expect(r.headers.get('x-robots-tag')).toContain('noindex');
     expect(r.headers.get('access-control-allow-origin')).toBe('http://tauri.localhost');
     const evil = await api('/instance', { headers: { origin: 'https://evil.example' } });
     expect(evil.headers.get('access-control-allow-origin')).toBeNull();

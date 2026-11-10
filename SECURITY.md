@@ -293,6 +293,11 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
   - Other headers on the web: HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
     `Referrer-Policy: no-referrer`, COOP and CORP `same-origin`, and a restrictive
     `Permissions-Policy` (including `clipboard-read=()`).
+  - **Crawlers:** a deployed instance must not be indexed or archived. `robots.txt` disallows
+    everything, and `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex` is sent on
+    static assets (`_headers`) and on every API response. The header covers crawlers that ignore
+    `robots.txt`; it is hygiene against discovery, not an access control. `robots.txt` is stripped
+    from the Capacitor bundle.
 - **Trusted Types** are enforced. Angular uses its own policies. Banaan adds a narrow `default`
   policy (`src/trusted-types.ts`) that only creates *script URLs* for same-origin
   `worker-*.js` files emitted by our build; it defines no HTML or script conversions. Two
