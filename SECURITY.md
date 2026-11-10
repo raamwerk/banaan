@@ -535,6 +535,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-11-10 | Generator die icon | secrets-leak-guard | Pass. |
 | 2026-11-10 | Unlock wording (no more "peel" in UI text) | secrets-leak-guard | Pass. |
 | 2026-11-09 | FEATURES.md and roadmap rewrite (docs only) | secrets-leak-guard | Pass. |
 | 2026-11-09 | Desktop workflow limited to Windows, platform docs | secrets-leak-guard | Pass. |
