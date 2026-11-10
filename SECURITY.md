@@ -78,7 +78,11 @@ malicious server cannot downgrade them.
 - Passwords are **NFKC-normalized** (never trimmed) before OPAQUE and before local Argon2id, so the
   same password typed on different platforms yields the same keys.
 - The OPAQUE **server setup** (long-term server keypair + OPRF seed) is created by
-  `pnpm cf:setup` and stored only as the Worker secret `OPAQUE_SERVER_SETUP`.
+  `cf-setup.mjs` (`pnpm cf:setup` locally, or the Deploy workflow in the runner), piped straight
+  into `wrangler secret put`, and stored only as the Worker secret `OPAQUE_SERVER_SETUP`. It is
+  never printed, written to disk or readable back from Cloudflare, so there is no copy to leak and
+  also none to restore: deleting the secret or the Worker locks every user out (operators are told
+  so in self-hosting.md).
 - Login state between `login/start` and `login/finish` is stored server-side in D1, is
   single-use, bound to the username, and expires after 60 s.
 - **User enumeration:** for unknown usernames the server runs `startLogin` with a null record,
@@ -555,6 +559,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-11-10 | self-hosting.md rewrite (local vs. Actions first deploy, where Worker secrets live, repository secret values), `OPAQUE_SERVER_SETUP` handling note | secrets-leak-guard | Pass: placeholders only; docs match `cf-setup.mjs` and `deploy.yml` |
 | 2026-11-10 | Squash-only merging, PR-title check (`pr-title.yml`, `check-commits.mjs --title`), Conventional PR titles in the dependency skills | secrets-leak-guard | Pass: no secrets or deployment details; workflow uses `pull_request`, read-only token, no persisted credentials, title via env only |
 | 2026-11-10 | CI runner labels pinned (`ubuntu-24.04`, `windows-2025`), exact toolchains (Node 24.22.1, Temurin 21.0.13+9, Rust 1.99.1), setup-node in the guard job, runner-image policy | secrets-leak-guard | Pass: no secrets or deployment details; generated config stays ignored |
 | 2026-11-10 | Generator die icon | secrets-leak-guard | Pass. |
