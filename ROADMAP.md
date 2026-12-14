@@ -137,7 +137,7 @@ Work on the project itself rather than on features. Not listed in FEATURES.md.
 | Item | Status | Notes |
 |---|---|---|
 | Independent external security audit | ⬜ | Required before trusting real secrets (README, SECURITY.md) |
-| Accessibility (WCAG 2.2 AA) | 🟡 | First audit 2026-11-10 (`ui-review` skill: code + mock client). Fixed: the high findings, the shared field, contrast, toast and focus-ring issues, the add menu (Escape, tab order), and safe-area insets in every layout (Android 15 emulator, WebView 124). Left: focus after navigation, per-screen page titles, the compact sync dot, clipboard-clear notice, announcing search results, the remaining low findings; testing with real screen readers (NVDA, TalkBack), Windows high-contrast mode, iOS/Safari and an Android WebView ≥ 140 |
+| Accessibility (WCAG 2.2 AA) | 🟡 | First audit 2026-11-10; open issues are tracked in [ACCESSIBILITY.md](ACCESSIBILITY.md) |
 | First real run of the dependency skills' PR flow | ⬜ | `deps-audit` and `deps-update` ([dependency-policy.md](docs/dependency-policy.md)) are tested locally; opening a PR has not been tried yet |
 | Scheduled dependency runs (Claude Code cloud scheduled tasks) | ⬜ | Schedule both skills |
 | Vulnerability scan in CI (`pnpm audit`, osv-scanner) | 💭 | The skills scan on schedule; a CI gate would also catch new advisories on every PR |

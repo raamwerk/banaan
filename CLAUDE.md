@@ -84,6 +84,9 @@ Keep these up to date **in the same change** as the code:
   refactors). Add a feature when it ships.
 - [ROADMAP.md](ROADMAP.md) — work still to do. When a feature ships, remove it here (or reword the
   row to what is left) and add it to FEATURES.md; add new ideas instead of dropping them.
+  Features only: accessibility issues go to ACCESSIBILITY.md.
+- [ACCESSIBILITY.md](ACCESSIBILITY.md) — open accessibility and UI/UX findings. Add a finding a
+  review leaves open, remove it when it is fixed.
 
 A change is not done until the relevant docs are updated.
 
@@ -152,8 +155,9 @@ pnpm typecheck
   "Accessibility"). Every change to the UI (`apps/client` templates, `ui/` components,
   `styles.css`, `styles/*.css`, `index.html`) is checked with the `ui-review` skill in
   `.claude/skills` before it is committed: the `ui-a11y-reviewer` agent reviews the code, then the
-  running mock client is checked live. Fix every finding, or record an explicit, reasoned
-  acceptance under DESIGN.md → Accessibility → Accepted deviations. A shared problem is fixed in
+  running mock client is checked live. Fix every finding, list one the user defers in
+  [ACCESSIBILITY.md](ACCESSIBILITY.md), or record an explicit, reasoned acceptance under
+  DESIGN.md → Accessibility → Accepted deviations. A shared problem is fixed in
   the `ui/` component, not per screen.
 - TypeScript strict everywhere. No `any` in security-relevant code.
 - Pin exact versions for security-critical dependencies (crypto, OPAQUE, KDBX).

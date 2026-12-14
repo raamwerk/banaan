@@ -14,7 +14,9 @@ The target is **WCAG 2.2 level AA**. Report AAA items only as suggestions (sever
 
 Read `CLAUDE.md`, `DESIGN.md` (completely, including **Accessibility → Accepted deviations**) and
 `apps/client/src/styles.css`. Do not re-report an accepted deviation unless the code no longer
-matches its stated conditions. If you were given a diff or file list, review that scope, but follow
+matches its stated conditions. Also read `ACCESSIBILITY.md` (open findings): report one that is
+already listed there under its id, marked as known, rather than as a new finding. If you were given
+a diff or file list, review that scope, but follow
 each change into the components and templates it uses, since a change to a `ui/` component affects
 every screen.
 

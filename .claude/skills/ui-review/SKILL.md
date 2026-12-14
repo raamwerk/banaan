@@ -62,11 +62,13 @@ agent's format. **Number everything**: every observation, down to `info`, is a f
 id. Nothing is left in an unnumbered remark, a polish list or a summary line, so nothing gets lost.
 Each finding has: id, severity, WCAG SC (or `UX` / `DESIGN.md`), `file:line`, scenario, fix. Mark
 each finding as confirmed live, static only, or live only. Leave out anything already listed in
-DESIGN.md → Accessibility → Accepted deviations. End with what could not be verified (real screen
+DESIGN.md → Accessibility → Accepted deviations. A finding already listed in ACCESSIBILITY.md keeps
+its id there and is marked as known. End with what could not be verified (real screen
 readers — NVDA, TalkBack, VoiceOver — and the native Tauri/Android shells).
 
 Then ask the user which findings to fix now, listing every id (grouping by severity is fine; leaving
-`low` or `info` findings out of the question is not). For each one they decline, offer to record it as an
-accepted deviation in DESIGN.md with the reason. Fixes follow CLAUDE.md: shared problems are fixed
+`low` or `info` findings out of the question is not). For each one they put off, add it to ACCESSIBILITY.md
+(problem, where, WCAG SC); for each one they decline, offer to record it as an accepted deviation
+in DESIGN.md with the reason. Remove a finding from ACCESSIBILITY.md in the change that fixes it. Fixes follow CLAUDE.md: shared problems are fixed
 in the `ui/` component, DESIGN.md is updated in the same change, and the `appsec-reviewer` runs
 too if a fix touches secrets, clipboard, storage or CSP.

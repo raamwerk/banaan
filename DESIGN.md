@@ -218,6 +218,8 @@ The target is **WCAG 2.2 level AA** on every platform. UI changes are reviewed w
 
 ### Accepted deviations
 
+Open findings that are still to be fixed are tracked in [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
 Findings from a review that were deliberately not fixed, each with the reason and the conditions
 under which it holds. Reviewers do not re-report these unless the conditions change.
 
