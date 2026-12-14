@@ -20,10 +20,13 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
   selector: 'bn-vault-list',
   imports: [FormField, RouterLink, RouterLinkActive, Avatar, Banner, Button, Chip, EmptyState, FieldSuffix, Icon, IconButton, TextField],
   // --bn-list-header: the sticky header's height, so a row scrolled into view (focus, Shift+Tab up the
-  // list) stops below the header instead of under it (WCAG 2.4.11).
+  // list) stops below the header instead of under it (WCAG 2.4.11). Rows also keep clear of the add
+  // button at the bottom (scroll-mb: its 3.5rem plus offset; on phones the nav is in html scroll-pb).
   host: { class: 'relative flex min-h-full flex-col', '[style.--bn-list-header.px]': 'headerHeight()' },
   template: `
-    <div #header class="sticky top-0 z-20 flex flex-col gap-3 bg-banana-50/90 px-4 pt-5 pb-1.5 backdrop-blur-lg md:px-6" [class]="pane() ? '' : 'md:pt-8'">
+    <!-- Phones: it sticks at the safe-area inset, so its title row tucks under the top bar and the search
+         field stays just below the bar (any inset) without taking more height. -->
+    <div #header class="sticky top-0 z-20 flex in-data-[layout=compact]:top-[env(safe-area-inset-top)] flex-col gap-3 bg-banana-50/90 px-4 pt-5 pb-1.5 backdrop-blur-lg md:px-6" [class]="pane() ? '' : 'md:pt-8'">
       <div class="flex items-center gap-2">
         <h1 class="flex-1 text-2xl font-semibold">Vault</h1>
         <span class="text-sm text-ink-500">{{ vault.items().length }} item{{ vault.items().length === 1 ? '' : 's' }}</span>
@@ -49,8 +52,9 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
       }
     </div>
 
-    <!-- pt-1.5 (taken from the header's pb): room for the first row's ring and its 4 px focus outline, which the sticky header would cover. -->
-    <div class="flex flex-1 flex-col gap-3 px-2 pt-1.5 pb-32 md:px-4" [class]="pane() ? '' : 'md:pb-12'">
+    <!-- pt-1.5 (taken from the header's pb): room for the first row's ring and its 4 px focus outline, which the sticky header would cover.
+         pb: room to scroll the last row clear of the add button (and the bottom nav on phones). -->
+    <div class="flex flex-1 flex-col gap-3 px-2 pt-1.5 pb-40 md:px-4 in-data-[layout=compact]:pb-[calc(10rem+env(safe-area-inset-bottom))]" [class]="pane() ? '' : 'md:pb-24'">
       @if (session.online() === false) {
         <bn-banner class="mx-2" icon="cloud-off">Offline — showing your encrypted copy. Editing is paused.</bn-banner>
       }
@@ -63,7 +67,7 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
           @for (i of visible(); track i.id; let idx = $index) {
             <li class="animate-rise [animation-delay:calc(min(var(--i),12)*22ms)]" [style.--i]="idx">
               <a
-                class="scroll-mt-[calc(var(--bn-list-header,0px)+0.5rem)] flex in-data-[layout=compact]:scroll-mt-[calc(var(--bn-list-header,0px)+0.5rem-3.5rem-env(safe-area-inset-top))] items-center gap-3 rounded-2xl px-3 py-2.5 transition duration-150 hover:bg-ink-900/4 active:scale-[0.99] aria-[current=page]:bg-banana-100 aria-[current=page]:ring-1 aria-[current=page]:ring-ink-500 forced-colors:aria-[current=page]:outline-2 forced-colors:aria-[current=page]:outline-[CanvasText]"
+                class="scroll-mt-[calc(var(--bn-list-header,0px)+0.5rem)] flex in-data-[layout=compact]:scroll-mt-[calc(var(--bn-list-header,0px)+0.5rem-3.5rem)] scroll-mb-24 in-data-[layout=compact]:scroll-mb-16 items-center gap-3 rounded-2xl px-3 py-2.5 transition duration-150 hover:bg-ink-900/4 active:scale-[0.99] aria-[current=page]:bg-banana-100 aria-[current=page]:ring-1 aria-[current=page]:ring-ink-500 forced-colors:aria-[current=page]:outline-2 forced-colors:aria-[current=page]:outline-[CanvasText]"
                 [routerLink]="['/item', i.id]"
                 routerLinkActive=""
                 ariaCurrentWhenActive="page"
@@ -90,24 +94,30 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
     </div>
 
     @if (vault.writable()) {
+      <!-- Menu button: the add button comes first in the DOM (column-reverse keeps it at the bottom), so Tab
+           goes add → Login → Secure note. Escape closes the menu and returns focus to it; so does focus moving to
+           something outside, so its buttons never sit over a row being tabbed to. -->
       <div
-        class="z-30 flex flex-col items-end gap-2"
+        (focusout)="closeFabIfLeft($event)"
+        class="z-30 flex flex-col-reverse items-end gap-2"
         [class]="pane() ? 'sticky bottom-5 mt-auto mr-5 self-end' : 'fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:right-8 md:bottom-8'"
       >
-        @if (fabOpen()) {
-          <button bnButton variant="secondary" icon="key" type="button" class="animate-rise shadow-lg" (click)="create('login')">Login</button>
-          <button bnButton variant="secondary" icon="note" type="button" class="animate-rise shadow-lg" (click)="create('note')">Secure note</button>
-        }
         <button
+          #addButton
           type="button"
           class="grid size-14 cursor-pointer place-items-center rounded-2xl bg-ink-900 text-banana-200 shadow-xl shadow-ink-900/25 transition duration-200 ease-spring hover:bg-ink-800 active:scale-95"
           (click)="fabOpen.set(!fabOpen())"
+          (keydown.escape)="closeFab()"
           [attr.aria-expanded]="fabOpen()"
           aria-label="Add item"
           data-testid="add"
         >
           <bn-icon name="plus" class="transition-transform duration-200 ease-spring" [class.rotate-45]="fabOpen()" />
         </button>
+        @if (fabOpen()) {
+          <button bnButton variant="secondary" icon="key" type="button" class="animate-rise shadow-lg" (click)="create('login')" (keydown.escape)="closeFab()">Login</button>
+          <button bnButton variant="secondary" icon="note" type="button" class="animate-rise shadow-lg" (click)="create('note')" (keydown.escape)="closeFab()">Secure note</button>
+        }
       </div>
     }
   `,
@@ -119,6 +129,7 @@ export class VaultList {
   protected readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
+  private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
   protected readonly headerHeight = signal(0);
 
   constructor() {
@@ -172,6 +183,21 @@ export class VaultList {
     } catch {
       return url;
     }
+  }
+
+  /**
+   * Only when focus lands on a known element outside: Safari and Firefox on macOS don't focus a clicked
+   * button, so a click on a menu item blurs to nothing (relatedTarget null) and must not close the menu.
+   */
+  protected closeFabIfLeft(e: FocusEvent): void {
+    const next = e.relatedTarget;
+    if (next instanceof Node && !(e.currentTarget as HTMLElement).contains(next)) this.fabOpen.set(false);
+  }
+
+  protected closeFab(): void {
+    if (!this.fabOpen()) return;
+    this.fabOpen.set(false);
+    this.addButton()?.nativeElement.focus();
   }
 
   protected create(type: ItemType): void {

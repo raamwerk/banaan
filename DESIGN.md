@@ -199,8 +199,14 @@ The target is **WCAG 2.2 level AA** on every platform. UI changes are reviewed w
   so they have no `role="alert"` and are read out through the announcer on every failure. The
   sign-in/unlock error is also part of the password field's description, so it can still be heard
   from the field after the announcement.
-- A focused vault row scrolls into view below the list's sticky header (its height is measured),
-  never under it.
+  The editor's save error sits under its header, next to Save and the other notices, and is
+  scrolled into view when it appears.
+- A focused vault row scrolls into view below the list's sticky header (its height is measured)
+  and above the add button, never under either. On phones the list header sticks at the safe-area
+  inset, so its title tucks under the top bar and the search field stays just below it (on
+  purpose: the bottom nav shows where you are, and the list keeps the height). The add menu opens
+  upward from its button (Login nearest), Tab goes from the button into it, and it closes on Escape
+  (focus back on the button) or when focus moves to something outside it.
 - Banners and other errors use `role="alert"`; confirmation toasts are a polite live region and error toasts an
   alert region, both always in the DOM. The strength meter's word is read out ("Password
   strength: Strong"); only its bar is hidden from screen readers.
