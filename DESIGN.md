@@ -193,6 +193,10 @@ The target is **WCAG 2.2 level AA** on every platform. UI changes are reviewed w
 - A sign-up submitted before the password's strength estimate arrived waits for it ("Checking
   password…") and then goes through or shows why not; it is never silently ignored. If the
   password or the screen changes meanwhile, it is dropped and the user submits again.
+- The sign-in/unlock error is the exception to the next point: it stays up while the next attempt
+  runs (no layout shift), faded to 75 % (still ≥ 4.5:1) and back to full strength if that attempt
+  fails too. A repeat of the same text would be silent as an alert, so it has no `role="alert"`
+  and is read out through the announcer on every failure.
 - Banners and other errors use `role="alert"`; confirmation toasts are a polite live region and error toasts an
   alert region, both always in the DOM. The strength meter's word is read out ("Password
   strength: Strong"); only its bar is hidden from screen readers.

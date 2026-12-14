@@ -2,7 +2,8 @@
   class="relative z-60 flex min-h-dvh flex-col items-center justify-center px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]"
 >
   <form
-    class="w-full max-w-sm animate-pop rounded-[1.75rem] bg-banana-50/95 p-7 shadow-2xl shadow-banana-900/30 ring-1 ring-white/70 backdrop-blur sm:p-8"
+    class="w-full max-w-sm rounded-[1.75rem] bg-banana-50/95 p-7 shadow-2xl shadow-banana-900/30 ring-1 ring-white/70 backdrop-blur sm:p-8"
+    animate.enter="animate-pop"
     [class.animate-shake]="shake()"
     [formRoot]="authForm"
     autocomplete="off"
@@ -90,7 +91,9 @@
       }
 
       @if (error()) {
-        <bn-banner tone="danger" role="alert">{{ error() }}</bn-banner>
+        <!-- Stays up during the next attempt, faded (still ≥ 4.5:1) so it reads as the last result, and
+             back to full strength when that attempt fails too: a visible change even without motion. -->
+        <bn-banner tone="danger" data-testid="auth-error" class="transition-opacity duration-200" [class.opacity-75]="busy()">{{ error() }}</bn-banner>
       }
 
       <button bnButton block type="submit" class="mt-1" [disabled]="busy()" [attr.aria-disabled]="checking() ? 'true' : null" data-testid="submit">

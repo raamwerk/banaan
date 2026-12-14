@@ -38,7 +38,7 @@ test('login with TOTP, reveal, lock, wrong and right unlock, reload stays locked
 
   await page.getByLabel('Master password', { exact: true }).fill('definitely the wrong password');
   await page.getByTestId('submit').click();
-  await expect(page.getByRole('alert')).toContainText('didn’t work');
+  await expect(page.getByTestId('auth-error')).toContainText('didn’t work');
 
   await page.getByLabel('Master password', { exact: true }).fill(ADMIN.password);
   await page.getByTestId('submit').click();

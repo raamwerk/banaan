@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { MOCK_BOOTSTRAP_TOKEN } from '../core/api/mock-api';
 import { configureBanaanTest } from '../testing';
 import { SessionService } from '../core/session.service';
+import { Announcer } from '../ui/announcer';
 import { Auth, isServerUrl } from './auth/auth';
 import { GeneratorPanel } from './generator/generator-panel';
 import { Settings } from './settings/settings';
@@ -163,6 +164,53 @@ describe('signal forms', () => {
     fixture.detectChanges();
     expect(submit.textContent).toContain('Checking password…');
     await vi.waitFor(() => expect(session.pendingRecoveryKit()).toBeTruthy(), { timeout: 15000 });
+  });
+
+  it('an invalid submit focuses the first error on screen, not the first in the model', async () => {
+    configureBanaanTest();
+    await TestBed.inject(SessionService).boot();
+    const fixture = TestBed.createComponent(Auth);
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    document.body.appendChild(el); // focus and document order need a connected element
+    try {
+      type(byLabel(el, 'Username'), 'admin');
+      // The setup token sits above the password on screen but after it in the form model.
+      el.querySelector<HTMLButtonElement>('[data-testid="submit"]')!.click();
+      await vi.waitFor(() => expect(document.activeElement).toBe(byLabel(el, 'Setup token')));
+    } finally {
+      el.remove();
+    }
+  });
+
+  it('a repeated identical failure keeps the error up during the retry and announces it again', async () => {
+    configureBanaanTest();
+    await TestBed.inject(SessionService).boot();
+    const say = vi.spyOn(TestBed.inject(Announcer), 'say');
+    const fixture = TestBed.createComponent(Auth);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const submit = el.querySelector<HTMLButtonElement>('[data-testid="submit"]')!;
+    type(byLabel(el, 'Username'), 'admin');
+    type(byLabel(el, 'Setup token'), 'not-the-setup-token');
+    type(byLabel(el, 'Choose a master password'), 'ripe yellow banana peel orchard');
+    type(byLabel(el, 'Repeat password'), 'ripe yellow banana peel orchard');
+    const banner = () => el.querySelector('[data-testid="auth-error"]');
+    const failed = () => say.mock.calls.filter(([, politeness]) => politeness === 'assertive');
+
+    submit.click(); // goes through once the strength estimate is in
+    await vi.waitFor(() => expect(failed()).toHaveLength(1), { timeout: 15000 });
+    await fixture.whenStable();
+    const message = banner()?.textContent?.trim();
+    expect(message).toBeTruthy();
+    expect(banner()?.getAttribute('role')).toBeNull(); // announced by the announcer, not as an alert
+
+    submit.click();
+    fixture.detectChanges();
+    expect(banner()?.textContent?.trim()).toBe(message); // still there while the retry runs
+    await vi.waitFor(() => expect(failed()).toHaveLength(2), { timeout: 15000 });
+    expect(failed().map(([text]) => text)).toEqual([message, message]);
   });
 
   it('setup: typing on in a touched strong password never flashes the weak-password alert', async () => {

@@ -179,7 +179,13 @@ export class Auth {
           // Submitted before the strength estimate for this password arrived: wait for it and try
           // again, instead of silently doing nothing (the constructor retries).
           if (this.needsStrength() && this.credentials().password && !this.strength() && this.measureFailed()) {
-            this.error.set(Auth.MEASURE_FAILED);
+            // Another field has its own error: show the banner, but move focus to that field so its
+            // message is read (not announced over it); the password's 'weak'/'pending' has none.
+            const others = f().errorSummary().some((e) => e.kind !== 'weak' && e.kind !== 'pending');
+            if (others) {
+              this.error.set(Auth.MEASURE_FAILED);
+              focusFirstInvalid(f);
+            } else this.fail(Auth.MEASURE_FAILED);
           } else if (this.needsStrength() && this.credentials().password && !this.strength()) {
             const { password, username } = this.credentials();
             this.waiting.set({ mode: this.mode(), password, username });
@@ -206,7 +212,7 @@ export class Auth {
           this.measureFailed.set(true);
           if (untracked(this.waiting)) {
             this.waiting.set(undefined);
-            this.error.set(Auth.MEASURE_FAILED);
+            this.fail(Auth.MEASURE_FAILED);
           }
         },
       );
@@ -269,10 +275,12 @@ export class Auth {
   private async submit(): Promise<undefined> {
     if (this.busy()) return;
     const { serverUrl, username, password, code, recoveryKey } = this.credentials();
+    // The error banner stays up while this attempt runs, so a second failure doesn't make it
+    // vanish and reappear (layout shift); it goes once the attempt succeeds.
     this.busy.set(true);
-    this.error.set(undefined);
+    const mode = this.mode();
     try {
-      switch (this.mode()) {
+      switch (mode) {
         case 'server':
           await this.session.savePreferences({ serverUrl: new URL(serverUrl.trim()).origin });
           await this.session.chooseEntry();
@@ -297,15 +305,28 @@ export class Auth {
           this.session.acknowledgeRecoveryKit();
           break;
       }
+      this.error.set(undefined);
       this.patch({ password: '', confirm: '', code: '', recoveryKey: '', kitSaved: false });
     } catch (e) {
-      this.error.set(e instanceof SessionError ? MESSAGES[e.kind] : 'Something went wrong. Please try again.');
-      this.shake.set(true);
-      setTimeout(() => this.shake.set(false), 450);
+      // The user may have moved to another screen while this ran: don't put its error there.
+      if (this.mode() === mode) {
+        this.fail(e instanceof SessionError ? MESSAGES[e.kind] : 'Something went wrong. Please try again.');
+        this.shake.set(true);
+        setTimeout(() => this.shake.set(false), 450);
+      }
     } finally {
       this.busy.set(false);
     }
     return undefined;
+  }
+
+  /**
+   * Shows a form-level error and reads it out. The banner can already show the same text (it stays
+   * up during the next attempt), so it is announced every time rather than via role="alert".
+   */
+  private fail(message: string): void {
+    this.error.set(message);
+    this.announcer.say(message, 'assertive');
   }
 
   protected async copyKit(): Promise<void> {
