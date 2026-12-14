@@ -1,4 +1,4 @@
-import { Component, Injector, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { FormField, FormRoot, applyEach, form, maxLength, required, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { parseTotp } from '@banaan/crypto/totp';
@@ -56,6 +56,11 @@ import { GeneratorPanel } from '../generator/generator-panel';
           </button>
         </bn-page-header>
 
+        @if (error()) {
+          <!-- Next to Save and the other notices. Like the sign-in error (DESIGN.md): stays up, faded, while
+               saving again; announced on every failure; scrolled into view if Enter in a field far below sent it. -->
+          <bn-banner #saveError tone="danger" data-testid="save-error" class="transition-opacity duration-200" [class.opacity-75]="saving()">{{ error() }}</bn-banner>
+        }
         @if (deleted()) {
           <bn-banner tone="danger" icon="trash" role="alert" data-testid="deleted-elsewhere">This item was deleted on another device, so it can’t be saved.</bn-banner>
         } @else if (conflict()) {
@@ -115,11 +120,6 @@ import { GeneratorPanel } from '../generator/generator-panel';
             <bn-text-field [formField]="editForm.totp" />
           </bn-disclosure>
         }
-
-        @if (error()) {
-          <!-- Like the sign-in error (DESIGN.md): stays up, faded, while saving again; announced on every failure. -->
-          <bn-banner tone="danger" data-testid="save-error" class="transition-opacity duration-200" [class.opacity-75]="saving()">{{ error() }}</bn-banner>
-        }
       </bn-page>
     </form>
   `,
@@ -135,6 +135,7 @@ export class ItemEdit {
   private readonly toast = inject(ToastService);
   private readonly announcer = inject(Announcer);
   private readonly injector = inject(Injector);
+  private readonly saveError = viewChild('saveError', { read: ElementRef<HTMLElement> });
 
   protected readonly existing = computed(() => (this.id() ? this.vault.get(this.id()!) : undefined));
   /** The item being edited: type, favourite and timestamps come from here, the rest from the draft. */
@@ -284,6 +285,7 @@ export class ItemEdit {
         const message = 'Could not save. Are you online?';
         this.error.set(message);
         this.announcer.say(message, 'assertive');
+        afterNextRender(() => this.saveError()?.nativeElement.scrollIntoView({ block: 'nearest' }), { injector: this.injector });
       }
     } finally {
       this.saving.set(false);

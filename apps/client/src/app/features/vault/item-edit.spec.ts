@@ -103,6 +103,7 @@ describe('ItemEdit', () => {
   it('a failed save keeps its error up while saving again and announces every failure', async () => {
     const { vault, fixture, el, type } = await setup();
     const say = vi.spyOn(TestBed.inject(Announcer), 'say');
+    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
     let fail!: (e: Error) => void;
     vi.spyOn(vault, 'save').mockImplementation(() => new Promise((_, reject) => (fail = reject)));
     await type('Bank (work)');
@@ -122,5 +123,11 @@ describe('ItemEdit', () => {
     fail(new Error('offline'));
     await vi.waitFor(() => expect(say.mock.calls.filter(([, p]) => p === 'assertive')).toHaveLength(2));
     expect(banner()?.getAttribute('role')).toBeNull();
+    // Next to Save, above the fields: not at the bottom of a long form.
+    expect(banner()!.compareDocumentPosition(el.querySelector('bn-card')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // ... and brought into view, in case Enter in a field far below sent the save.
+    expect(scroll.mock.contexts).toContain(banner());
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+    scroll.mockRestore();
   });
 });
