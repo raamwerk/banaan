@@ -42,6 +42,8 @@ screen. Exceptions are noted per feature.
 - See every device you are signed in on and sign any of them out (Settings → Signed-in devices).
 - Recover your account with the recovery key and choose a new master password ("Recover your
   account" on the sign-in screen).
+- In the Windows and Android apps, fix a mistyped server address with **Change server** on the
+  sign-in screen (until an account is stored on the device).
 
 ## Unlocking
 
@@ -88,6 +90,10 @@ screen. Exceptions are noted per feature.
 - A layout that adapts to the screen: a bottom bar on phones, a side bar and side-by-side list and
   details on wider screens.
 - Advanced options stay tucked away so the everyday screens stay simple.
+- Built for keyboard and screen-reader use (aiming at WCAG 2.2 AA): forms say what to fix and move
+  you to it, focus is always visible, and the text contrast is high enough to read.
+- While you edit an item, a sync never throws away what you typed; if the item changed on another
+  device you are told, and keep your edits.
 
 ## Self-hosting
 

@@ -47,10 +47,10 @@ desktop and mobile, and only the layout adapts.
 | Token | Values | Use |
 |---|---|---|
 | `banana-50…900` | `#fffdf4` → `#efb715` (500) → `#563a0f` | fruit (50–200), peel (300–700), deep accents (800–900) |
-| `ink-50…900` | `#faf8f3` → `#231c10` | text, borders, dark surfaces, primary buttons |
+| `ink-50…900` | `#faf8f3` → `#766747` (500) → `#231c10` | text, borders, dark surfaces, primary buttons; 500 is the lightest ink for text and field borders (≥ 4.5:1 on every fruit surface) |
 | `stem-100/500/600` | `#e7f2da` / `#4f8a2b` / `#3e6e21` | success, synced, TOTP ring, notes avatar |
 | `font-sans`, `font-display` | Nunito, Fredoka (variable, self-hosted) | text and fields; headings, wordmark, avatars |
-| `focus` | `#1f5fbf` | focus rings (`:focus-visible`, always visible) |
+| `focus` | = `banana-700` | focus rings of buttons, links and other controls (`:focus-visible`, always visible); fields use the same gold as a ring |
 | breakpoints `md` / `lg` | 720 px / 1080 px | the size classes below |
 | `ease-spring`, `ease-smooth` | cubic-béziers | pops and entrances |
 
@@ -71,7 +71,7 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
   | `button[bnButton]`, `a[bnButton]` | text buttons: `primary`, `secondary`, `ghost`, `danger`; `sm`; `block`; optional `icon` |
   | `button[bnIconButton]`, `a[bnIconButton]` | round icon buttons: `plain`, `tinted`, `inverse` (on dark); sizes `sm`/`md`/`lg` |
   | `bn-text-field`, `bn-textarea-field`, `bn-password-field` | text, multi-line text, password with reveal toggle; optional start icon, `mono` for keys and codes |
-  | `bn-select-field`, `bn-range-field`, `bn-switch-field`, `bn-file-field` | drop-down, slider, on/off switch (a real checkbox), file picker |
+  | `bn-select-field`, `bn-range-field`, `bn-switch-field`, `bn-checkbox-field`, `bn-file-field` | drop-down, slider, on/off switch for a setting that applies at once (a real checkbox), checkbox for something confirmed or picked on submit (e.g. "I have stored my recovery key"), file picker |
   | `bn-fieldset` | captioned group of fields (e.g. websites) |
   | `[bnFieldAction]`, `[bnFieldSuffix]` | project a button beside a field, or inside the end of a text field |
   | `bn-card`, `bn-row` | surfaces, and label/value rows with actions |
@@ -81,10 +81,29 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
 
 - Forms use Signal Forms. Every `*Field` renders the same anatomy: label (visible, or kept for
   screen readers only, e.g. search and website rows), control, projected extras (a strength
-  meter), then the hint, or the error once the field was left. Label, hint, placeholder and the
+  meter), then the hint, and below it the error once the field was left (or a submit was tried).
+  The hint stays while the error shows, so the guidance is there while the user corrects the input
+  (as GOV.UK and USWDS do); `aria-describedby` names the error first, then the hint. Only when both
+  would say the same (the new password's strength warning) is it shown once, as the error. Fields have
+  a visible `ink-500` border; on focus it becomes a 2 px `banana-700` ring (≥ 3.7:1 on white,
+  the fruit and the cards; the lighter `banana-500` was only 1.8:1), without a separate outline. Label, hint, placeholder and the
   like are part of the form schema, so a template line is just `<bn-text-field [formField]="f.name" />`.
-  Rules (required, lengths, "at least one character set") live in the schema too, and a
-  rule-disabled control looks disabled (e.g. the generator's last enabled character set).
+  Rules (required, lengths, "at least one character set") live in the schema too, each with a
+  message that says how to fix it, and a rule-disabled control looks disabled, label included
+  (`ink-500`, `GrayText` in forced colours; e.g. the generator's last enabled character set).
+  A checkbox's box and a switch's track sit centred on the first line of their label, so they
+  stay put when the label wraps.
+- Submit buttons are never disabled because the form is invalid, only while busy (and the
+  editor's Save when the item was deleted on another device, with a banner saying so): a submit
+  attempt (button or Enter) shows every field's error and focuses the first invalid field
+  (`onInvalid: focusFirstInvalid`, `ui/fields/focus-first-invalid.ts`). Required fields use
+  `required()` in the schema, so they are marked required for screen readers from the start.
+  Visibly, forms that mix required and optional fields mark the optional ones: `optional(field)` in
+  the schema adds a muted "(optional)" after the label (the item editor, the KeePass import). Forms
+  where every field is required (the sign-in screens) mark nothing, and settings (a switch, a
+  select that always has a value) aren't marked.
+- Toasts confirm (`ToastService.show(text)`, ink with a check, 2.2 s) or report a failure
+  (`{ tone: 'error' }`, red with an alert icon, 6 s, announced as an alert).
 - Variants such as `locked:` (inside the peel) and the size breakpoints `md:` / `lg:` are the only
   way screens differ; there are no per-platform styles.
 
@@ -121,7 +140,9 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
   copy, websites, notes. Dates and "Delete" live under **More**, and deleting asks for
   confirmation.
 - Editor: name, username, password with an inline generator, websites, notes. TOTP setup is a
-  collapsed section.
+  collapsed section (opened when a save finds its key invalid). A sync never replaces unsaved
+  edits: a newer version from another device shows a banner with "Load the latest version", and
+  a save against it asks first ("save again to replace that version").
 - Generator: the password, a strength bar, one length slider; character sets under **Options**.
 - Settings: account and **Lock now** up front. Auto-lock, KeePass import, signed-in devices and
   invites (admins) live under **Advanced**.
@@ -136,17 +157,73 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
 
 `PlatformService` decides which structure is rendered (so hidden layouts are not in the DOM);
 Tailwind's `md:` / `lg:` breakpoints use the same widths. Safe-area insets are respected on
-mobile. Desktop windows keep the native title bar. The native shells ask for the server URL on
-first launch.
+mobile, in every layout and orientation: a phone on its side (often the medium layout) keeps the
+side nav, content, add button and toasts clear of the notch and the gesture bar, a blurred strip
+sits behind the status bar in the wider layouts, and the page's scroll padding includes the
+insets. Desktop windows keep the native title bar. The native shells ask for the server URL on
+first launch; while no account is stored, the signed-out screens (sign-in, invite, recovery,
+first-admin setup) show it with a **Change server** button.
 
 ## Accessibility
 
+The target is **WCAG 2.2 level AA** on every platform. UI changes are reviewed with the
+`ui-review` skill (`.claude/skills/ui-review`), which runs the `ui-a11y-reviewer` agent
+(`.claude/agents/ui-a11y-reviewer.md`) and checks the running mock client.
+
 - Every control has a label. Icons are `aria-hidden` and icon buttons carry `aria-label`s.
-- Focus rings are always visible (`:focus-visible`).
+- Focus rings are always visible and gold (every field, switch, checkbox, slider and file picker
+  shows its ring on any focus, also after a mouse click or a submit moved focus there; in Windows high contrast they use
+  the system Highlight colour): a 2 px `focus` (`banana-700`) outline with a 2 px gap on
+  buttons and links (`banana-200` on dark surfaces) and a `banana-700` ring on fields. `banana-700`
+  keeps ≥ 3:1 on white, the cards, `banana-100`–`300` and `ink-900`; it is too faint on
+  `banana-400`/`500`, so nothing focusable sits directly on those (the locked backdrop shows
+  only the card), and the compact top bar is `banana-50/95` so rings on it stay ≥ 3:1
+  even with a dark block scrolled underneath. Fields hide the outline with `outline-hidden`, which
+  keeps it in Windows high-contrast mode, so focus shows there too. In
+  the compact layout `<html>` has scroll padding for the top bar and bottom navigation, so a
+  focused element never scrolls underneath them.
 - The active navigation entry and list row use `aria-current="page"`, which also drives their
-  styling.
-- Errors use `role="alert"`; toasts are a polite live region.
+  styling: a banana fill with an `ink-500` ring (≥ 3:1), not colour alone.
+- Field errors reach screen readers once, through the always-present regions of `bn-announcer`
+  (`ui/announcer.ts`, rules in `FieldUi`): assertively when the user leaves a field that shows an
+  error (politely if they moved into another field) or presses Enter in it (again on every Enter),
+  politely when the error changes while they type, so it doesn't cut off their typing. Errors a
+  submit attempt reveals on other fields are not announced: focus moves to the first invalid one,
+  which reads its error through `aria-describedby`. Pressing the submit button with the mouse or by
+  touch from inside a field (a press of under half a second) doesn't count as leaving it, and a
+  reset forgets that a field was left. The file field counts as left only after a file was chosen,
+  since opening the picker moves focus away.
+- A sign-up submitted before the password's strength estimate arrived waits for it ("Checking
+  password…") and then goes through or shows why not; it is never silently ignored. If the
+  password or the screen changes meanwhile, it is dropped and the user submits again.
+- The sign-in/unlock error and the editor's save error are the exception to the next point: they
+  stay up while the next attempt runs (no layout shift), faded to 75 % (still ≥ 4.5:1) and back to
+  full strength if that attempt fails too. A repeat of the same text would be silent as an alert,
+  so they have no `role="alert"` and are read out through the announcer on every failure. The
+  sign-in/unlock error is also part of the password field's description, so it can still be heard
+  from the field after the announcement.
+  The editor's save error sits under its header, next to Save and the other notices, and is
+  scrolled into view when it appears.
+- A focused vault row scrolls into view below the list's sticky header (its height is measured)
+  and above the add button, never under either. The list header sticks at the top safe-area inset
+  (in the split view its pane already starts there). On phones its title therefore tucks under the
+  top bar and the search field stays just below it (on purpose: the bottom nav shows where you
+  are, and the list keeps the height). The add menu opens
+  upward from its button (Login nearest), Tab goes from the button into it, and it closes on Escape
+  (focus back on the button) or when focus moves to something outside it.
+- Banners and other errors use `role="alert"`; confirmation toasts are a polite live region and error toasts an
+  alert region, both always in the DOM. The strength meter's word is read out ("Password
+  strength: Strong"); only its bar is hidden from screen readers.
 - Text contrast meets WCAG AA on both the peel and the fruit backgrounds.
+
+### Accepted deviations
+
+Open findings that are still to be fixed are tracked in [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
+Findings from a review that were deliberately not fixed, each with the reason and the conditions
+under which it holds. Reviewers do not re-report these unless the conditions change.
+
+None yet.
 
 ## Iconography & logo
 

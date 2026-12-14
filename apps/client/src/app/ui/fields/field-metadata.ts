@@ -37,6 +37,18 @@ export const PLACEHOLDER: Key<string> = createMetadataKey<string>();
 export const AUTOCOMPLETE: Key<string> = createMetadataKey<string>();
 export const INPUT_TYPE: Key<FieldInputType> = createMetadataKey<FieldInputType>();
 export const INPUT_MODE: Key<FieldInputMode> = createMetadataKey<FieldInputMode>();
+/**
+ * Shows "(optional)" after the label. Forms that mix required and optional fields mark the optional
+ * ones; forms where every field is required mark none (WCAG 3.3.2, DESIGN.md "Accessibility").
+ * Shown by the fields that use `FieldFrame` (not the switch and checkbox, which are settings or
+ * confirmations); a group of fields uses `bn-fieldset [optional]`.
+ */
+export const OPTIONAL: Key<boolean> = createMetadataKey<boolean>();
+/**
+ * Ids of other elements that describe the field, read after its own error and hint: e.g. a
+ * form-level error about it (the sign-in error banner and the password). Space-separated; empty = none.
+ */
+export const DESCRIBED_BY: Key<string> = createMetadataKey<string>();
 /** Monospace text, for keys and codes. */
 export const MONO: Key<boolean> = createMetadataKey<boolean>();
 /** Icon inside the start of a text field. */
@@ -59,11 +71,13 @@ function flag(key: Key<boolean>) {
 
 export const label = setter(LABEL);
 export const hideLabel = flag(HIDE_LABEL);
+export const optional = flag(OPTIONAL);
 export const hint = setter(HINT);
 export const placeholder = setter(PLACEHOLDER);
 export const autocomplete = setter(AUTOCOMPLETE);
 export const inputType = setter(INPUT_TYPE);
 export const inputMode = setter(INPUT_MODE);
+export const describedBy = setter(DESCRIBED_BY);
 export const mono = flag(MONO);
 export const icon = setter(ICON);
 export const options = setter(OPTIONS);

@@ -1,8 +1,9 @@
 <div
-  class="relative z-60 flex min-h-dvh flex-col items-center justify-center px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]"
+  class="relative z-60 flex min-h-dvh flex-col items-center justify-center pt-[max(2.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(2.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]"
 >
   <form
-    class="w-full max-w-sm animate-pop rounded-[1.75rem] bg-banana-50/95 p-7 shadow-2xl shadow-banana-900/30 ring-1 ring-white/70 backdrop-blur sm:p-8"
+    class="w-full max-w-sm rounded-[1.75rem] bg-banana-50/95 p-7 shadow-2xl shadow-banana-900/30 ring-1 ring-white/70 backdrop-blur sm:p-8"
+    animate.enter="animate-pop"
     [class.animate-shake]="shake()"
     [formRoot]="authForm"
     autocomplete="off"
@@ -63,7 +64,7 @@
           <p class="text-[0.8125rem] leading-snug text-ink-500">
             Store it offline, e.g. printed in a safe place or in another password manager. It is shown only now. The clipboard is cleared automatically.
           </p>
-          <bn-switch-field [formField]="authForm.kitSaved" />
+          <bn-checkbox-field [formField]="authForm.kitSaved" />
         }
 
         @case ('unlock') {
@@ -80,7 +81,7 @@
           }
           <bn-password-field [formField]="authForm.password">
             @if (needsStrength()) {
-              <bn-strength-meter [score]="credentials().password ? (strength()?.score ?? null) : null" />
+              <bn-strength-meter [score]="credentials().password ? (shownStrength()?.score ?? null) : null" />
             }
           </bn-password-field>
           @if (needsStrength()) {
@@ -90,13 +91,15 @@
       }
 
       @if (error()) {
-        <bn-banner tone="danger" role="alert">{{ error() }}</bn-banner>
+        <!-- Stays up during the next attempt, faded (still ≥ 4.5:1) so it reads as the last result, and
+             back to full strength when that attempt fails too: a visible change even without motion. -->
+        <bn-banner id="auth-error" tone="danger" data-testid="auth-error" class="transition-opacity duration-200" [class.opacity-75]="busy()">{{ error() }}</bn-banner>
       }
 
-      <button bnButton block type="submit" class="mt-1" [disabled]="!canSubmit()" data-testid="submit">
-        @if (busy()) {
+      <button bnButton block type="submit" class="mt-1" [disabled]="busy()" [attr.aria-disabled]="checking() ? 'true' : null" data-testid="submit">
+        @if (busy() || checking()) {
           <bn-spinner />
-          <span>{{ mode() === 'unlock' || mode() === 'signin' ? 'Unlocking…' : 'Working…' }}</span>
+          <span>{{ checking() ? 'Checking password…' : mode() === 'unlock' || mode() === 'signin' ? 'Unlocking…' : 'Working…' }}</span>
         } @else {
           @switch (mode()) {
             @case ('server') {
@@ -145,9 +148,14 @@
         }
       </div>
     }
-  </form>
 
-  @if (platform.needsServerUrl && (mode() === 'signin' || mode() === 'setup')) {
-    <p class="mt-5 max-w-sm truncate text-center text-xs font-medium text-banana-900/70">{{ session.preferences().serverUrl }}</p>
-  }
+    @if (showServer()) {
+      <div class="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-ink-900/8 pt-4 text-center text-xs text-ink-600" data-testid="server-line">
+        <span class="break-all">Server: {{ session.preferences().serverUrl }}</span>
+        @if (canChangeServer()) {
+          <button bnButton variant="ghost" size="sm" type="button" (click)="changeServer()" data-testid="change-server">Change server</button>
+        }
+      </div>
+    }
+  </form>
 </div>

@@ -178,7 +178,7 @@ export class ItemDetail {
     try {
       await this.vault.save({ ...e.item, favorite: !e.item.favorite }, e);
     } catch (err) {
-      this.toast.show(err instanceof ConflictError ? 'Changed elsewhere — reloaded' : 'Could not save');
+      this.toast.show(err instanceof ConflictError ? 'Changed elsewhere — reloaded' : 'Could not save', { tone: 'error' });
     }
   }
 
@@ -190,7 +190,7 @@ export class ItemDetail {
       this.toast.show('Item deleted');
       await this.router.navigate(['/']);
     } catch (err) {
-      this.toast.show(err instanceof ConflictError ? 'Changed elsewhere — reloaded' : 'Could not delete');
+      this.toast.show(err instanceof ConflictError ? 'Changed elsewhere — reloaded' : 'Could not delete', { tone: 'error' });
     }
   }
 }

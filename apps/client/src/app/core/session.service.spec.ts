@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { parseRecoveryKey } from '@banaan/crypto';
 import { ADMIN, bootstrapAdmin, configureBanaanTest } from '../testing';
 import { MockApi } from './api/mock-api';
+import { PlatformService } from './platform.service';
 import { SessionError, SessionService } from './session.service';
 import { MemoryStore, type StoredAccount } from './storage/local-store';
 
@@ -122,5 +123,40 @@ describe('SessionService', () => {
     api.db.sessions.clear();
     await expect(api.account()).rejects.toBeTruthy();
     expect(session.state()).toBe('signin');
+  });
+
+  // UI review 2026-11-10 (H4): a mistyped server address must be correctable in the native shells.
+  it('changeServer: back to the server step only on native shells and only without a stored account', async () => {
+    const native = vi.spyOn(TestBed.inject(PlatformService), 'needsServerUrl', 'get');
+    native.mockReturnValue(false);
+    await session.boot();
+    expect(session.state()).toBe('setup');
+    session.changeServer();
+    expect(session.state()).toBe('setup'); // web: the server is where the app came from
+
+    native.mockReturnValue(true);
+    session.changeServer();
+    expect(session.state()).toBe('server');
+
+    native.mockReturnValue(false);
+    await bootstrapAdmin(session);
+    session.acknowledgeRecoveryKit();
+    await session.lock();
+    native.mockReturnValue(true);
+    expect(session.state()).toBe('locked');
+    session.changeServer();
+    expect(session.state()).toBe('locked'); // the stored account belongs to its server
+  });
+
+  it('changeServer: refused while a sign-in is in flight (AppSec 2026-11-10 L1)', async () => {
+    vi.spyOn(TestBed.inject(PlatformService), 'needsServerUrl', 'get').mockReturnValue(false);
+    await session.boot();
+    vi.spyOn(TestBed.inject(PlatformService), 'needsServerUrl', 'get').mockReturnValue(true);
+    const flow = session.login('nobody', 'not the password').catch(() => undefined);
+    expect(session.authInFlight()).toBe(1);
+    session.changeServer();
+    expect(session.state()).not.toBe('server');
+    await flow;
+    expect(session.authInFlight()).toBe(0);
   });
 });

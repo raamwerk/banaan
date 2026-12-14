@@ -96,6 +96,17 @@ export class SessionService {
     }
   }
 
+  /**
+   * Back to the server-address step (native shells), e.g. after a typo or a move. Only while no
+   * account is stored on this device: a stored account and its keys belong to its server, so
+   * switching then would need a sign-out first.
+   */
+  changeServer(): void {
+    if (!this.platform.needsServerUrl || this.account() || this.pendingRecoveryKit() || this.authInFlight() > 0) return;
+    if (this.state() !== 'signin' && this.state() !== 'setup') return;
+    this.state.set('server');
+  }
+
   async savePreferences(patch: Partial<Preferences>): Promise<void> {
     const next = { ...this.preferences(), ...patch };
     this.preferences.set(next);
@@ -111,7 +122,31 @@ export class SessionService {
     return u;
   }
 
-  async register(usernameInput: string, password: string, credential: RegistrationCredential): Promise<void> {
+  /** Sign-in / sign-up / recovery flows running now; the server must not change under them. */
+  readonly authInFlight = signal(0);
+
+  private async inFlight<T>(flow: () => Promise<T>): Promise<T> {
+    this.authInFlight.update((n) => n + 1);
+    try {
+      return await flow();
+    } finally {
+      this.authInFlight.update((n) => n - 1);
+    }
+  }
+
+  register(usernameInput: string, password: string, credential: RegistrationCredential): Promise<void> {
+    return this.inFlight(() => this.registerFlow(usernameInput, password, credential));
+  }
+
+  login(usernameInput: string, password: string): Promise<void> {
+    return this.inFlight(() => this.loginFlow(usernameInput, password));
+  }
+
+  recover(usernameInput: string, recoveryKeyText: string, newPassword: string): Promise<void> {
+    return this.inFlight(() => this.recoverFlow(usernameInput, recoveryKeyText, newPassword));
+  }
+
+  private async registerFlow(usernameInput: string, password: string, credential: RegistrationCredential): Promise<void> {
     const username = this.parseUsername(usernameInput);
     const userId = crypto.randomUUID();
     const vaultId = crypto.randomUUID();
@@ -142,7 +177,7 @@ export class SessionService {
     }
   }
 
-  async login(usernameInput: string, password: string): Promise<void> {
+  private async loginFlow(usernameInput: string, password: string): Promise<void> {
     const username = this.parseUsername(usernameInput);
     try {
       const { startLoginRequest } = await this.engine.loginStart(password);
@@ -158,7 +193,7 @@ export class SessionService {
     }
   }
 
-  async recover(usernameInput: string, recoveryKeyText: string, newPassword: string): Promise<void> {
+  private async recoverFlow(usernameInput: string, recoveryKeyText: string, newPassword: string): Promise<void> {
     const username = this.parseUsername(usernameInput);
     let started;
     try {

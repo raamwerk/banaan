@@ -21,7 +21,7 @@ import { Toasts } from '../../ui/toasts';
   template: `
     @if (compact()) {
       <header
-        class="sticky top-0 z-30 flex items-center gap-1 border-b border-ink-900/6 bg-banana-50/85 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-lg"
+        class="sticky top-0 z-30 flex items-center gap-1 border-b border-ink-900/6 bg-banana-50/95 pt-[env(safe-area-inset-top)] pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur-lg"
       >
         <div class="flex h-14 flex-1 items-center gap-2.5 pl-1">
           <bn-logo class="size-8" />
@@ -32,10 +32,13 @@ import { Toasts } from '../../ui/toasts';
         <button bnIconButton icon="lock" type="button" (click)="session.lock()" aria-label="Lock" data-testid="lock"></button>
       </header>
 
-      <main class="min-w-0 [view-transition-name:bn-main]"><router-outlet /></main>
+      <!-- Insets on a wrapper, not on main: the screen-change slide clips to main and stays out of them. -->
+      <div class="min-w-0 pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+        <main class="min-w-0 [view-transition-name:bn-main]"><router-outlet /></main>
+      </div>
 
       <nav
-        class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-ink-900/6 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg"
+        class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-ink-900/6 bg-white/90 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] backdrop-blur-lg"
         aria-label="Main"
         data-testid="bottom-nav"
       >
@@ -46,8 +49,10 @@ import { Toasts } from '../../ui/toasts';
         }
       </nav>
     } @else {
-      <div class="grid min-h-dvh grid-cols-[15rem_minmax(0,1fr)]">
-        <aside class="sticky top-0 flex h-dvh flex-col gap-1 border-r border-ink-900/6 bg-banana-100/60 px-3 py-5" data-testid="side-nav">
+      <!-- Safe areas (a phone on its side): the side nav takes the left inset and the top/bottom ones, the
+           content the top and right ones. -->
+      <div class="grid min-h-dvh grid-cols-[calc(15rem+env(safe-area-inset-left))_minmax(0,1fr)]">
+        <aside class="sticky top-0 flex h-dvh flex-col gap-1 border-r border-ink-900/6 bg-banana-100/60 pt-[max(1.25rem,env(safe-area-inset-top))] pr-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]" data-testid="side-nav">
           <div class="mb-6 flex items-center gap-2.5 px-2">
             <bn-logo class="size-9" />
             <span class="font-display text-xl font-semibold">Banaan</span>
@@ -68,8 +73,12 @@ import { Toasts } from '../../ui/toasts';
             <button bnButton variant="secondary" icon="lock" block type="button" (click)="session.lock()" data-testid="lock">Lock</button>
           </div>
         </aside>
-        <main class="min-w-0 [view-transition-name:bn-main]"><router-outlet /></main>
+        <div class="min-w-0 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)]">
+          <main class="min-w-0 [view-transition-name:bn-main]"><router-outlet /></main>
+        </div>
       </div>
+      <!-- Behind the status bar: content scrolling up passes under this, not under the status bar text. -->
+      <div aria-hidden="true" class="pointer-events-none fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-banana-50/95 backdrop-blur-lg"></div>
     }
     <bn-toasts />
   `,

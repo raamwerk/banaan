@@ -137,7 +137,7 @@ Work on the project itself rather than on features. Not listed in FEATURES.md.
 | Item | Status | Notes |
 |---|---|---|
 | Independent external security audit | ⬜ | Required before trusting real secrets (README, SECURITY.md) |
-| Accessibility audit (screen readers, keyboard) | ⬜ | Labels and focus states exist; never audited |
+| Accessibility (WCAG 2.2 AA) | 🟡 | First audit 2026-11-10; open issues are tracked in [ACCESSIBILITY.md](ACCESSIBILITY.md) |
 | First real run of the dependency skills' PR flow | ⬜ | `deps-audit` and `deps-update` ([dependency-policy.md](docs/dependency-policy.md)) are tested locally; opening a PR has not been tried yet |
 | Scheduled dependency runs (Claude Code cloud scheduled tasks) | ⬜ | Schedule both skills |
 | Vulnerability scan in CI (`pnpm audit`, osv-scanner) | 💭 | The skills scan on schedule; a CI gate would also catch new advisories on every PR |

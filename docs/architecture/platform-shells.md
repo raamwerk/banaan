@@ -13,6 +13,8 @@ features of their own and expose no native APIs to the web view (SECURITY.md §8
   their own server at runtime, so `https:` cannot be narrowed at build time.
 - Item links are not opened on desktop (no opener/navigation permission); the UI offers copy.
 - The client detects Tauri via `__TAURI_INTERNALS__` and asks for the server URL on first launch.
+  Until an account is stored, the signed-out screens (sign-in, invite, recovery, setup) can go
+  back to that step ("Change server"); the Android app works the same way.
   The origin `http://tauri.localhost` (Windows) is in the default `ALLOWED_ORIGINS`, as is
   `tauri://localhost`, the origin Tauri uses on macOS and Linux (planned, not built yet).
 - Targets: Windows only for now; CI (`desktop.yml`, manual) builds on `windows-2025`. macOS and

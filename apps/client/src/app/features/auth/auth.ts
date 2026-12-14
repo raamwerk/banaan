@@ -1,12 +1,14 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { FormField, FormRoot, form, validate } from '@angular/forms/signals';
+import { Component, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
+import { FormField, FormRoot, form, required, submit as submitForm, validate } from '@angular/forms/signals';
 import { SessionError, SessionService } from '../../core/session.service';
 import { measure, type Strength } from '../../core/strength';
 import { PlatformService } from '../../core/platform.service';
 import { ClipboardService } from '../../core/clipboard.service';
+import { Announcer } from '../../ui/announcer';
 import { Button } from '../../ui/button';
-import { autocomplete, hint, inputMode, inputType, label, mono, placeholder } from '../../ui/fields/field-metadata';
-import { SwitchField } from '../../ui/fields/switch-field';
+import { autocomplete, describedBy, hint, inputMode, inputType, label, mono, placeholder } from '../../ui/fields/field-metadata';
+import { focusFirstInvalid } from '../../ui/fields/focus-first-invalid';
+import { CheckboxField } from '../../ui/fields/checkbox-field';
 import { TextField } from '../../ui/fields/text-field';
 import { TextareaField } from '../../ui/fields/textarea-field';
 import { Banner } from '../../ui/layout/banner';
@@ -46,12 +48,14 @@ const MESSAGES: Record<SessionError['kind'], string> = {
  */
 @Component({
   selector: 'bn-auth',
-  imports: [FormField, FormRoot, Banner, Button, Logo, PasswordField, SecretBlock, Spinner, StrengthMeter, SwitchField, TextField, TextareaField],
+  imports: [FormField, FormRoot, Banner, Button, CheckboxField, Logo, PasswordField, SecretBlock, Spinner, StrengthMeter, TextField, TextareaField],
   templateUrl: './auth.html',
 })
 export class Auth {
   protected readonly session = inject(SessionService);
+  private readonly announcer = inject(Announcer);
   protected readonly platform = inject(PlatformService);
+  private readonly injector = inject(Injector);
   private readonly clipboard = inject(ClipboardService);
 
   /** Sub-mode chosen by the user while signed out. */
@@ -72,6 +76,15 @@ export class Auth {
   });
 
   protected readonly busy = signal(false);
+  /**
+   * A submit attempt waiting for the strength estimate: for which screen and input. It is dropped,
+   * not submitted, if the screen or the password/username changes meanwhile.
+   */
+  private readonly waiting = signal<{ mode: Mode; password: string; username: string } | undefined>(undefined);
+  protected readonly checking = computed(() => !!this.waiting());
+  /** The strength checker could not be loaded (offline, a new deploy); a keystroke retries. */
+  private readonly measureFailed = signal(false);
+  private static readonly MEASURE_FAILED = 'Couldn’t check the password’s strength. Check your connection and try again.';
   protected readonly error = signal<string | undefined>(undefined);
   protected readonly shake = signal(false);
   protected readonly needsStrength = computed(() => ['setup', 'register', 'recover'].includes(this.mode()));
@@ -80,6 +93,11 @@ export class Auth {
   protected readonly credentials = signal({ serverUrl: '', username: '', password: '', confirm: '', code: '', recoveryKey: '', kitSaved: false });
   /** Last strength estimate (computed asynchronously) and the input it was computed for. */
   private readonly measured = signal<{ password: string; username: string; strength: Strength } | undefined>(undefined);
+  /**
+   * For display only (meter, hint): the last estimate that arrived, so they don't flicker between
+   * a keystroke and the next estimate. Validity always uses `strength()`.
+   */
+  protected readonly shownStrength = computed(() => (this.credentials().password ? this.measured()?.strength : undefined));
   /** The estimate, only while it still belongs to the current password and username. */
   protected readonly strength = computed(() => {
     const m = this.measured();
@@ -104,30 +122,83 @@ export class Auth {
       label(s.recoveryKey, 'Recovery key');
       mono(s.recoveryKey);
       label(s.password, () => (inMode('signin', 'unlock') ? 'Master password' : inMode('recover') ? 'New master password' : 'Choose a master password'));
-      hint(s.password, () => (this.needsStrength() ? this.strength()?.warning || 'At least 12 characters. A long passphrase is easiest to remember.' : ''));
+      hint(s.password, () => (this.needsStrength() ? this.shownStrength()?.warning || 'At least 12 characters. A long passphrase is easiest to remember.' : ''));
       autocomplete(s.password, () => (inMode('signin', 'unlock') ? 'current-password' : 'new-password'));
+      // The last failure stays readable from the field after the announcement has gone.
+      describedBy(s.password, () => (inMode('signin', 'unlock') && this.error() ? 'auth-error' : ''));
+      describedBy(s.username, () => (inMode('signin') && this.error() ? 'auth-error' : '')); // e.g. invalid-username
       label(s.confirm, 'Repeat password');
       autocomplete(s.confirm, 'new-password');
       label(s.kitSaved, 'I have stored my recovery key safely');
 
-      validate(s.serverUrl, ({ value }) => (inMode('server') && !isServerUrl(value()) ? { kind: 'server-url' } : undefined));
-      validate(s.username, ({ value }) => (inMode('signin', 'setup', 'register', 'recover') && !value() ? { kind: 'required' } : undefined));
+      // Every rule says how to fix it: the submit button stays enabled, and a submit attempt shows
+      // these on the fields and focuses the first one (WCAG 3.3.1 / 3.3.3). Required fields use
+      // `required()`, so the control is marked required for assistive tech before any submit.
+      required(s.serverUrl, { when: () => inMode('server'), message: 'Enter the full address, starting with https://' });
+      required(s.username, {
+        when: () => inMode('signin', 'setup', 'register', 'recover'),
+        message: () => (inMode('signin', 'recover') ? 'Enter your username.' : 'Choose a username.'),
+      });
+      required(s.password, {
+        when: () => !inMode('server', 'kit'),
+        message: () => (inMode('signin', 'unlock') ? 'Enter your master password.' : 'Choose a master password.'),
+      });
+      required(s.confirm, { when: () => this.needsStrength(), message: 'Repeat the password.' });
+      required(s.code, { when: () => inMode('setup', 'register'), message: () => (inMode('setup') ? 'Enter the setup token.' : 'Enter your invite code.') });
+      required(s.recoveryKey, { when: () => inMode('recover'), message: 'Enter your recovery key.' });
+      required(s.kitSaved, { when: () => inMode('kit'), message: 'Store the recovery key first, then confirm it here.' });
+
+      validate(s.serverUrl, ({ value }) =>
+        inMode('server') && value() && !isServerUrl(value()) ? { kind: 'server-url', message: 'Enter the full address, starting with https://' } : undefined,
+      );
       validate(s.password, ({ value }) => {
-        if (inMode('server', 'kit')) return undefined;
-        if (!value()) return { kind: 'required' };
-        // The meter and hint explain a weak password; no extra message.
-        return this.needsStrength() && !this.strength()?.acceptable ? { kind: 'weak' } : undefined;
+        if (inMode('server', 'kit') || !value()) return undefined;
+        // A submit is waiting for this password's estimate: no verdict (and nothing read out) yet.
+        if (this.checking()) return { kind: 'pending' };
+        if (!this.needsStrength() || this.strength()?.acceptable) return undefined;
+        // Validity uses only the estimate for this exact input (SECURITY.md §7). The estimate is
+        // asynchronous and goes stale on every keystroke, so the *message* comes from the last one
+        // that arrived: it doesn't flicker or get re-announced while typing. While a new estimate
+        // is pending after an acceptable one, the error has no message and the hint stays.
+        const last = this.measured()?.strength;
+        if (!this.strength() && (!last || last.acceptable)) return { kind: 'weak' }; // no verdict yet
+        return { kind: 'weak', message: last?.warning || 'This password is too easy to guess.' };
       });
       validate(s.confirm, ({ value, valueOf }) =>
-        this.needsStrength() && value() !== valueOf(s.password) ? { kind: 'mismatch', message: 'The passwords don’t match.' } : undefined,
+        this.needsStrength() && value() && value() !== valueOf(s.password) ? { kind: 'mismatch', message: 'The passwords don’t match.' } : undefined,
       );
-      validate(s.code, ({ value }) => (inMode('setup', 'register') && !value().trim() ? { kind: 'required' } : undefined));
-      validate(s.recoveryKey, ({ value }) => (inMode('recover') && !value().trim() ? { kind: 'required' } : undefined));
-      validate(s.kitSaved, ({ value }) => (inMode('kit') && !value() ? { kind: 'required' } : undefined));
+      // Spaces only: required() accepts them, these don't.
+      validate(s.code, ({ value }) =>
+        inMode('setup', 'register') && value() && !value().trim()
+          ? { kind: 'blank', message: inMode('setup') ? 'Enter the setup token.' : 'Enter your invite code.' }
+          : undefined,
+      );
+      validate(s.recoveryKey, ({ value }) => (inMode('recover') && value() && !value().trim() ? { kind: 'blank', message: 'Enter your recovery key.' } : undefined));
     },
-    { submission: { action: () => this.submit() } },
+    {
+      submission: {
+        action: () => this.submit(),
+        onInvalid: (f) => {
+          // Submitted before the strength estimate for this password arrived: wait for it and try
+          // again, instead of silently doing nothing (the constructor retries).
+          if (this.needsStrength() && this.credentials().password && !this.strength() && this.measureFailed()) {
+            // Another field has its own error: show the banner, but move focus to that field so its
+            // message is read (not announced over it); the password's 'weak'/'pending' has none.
+            const others = f().errorSummary().some((e) => e.kind !== 'weak' && e.kind !== 'pending');
+            if (others) {
+              this.error.set(Auth.MEASURE_FAILED);
+              focusFirstInvalid(f);
+            } else this.fail(Auth.MEASURE_FAILED);
+          } else if (this.needsStrength() && this.credentials().password && !this.strength()) {
+            const { password, username } = this.credentials();
+            this.waiting.set({ mode: this.mode(), password, username });
+            this.announcer.say('Checking password…', 'polite');
+          }
+          else focusFirstInvalid(f);
+        },
+      },
+    },
   );
-  protected readonly canSubmit = computed(() => !this.busy() && this.authForm().valid());
 
   constructor() {
     // Live strength meter for new passwords.
@@ -135,7 +206,33 @@ export class Auth {
       const pw = this.authForm.password().value();
       const user = this.authForm.username().value();
       if (!this.needsStrength()) return;
-      void measure(pw, [user]).then((strength) => this.measured.set({ password: pw, username: user, strength }));
+      void measure(pw, [user]).then(
+        (strength) => {
+          this.measureFailed.set(false);
+          this.measured.set({ password: pw, username: user, strength });
+        },
+        () => {
+          this.measureFailed.set(true);
+          if (untracked(this.waiting)) {
+            this.waiting.set(undefined);
+            this.fail(Auth.MEASURE_FAILED);
+          }
+        },
+      );
+    });
+    effect(() => {
+      const w = this.waiting();
+      if (!w) return;
+      const { password, username } = this.credentials();
+      if (this.mode() !== w.mode || password !== w.password || username !== w.username) {
+        untracked(() => this.waiting.set(undefined)); // changed meanwhile: the user submits again
+        return;
+      }
+      if (!this.strength()) return;
+      untracked(() => {
+        this.waiting.set(undefined);
+        void submitForm(this.authForm);
+      });
     });
     effect(() => {
       const acc = this.session.account();
@@ -146,11 +243,27 @@ export class Auth {
       this.mode();
       untracked(() => {
         this.error.set(undefined);
+        this.waiting.set(undefined);
         this.measured.set(undefined);
         this.patch({ password: '', confirm: '', code: '', recoveryKey: '' });
         this.authForm().reset();
       });
     });
+  }
+
+  /** Native shells, signed out: the server address is shown and can be corrected. */
+  protected readonly showServer = computed(
+    () => this.platform.needsServerUrl && !this.session.account() && ['signin', 'register', 'recover', 'setup'].includes(this.mode()),
+  );
+  /** Not while a sign-in, sign-up or recovery is running (SessionService.changeServer refuses too). */
+  protected readonly canChangeServer = computed(() => this.showServer() && !this.busy() && this.session.authInFlight() === 0);
+
+  protected changeServer(): void {
+    this.patch({ serverUrl: this.session.preferences().serverUrl ?? '' });
+    this.signedOutMode.set('signin');
+    this.session.changeServer();
+    // The button leaves the DOM with the screen; put focus on the address to correct.
+    afterNextRender(() => this.authForm.serverUrl().focusBoundControl(), { injector: this.injector });
   }
 
   protected go(mode: 'signin' | 'register' | 'recover'): void {
@@ -165,10 +278,12 @@ export class Auth {
   private async submit(): Promise<undefined> {
     if (this.busy()) return;
     const { serverUrl, username, password, code, recoveryKey } = this.credentials();
+    // The error banner stays up while this attempt runs, so a second failure doesn't make it
+    // vanish and reappear (layout shift); it goes once the attempt succeeds.
     this.busy.set(true);
-    this.error.set(undefined);
+    const mode = this.mode();
     try {
-      switch (this.mode()) {
+      switch (mode) {
         case 'server':
           await this.session.savePreferences({ serverUrl: new URL(serverUrl.trim()).origin });
           await this.session.chooseEntry();
@@ -193,15 +308,28 @@ export class Auth {
           this.session.acknowledgeRecoveryKit();
           break;
       }
+      this.error.set(undefined);
       this.patch({ password: '', confirm: '', code: '', recoveryKey: '', kitSaved: false });
     } catch (e) {
-      this.error.set(e instanceof SessionError ? MESSAGES[e.kind] : 'Something went wrong. Please try again.');
-      this.shake.set(true);
-      setTimeout(() => this.shake.set(false), 450);
+      // The user may have moved to another screen while this ran: don't put its error there.
+      if (this.mode() === mode) {
+        this.fail(e instanceof SessionError ? MESSAGES[e.kind] : 'Something went wrong. Please try again.');
+        this.shake.set(true);
+        setTimeout(() => this.shake.set(false), 450);
+      }
     } finally {
       this.busy.set(false);
     }
     return undefined;
+  }
+
+  /**
+   * Shows a form-level error and reads it out. The banner can already show the same text (it stays
+   * up during the next attempt), so it is announced every time rather than via role="alert".
+   */
+  private fail(message: string): void {
+    this.error.set(message);
+    this.announcer.say(message, 'assertive');
   }
 
   protected async copyKit(): Promise<void> {

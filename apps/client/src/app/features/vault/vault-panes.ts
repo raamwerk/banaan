@@ -13,8 +13,8 @@ import { VaultList } from './vault-list';
   imports: [RouterOutlet, VaultList],
   template: `
     @if (wide()) {
-      <div class="grid min-h-dvh grid-cols-[22rem_minmax(0,1fr)]">
-        <aside class="sticky top-0 h-dvh overflow-y-auto border-r border-ink-900/6"><bn-vault-list [pane]="true" /></aside>
+      <div class="grid min-h-[calc(100dvh-env(safe-area-inset-top))] grid-cols-[22rem_minmax(0,1fr)]">
+        <aside class="sticky top-[env(safe-area-inset-top)] h-[calc(100dvh-env(safe-area-inset-top))] scroll-pb-[env(safe-area-inset-bottom)] overflow-y-auto border-r border-ink-900/6"><bn-vault-list [pane]="true" /></aside>
         <section class="min-w-0 [view-transition-name:bn-detail]"><router-outlet /></section>
       </div>
     } @else {
@@ -33,7 +33,7 @@ export class VaultPanes {
   imports: [VaultList, EmptyState],
   template: `
     @if (wide()) {
-      <bn-empty-state class="min-h-dvh justify-center" icon="back" heading="Nothing selected">Pick an item on the left to see its details.</bn-empty-state>
+      <bn-empty-state class="min-h-[calc(100dvh-env(safe-area-inset-top))] justify-center" icon="back" heading="Nothing selected">Pick an item on the left to see its details.</bn-empty-state>
     } @else {
       <bn-vault-list />
     }

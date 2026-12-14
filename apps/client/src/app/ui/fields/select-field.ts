@@ -17,6 +17,7 @@ import { Control } from './control';
         bnControl
         [id]="ui.id()"
         (change)="value.set(control.value)"
+        (focus)="ui.enter()"
         (blur)="ui.touch()"
         [disabled]="ui.disabled()"
         [required]="ui.required()"

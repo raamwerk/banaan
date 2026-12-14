@@ -6,14 +6,18 @@ const LABELS = ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'];
 /** Five-segment password strength bar (score 0–4, or null when empty). */
 @Component({
   selector: 'bn-strength-meter',
-  host: { class: 'flex items-center gap-3', 'aria-hidden': 'true' },
+  host: { class: 'flex items-center gap-3' },
   template: `
-    <div class="flex flex-1 gap-1">
+    <div class="flex flex-1 gap-1" aria-hidden="true">
       @for (i of segments; track i) {
         <span class="h-1.5 flex-1 rounded-full transition-colors duration-300" [class]="score() !== null && i <= score()! ? color() : 'bg-ink-900/10'"></span>
       }
     </div>
-    <span class="w-20 text-right text-xs font-medium text-ink-500">{{ label() }}</span>
+    <span class="w-20 text-right text-xs font-medium text-ink-500">
+      @if (label()) {
+        <span class="sr-only">Password strength: </span>{{ label() }}
+      }
+    </span>
   `,
 })
 export class StrengthMeter {
