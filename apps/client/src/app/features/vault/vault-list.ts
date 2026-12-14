@@ -21,7 +21,7 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
   imports: [FormField, RouterLink, RouterLinkActive, Avatar, Banner, Button, Chip, EmptyState, FieldSuffix, Icon, IconButton, TextField],
   host: { class: 'relative flex min-h-full flex-col' },
   template: `
-    <div class="sticky top-0 z-20 flex flex-col gap-3 bg-banana-50/90 px-4 pt-5 pb-3 backdrop-blur-lg md:px-6" [class]="pane() ? '' : 'md:pt-8'">
+    <div class="sticky top-0 z-20 flex flex-col gap-3 bg-banana-50/90 px-4 pt-5 pb-1.5 backdrop-blur-lg md:px-6" [class]="pane() ? '' : 'md:pt-8'">
       <div class="flex items-center gap-2">
         <h1 class="flex-1 text-2xl font-semibold">Vault</h1>
         <span class="text-sm text-ink-500">{{ vault.items().length }} item{{ vault.items().length === 1 ? '' : 's' }}</span>
@@ -47,7 +47,8 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
       }
     </div>
 
-    <div class="flex flex-1 flex-col gap-3 px-2 pb-32 md:px-4" [class]="pane() ? '' : 'md:pb-12'">
+    <!-- pt-1.5 (taken from the header's pb): room for the first row's ring and its 4 px focus outline, which the sticky header would cover. -->
+    <div class="flex flex-1 flex-col gap-3 px-2 pt-1.5 pb-32 md:px-4" [class]="pane() ? '' : 'md:pb-12'">
       @if (session.online() === false) {
         <bn-banner class="mx-2" icon="cloud-off">Offline — showing your encrypted copy. Editing is paused.</bn-banner>
       }
