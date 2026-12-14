@@ -6,7 +6,7 @@ import { PlatformService } from '../../core/platform.service';
 import { ClipboardService } from '../../core/clipboard.service';
 import { Announcer } from '../../ui/announcer';
 import { Button } from '../../ui/button';
-import { autocomplete, hint, inputMode, inputType, label, mono, placeholder } from '../../ui/fields/field-metadata';
+import { autocomplete, describedBy, hint, inputMode, inputType, label, mono, placeholder } from '../../ui/fields/field-metadata';
 import { focusFirstInvalid } from '../../ui/fields/focus-first-invalid';
 import { CheckboxField } from '../../ui/fields/checkbox-field';
 import { TextField } from '../../ui/fields/text-field';
@@ -124,6 +124,9 @@ export class Auth {
       label(s.password, () => (inMode('signin', 'unlock') ? 'Master password' : inMode('recover') ? 'New master password' : 'Choose a master password'));
       hint(s.password, () => (this.needsStrength() ? this.shownStrength()?.warning || 'At least 12 characters. A long passphrase is easiest to remember.' : ''));
       autocomplete(s.password, () => (inMode('signin', 'unlock') ? 'current-password' : 'new-password'));
+      // The last failure stays readable from the field after the announcement has gone.
+      describedBy(s.password, () => (inMode('signin', 'unlock') && this.error() ? 'auth-error' : ''));
+      describedBy(s.username, () => (inMode('signin') && this.error() ? 'auth-error' : '')); // e.g. invalid-username
       label(s.confirm, 'Repeat password');
       autocomplete(s.confirm, 'new-password');
       label(s.kitSaved, 'I have stored my recovery key safely');

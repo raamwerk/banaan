@@ -93,7 +93,7 @@
       @if (error()) {
         <!-- Stays up during the next attempt, faded (still ≥ 4.5:1) so it reads as the last result, and
              back to full strength when that attempt fails too: a visible change even without motion. -->
-        <bn-banner tone="danger" data-testid="auth-error" class="transition-opacity duration-200" [class.opacity-75]="busy()">{{ error() }}</bn-banner>
+        <bn-banner id="auth-error" tone="danger" data-testid="auth-error" class="transition-opacity duration-200" [class.opacity-75]="busy()">{{ error() }}</bn-banner>
       }
 
       <button bnButton block type="submit" class="mt-1" [disabled]="busy()" [attr.aria-disabled]="checking() ? 'true' : null" data-testid="submit">

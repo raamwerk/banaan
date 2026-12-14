@@ -1,7 +1,7 @@
 import { DOCUMENT, DestroyRef, type Signal, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Announcer } from '../announcer';
 import { FORM_FIELD, type MetadataKey } from '@angular/forms/signals';
-import { AUTOCOMPLETE, HIDE_LABEL, HINT, LABEL, MONO, OPTIONAL, PLACEHOLDER } from './field-metadata';
+import { AUTOCOMPLETE, DESCRIBED_BY, HIDE_LABEL, HINT, LABEL, MONO, OPTIONAL, PLACEHOLDER } from './field-metadata';
 
 let movingFocus = false;
 
@@ -61,6 +61,7 @@ export class FieldUi {
   readonly autocomplete = this.meta(AUTOCOMPLETE, 'off');
   readonly mono = this.meta(MONO, false);
   private readonly optionalMeta = this.meta(OPTIONAL, false);
+  private readonly alsoDescribedBy = this.meta(DESCRIBED_BY, '');
 
   readonly disabled = computed(() => this.state().disabled());
   readonly readonly = computed(() => this.state().readonly());
@@ -80,8 +81,10 @@ export class FieldUi {
     const hint = this.hint();
     return hint && hint !== this.error() ? hint : '';
   });
-  /** Error first, then the hint: what's wrong, then the guidance. */
-  readonly describedBy = computed(() => [this.error() && this.errorId(), this.shownHint() && this.hintId()].filter(Boolean).join(' ') || null);
+  /** Error first, then the hint: what's wrong, then the guidance; then anything the schema adds. */
+  readonly describedBy = computed(
+    () => [this.error() && this.errorId(), this.shownHint() && this.hintId(), this.alsoDescribedBy()].filter(Boolean).join(' ') || null,
+  );
 
   meta<M, F = M>(key: MetadataKey<Signal<M | undefined>, M, M | undefined>, fallback: F): Signal<M | F> {
     return computed(() => this.state().metadata(key)?.() ?? fallback);

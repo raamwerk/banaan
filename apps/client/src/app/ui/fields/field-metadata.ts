@@ -44,6 +44,11 @@ export const INPUT_MODE: Key<FieldInputMode> = createMetadataKey<FieldInputMode>
  * confirmations); a group of fields uses `bn-fieldset [optional]`.
  */
 export const OPTIONAL: Key<boolean> = createMetadataKey<boolean>();
+/**
+ * Ids of other elements that describe the field, read after its own error and hint: e.g. a
+ * form-level error about it (the sign-in error banner and the password). Space-separated; empty = none.
+ */
+export const DESCRIBED_BY: Key<string> = createMetadataKey<string>();
 /** Monospace text, for keys and codes. */
 export const MONO: Key<boolean> = createMetadataKey<boolean>();
 /** Icon inside the start of a text field. */
@@ -72,6 +77,7 @@ export const placeholder = setter(PLACEHOLDER);
 export const autocomplete = setter(AUTOCOMPLETE);
 export const inputType = setter(INPUT_TYPE);
 export const inputMode = setter(INPUT_MODE);
+export const describedBy = setter(DESCRIBED_BY);
 export const mono = flag(MONO);
 export const icon = setter(ICON);
 export const options = setter(OPTIONS);
