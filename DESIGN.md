@@ -89,8 +89,10 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
   the fruit and the cards; the lighter `banana-500` was only 1.8:1), without a separate outline. Label, hint, placeholder and the
   like are part of the form schema, so a template line is just `<bn-text-field [formField]="f.name" />`.
   Rules (required, lengths, "at least one character set") live in the schema too, each with a
-  message that says how to fix it, and a rule-disabled control looks disabled (e.g. the
-  generator's last enabled character set).
+  message that says how to fix it, and a rule-disabled control looks disabled, label included
+  (`ink-500`, `GrayText` in forced colours; e.g. the generator's last enabled character set).
+  A checkbox's box and a switch's track sit centred on the first line of their label, so they
+  stay put when the label wraps.
 - Submit buttons are never disabled because the form is invalid, only while busy (and the
   editor's Save when the item was deleted on another device, with a banner saying so): a submit
   attempt (button or Enter) shows every field's error and focuses the first invalid field

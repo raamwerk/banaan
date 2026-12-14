@@ -14,8 +14,12 @@ import { FieldMessage } from './field-message';
   imports: [FieldMessage, Icon],
   host: { class: 'block' },
   template: `
-    <label [for]="ui.id()" class="flex cursor-pointer items-start gap-3 py-1.5 has-disabled:cursor-not-allowed">
-      <span class="relative mt-0.5 grid size-5 shrink-0 place-items-center">
+    <label
+      [for]="ui.id()"
+      class="flex cursor-pointer items-start gap-3 py-1.5 text-[0.9375rem] leading-snug text-ink-800 has-disabled:cursor-not-allowed has-disabled:text-ink-500 forced-colors:has-disabled:text-[GrayText]"
+    >
+      <!-- One line tall, so the box sits centred on the label's first line however it wraps. -->
+      <span class="relative grid h-lh w-5 shrink-0 place-items-center">
         <input
           #control
           type="checkbox"
@@ -36,7 +40,7 @@ import { FieldMessage } from './field-message';
           class="pointer-events-none absolute scale-50 text-banana-100 opacity-0 transition duration-150 ease-spring peer-checked:scale-100 peer-checked:opacity-100 forced-colors:text-[HighlightText] forced-color-adjust-none"
         />
       </span>
-      <span class="text-[0.9375rem] leading-snug text-ink-800">{{ ui.label() }}</span>
+      <span>{{ ui.label() }}</span>
     </label>
     <bn-field-message class="pl-8" [ui]="ui" />
   `,
