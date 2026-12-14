@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import type { Item, ItemType } from '../../core/model';
@@ -19,9 +19,11 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
 @Component({
   selector: 'bn-vault-list',
   imports: [FormField, RouterLink, RouterLinkActive, Avatar, Banner, Button, Chip, EmptyState, FieldSuffix, Icon, IconButton, TextField],
-  host: { class: 'relative flex min-h-full flex-col' },
+  // --bn-list-header: the sticky header's height, so a row scrolled into view (focus, Shift+Tab up the
+  // list) stops below the header instead of under it (WCAG 2.4.11).
+  host: { class: 'relative flex min-h-full flex-col', '[style.--bn-list-header.px]': 'headerHeight()' },
   template: `
-    <div class="sticky top-0 z-20 flex flex-col gap-3 bg-banana-50/90 px-4 pt-5 pb-1.5 backdrop-blur-lg md:px-6" [class]="pane() ? '' : 'md:pt-8'">
+    <div #header class="sticky top-0 z-20 flex flex-col gap-3 bg-banana-50/90 px-4 pt-5 pb-1.5 backdrop-blur-lg md:px-6" [class]="pane() ? '' : 'md:pt-8'">
       <div class="flex items-center gap-2">
         <h1 class="flex-1 text-2xl font-semibold">Vault</h1>
         <span class="text-sm text-ink-500">{{ vault.items().length }} item{{ vault.items().length === 1 ? '' : 's' }}</span>
@@ -61,7 +63,7 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
           @for (i of visible(); track i.id; let idx = $index) {
             <li class="animate-rise [animation-delay:calc(min(var(--i),12)*22ms)]" [style.--i]="idx">
               <a
-                class="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition duration-150 hover:bg-ink-900/4 active:scale-[0.99] aria-[current=page]:bg-banana-100 aria-[current=page]:ring-1 aria-[current=page]:ring-ink-500 forced-colors:aria-[current=page]:outline-2 forced-colors:aria-[current=page]:outline-[CanvasText]"
+                class="scroll-mt-[calc(var(--bn-list-header,0px)+0.5rem)] flex in-data-[layout=compact]:scroll-mt-[calc(var(--bn-list-header,0px)+0.5rem-3.5rem-env(safe-area-inset-top))] items-center gap-3 rounded-2xl px-3 py-2.5 transition duration-150 hover:bg-ink-900/4 active:scale-[0.99] aria-[current=page]:bg-banana-100 aria-[current=page]:ring-1 aria-[current=page]:ring-ink-500 forced-colors:aria-[current=page]:outline-2 forced-colors:aria-[current=page]:outline-[CanvasText]"
                 [routerLink]="['/item', i.id]"
                 routerLinkActive=""
                 ariaCurrentWhenActive="page"
@@ -116,6 +118,17 @@ export class VaultList {
   protected readonly vault = inject(VaultStore);
   protected readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
+  protected readonly headerHeight = signal(0);
+
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const header = this.header().nativeElement;
+      const observer = new ResizeObserver(() => this.headerHeight.set(header.offsetHeight));
+      observer.observe(header);
+      onCleanup(() => observer.disconnect());
+    });
+  }
 
   protected readonly query = signal('');
   protected readonly search = form(this.query, (s) => {
