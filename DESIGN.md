@@ -157,7 +157,10 @@ Light theme only for now; a "night banana" dark theme is a planned addition (ROA
 
 `PlatformService` decides which structure is rendered (so hidden layouts are not in the DOM);
 Tailwind's `md:` / `lg:` breakpoints use the same widths. Safe-area insets are respected on
-mobile. Desktop windows keep the native title bar. The native shells ask for the server URL on
+mobile, in every layout and orientation: a phone on its side (often the medium layout) keeps the
+side nav, content, add button and toasts clear of the notch and the gesture bar, a blurred strip
+sits behind the status bar in the wider layouts, and the page's scroll padding includes the
+insets. Desktop windows keep the native title bar. The native shells ask for the server URL on
 first launch; while no account is stored, the signed-out screens (sign-in, invite, recovery,
 first-admin setup) show it with a **Change server** button.
 
@@ -202,9 +205,10 @@ The target is **WCAG 2.2 level AA** on every platform. UI changes are reviewed w
   The editor's save error sits under its header, next to Save and the other notices, and is
   scrolled into view when it appears.
 - A focused vault row scrolls into view below the list's sticky header (its height is measured)
-  and above the add button, never under either. On phones the list header sticks at the safe-area
-  inset, so its title tucks under the top bar and the search field stays just below it (on
-  purpose: the bottom nav shows where you are, and the list keeps the height). The add menu opens
+  and above the add button, never under either. The list header sticks at the top safe-area inset
+  (in the split view its pane already starts there). On phones its title therefore tucks under the
+  top bar and the search field stays just below it (on purpose: the bottom nav shows where you
+  are, and the list keeps the height). The add menu opens
   upward from its button (Login nearest), Tab goes from the button into it, and it closes on Escape
   (focus back on the button) or when focus moves to something outside it.
 - Banners and other errors use `role="alert"`; confirmation toasts are a polite live region and error toasts an

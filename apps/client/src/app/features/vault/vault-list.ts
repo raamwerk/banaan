@@ -24,9 +24,9 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
   // button at the bottom (scroll-mb: its 3.5rem plus offset; on phones the nav is in html scroll-pb).
   host: { class: 'relative flex min-h-full flex-col', '[style.--bn-list-header.px]': 'headerHeight()' },
   template: `
-    <!-- Phones: it sticks at the safe-area inset, so its title row tucks under the top bar and the search
-         field stays just below the bar (any inset) without taking more height. -->
-    <div #header class="sticky top-0 z-20 flex in-data-[layout=compact]:top-[env(safe-area-inset-top)] flex-col gap-3 bg-banana-50/90 px-4 pt-5 pb-1.5 backdrop-blur-lg md:px-6" [class]="pane() ? '' : 'md:pt-8'">
+    <!-- It sticks at the safe-area inset (in the split view its pane already starts below it). On phones its
+         title row so tucks under the top bar and the search field stays just below the bar, for any inset. -->
+    <div #header class="sticky z-20 flex flex-col gap-3 bg-banana-50/90 px-4 pt-5 pb-1.5 backdrop-blur-lg md:px-6" [class]="pane() ? 'top-0' : 'top-[env(safe-area-inset-top)] md:pt-8'">
       <div class="flex items-center gap-2">
         <h1 class="flex-1 text-2xl font-semibold">Vault</h1>
         <span class="text-sm text-ink-500">{{ vault.items().length }} item{{ vault.items().length === 1 ? '' : 's' }}</span>
@@ -54,7 +54,7 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
 
     <!-- pt-1.5 (taken from the header's pb): room for the first row's ring and its 4 px focus outline, which the sticky header would cover.
          pb: room to scroll the last row clear of the add button (and the bottom nav on phones). -->
-    <div class="flex flex-1 flex-col gap-3 px-2 pt-1.5 pb-40 md:px-4 in-data-[layout=compact]:pb-[calc(10rem+env(safe-area-inset-bottom))]" [class]="pane() ? '' : 'md:pb-24'">
+    <div class="flex flex-1 flex-col gap-3 px-2 pt-1.5 pb-40 md:px-4 in-data-[layout=compact]:pb-[calc(10rem+env(safe-area-inset-bottom))]" [class]="pane() ? '' : 'md:pb-[calc(6rem+env(safe-area-inset-bottom))]'">
       @if (session.online() === false) {
         <bn-banner class="mx-2" icon="cloud-off">Offline — showing your encrypted copy. Editing is paused.</bn-banner>
       }
@@ -100,7 +100,7 @@ type Filter = 'all' | 'login' | 'note' | 'favorite';
       <div
         (focusout)="closeFabIfLeft($event)"
         class="z-30 flex flex-col-reverse items-end gap-2"
-        [class]="pane() ? 'sticky bottom-5 mt-auto mr-5 self-end' : 'fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:right-8 md:bottom-8'"
+        [class]="pane() ? 'sticky bottom-[calc(1.25rem+env(safe-area-inset-bottom))] mt-auto mr-5 self-end' : 'fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:right-[calc(2rem+env(safe-area-inset-right))] md:bottom-[calc(2rem+env(safe-area-inset-bottom))]'"
       >
         <button
           #addButton

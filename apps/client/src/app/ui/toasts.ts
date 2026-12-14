@@ -41,7 +41,7 @@ const TONES: Record<ToastTone, string> = {
 @Component({
   selector: 'bn-toasts',
   imports: [Icon],
-  host: { class: 'pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-center gap-2 px-4 md:bottom-8' },
+  host: { class: 'pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-center gap-2 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] md:bottom-[calc(2rem+env(safe-area-inset-bottom))]' },
   template: `
     <div class="flex flex-col items-center gap-2" role="alert" data-testid="toast-errors">
       @for (t of errors(); track t.id) {
