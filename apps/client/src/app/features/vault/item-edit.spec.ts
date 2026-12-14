@@ -4,6 +4,7 @@ import { bootstrapAdmin, configureBanaanTest } from '../../testing';
 import { newItem } from '../../core/model';
 import { SessionService } from '../../core/session.service';
 import { VaultStore } from '../../core/vault.store';
+import { Announcer } from '../../ui/announcer';
 import { ItemEdit } from './item-edit';
 
 /** UI review 2026-11-10 (H1): a sync must never throw away what the user is typing. */
@@ -97,5 +98,29 @@ describe('ItemEdit', () => {
     await fixture.whenStable();
     expect(el.textContent).toContain('Give it a name.');
     expect(document.activeElement).toBe(name());
+  });
+
+  it('a failed save keeps its error up while saving again and announces every failure', async () => {
+    const { vault, fixture, el, type } = await setup();
+    const say = vi.spyOn(TestBed.inject(Announcer), 'say');
+    let fail!: (e: Error) => void;
+    vi.spyOn(vault, 'save').mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+    await type('Bank (work)');
+    const save = el.querySelector<HTMLButtonElement>('[data-testid="save"]')!;
+    const banner = () => el.querySelector('[data-testid="save-error"]');
+
+    save.click();
+    fixture.detectChanges(); // the save is pending: not whenStable
+    fail(new Error('offline'));
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(banner()?.textContent).toContain('Could not save');
+    });
+    save.click();
+    fixture.detectChanges(); // the save is pending: not whenStable
+    expect(banner()?.textContent).toContain('Could not save'); // still there while saving again
+    fail(new Error('offline'));
+    await vi.waitFor(() => expect(say.mock.calls.filter(([, p]) => p === 'assertive')).toHaveLength(2));
+    expect(banner()?.getAttribute('role')).toBeNull();
   });
 });

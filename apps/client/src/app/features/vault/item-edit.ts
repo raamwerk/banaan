@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { parseTotp } from '@banaan/crypto/totp';
 import { type DecryptedItem, type Item, type ItemType, newItem } from '../../core/model';
 import { ConflictError, VaultStore } from '../../core/vault.store';
+import { Announcer } from '../../ui/announcer';
 import { Button, IconButton } from '../../ui/button';
 import { hideLabel, inputMode, label, mono, optional, placeholder } from '../../ui/fields/field-metadata';
 import { FieldAction } from '../../ui/fields/field-slots';
@@ -116,7 +117,8 @@ import { GeneratorPanel } from '../generator/generator-panel';
         }
 
         @if (error()) {
-          <bn-banner tone="danger" role="alert">{{ error() }}</bn-banner>
+          <!-- Like the sign-in error (DESIGN.md): stays up, faded, while saving again; announced on every failure. -->
+          <bn-banner tone="danger" data-testid="save-error" class="transition-opacity duration-200" [class.opacity-75]="saving()">{{ error() }}</bn-banner>
         }
       </bn-page>
     </form>
@@ -131,6 +133,7 @@ export class ItemEdit {
   private readonly vault = inject(VaultStore);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly announcer = inject(Announcer);
   private readonly injector = inject(Injector);
 
   protected readonly existing = computed(() => (this.id() ? this.vault.get(this.id()!) : undefined));
@@ -256,15 +259,16 @@ export class ItemEdit {
   private async save(): Promise<undefined> {
     if (this.saving() || this.deleted()) return;
     this.saving.set(true);
-    this.error.set(undefined);
     const clean = fromDraft(this.base(), this.draft());
     try {
       const saved = await this.vault.save(clean, this.loaded());
+      this.error.set(undefined);
       this.seed(saved);
       this.toast.show('Saved');
       await this.router.navigate(['/item', saved.id], { replaceUrl: true });
     } catch (e) {
       if (e instanceof ConflictError) {
+        this.error.set(undefined); // the conflict banner says what happened now
         // save() synced before throwing, so existing() is the latest version now. Keep the draft
         // on top of it (saving again replaces it; the banner offers to load it instead). If it is
         // gone, keep what was loaded: deleted() then shows its banner, not a blank new item.
@@ -277,7 +281,9 @@ export class ItemEdit {
           this.conflict.set(true);
         }
       } else {
-        this.error.set('Could not save. Are you online?');
+        const message = 'Could not save. Are you online?';
+        this.error.set(message);
+        this.announcer.say(message, 'assertive');
       }
     } finally {
       this.saving.set(false);
