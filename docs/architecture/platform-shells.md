@@ -3,6 +3,11 @@
 Each shell hosts the **same** production web build (`dist/client/browser`). The shells add no
 features of their own and expose no native APIs to the web view (SECURITY.md §8).
 
+Both shells use the app identifier `io.github.raamwerk.banaan` (Tauri `identifier`, Capacitor
+`appId`, Android `applicationId` and Java package). It is tied to the project's GitHub account,
+not to any domain or deployment. A fork that publishes its own builds must use its own identifier
+(for example `io.github.<your-user>.banaan`), so its app does not collide with this one.
+
 ## Desktop: Tauri v2 (`apps/desktop`)
 
 - `src-tauri/tauri.conf.json`: window, CSP and bundle targets (NSIS + MSI on Windows).
