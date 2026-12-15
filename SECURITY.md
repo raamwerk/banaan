@@ -44,7 +44,7 @@ OS or a keylogger; availability against a malicious operator.
 | Password authentication (aPAKE) | **OPAQUE** via `@serenity-kit/opaque` (exact pin; Rust `opaque-ke` compiled to WASM) | See §3. |
 | TOTP (HMAC-SHA1/256/512) | **WebCrypto** `crypto.subtle` | Required by RFC 6238; libsodium has no HMAC-SHA1. Not used for anything secret-at-rest. |
 | Token hashing on the server | **WebCrypto** SHA-256 (Workers runtime) | Tokens have 256 bits of entropy; a fast hash is appropriate and fits the CPU budget. |
-| KeePass import | `kdbxweb` + `hash-wasm` (Argon2d/id for KDBX4) | Only to *read* the user's own KDBX file locally. |
+| KeePass import | `kdbxweb` + `hash-wasm` (Argon2d/id for KDBX4) + `@xmldom/xmldom` (XML parser in the import worker) | Only to *read* the user's own KDBX file locally. |
 
 We never implement primitives ourselves. All usage goes through `packages/crypto`.
 
@@ -447,11 +447,74 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
 
 ### Dependency advisories
 
-Known vulnerabilities in dependencies that have no fixed version yet, each with an assessment of
+Known vulnerabilities in dependencies that have no fixed version we can adopt yet (none exists, or
+it is still inside the 14-day cooldown, policy §3), each with an assessment of
 whether and how Banaan is affected ([dependency policy](docs/dependency-policy.md) §6). Entries are
 added by the `deps-audit` skill or by hand, and removed once a fix is adopted.
 
-_None recorded yet._
+Reviewed 2026-12-15 (`deps-audit`, against the open Dependabot alerts, `pnpm audit` and osv-scanner).
+
+- **Android build tooling (Android Gradle Plugin 8.13.0 and its test platform), 54 Maven alerts.**
+  Netty 4.1.110.Final and 4.1.93.Final (`netty-codec-http` 19 advisories, `netty-codec-http2` 9,
+  `netty-handler` 7, `netty-codec` 3, `netty-common` 2, `netty-handler-proxy` 1, e.g.
+  [GHSA-c4c3-7fpv-j4q5](https://github.com/advisories/GHSA-c4c3-7fpv-j4q5)), Bouncy Castle 1.79
+  (`bcprov-jdk18on`: [GHSA-9pwp-9qqc-pr26](https://github.com/advisories/GHSA-9pwp-9qqc-pr26),
+  [GHSA-574f-3g2m-x479](https://github.com/advisories/GHSA-574f-3g2m-x479), GHSA-qp49-qgx5-5m26,
+  GHSA-p93r-85wp-75v3, GHSA-c3fc-8qff-9hwx; `bcpkix-jdk18on`: GHSA-wg6q-6289-32hp), Guava
+  33.3.1-jre and 32.0.1-jre ([GHSA-xxph-c9ww-hj94](https://github.com/advisories/GHSA-xxph-c9ww-hj94)),
+  protobuf-java/-kotlin 3.24.4 ([GHSA-735f-pc8j-v9w8](https://github.com/advisories/GHSA-735f-pc8j-v9w8)),
+  commons-compress 1.21 (GHSA-4g9r-vxhx-9pgx, GHSA-4265-ccf5-phj5), jose4j 0.9.5
+  ([GHSA-3677-xxcr-wjqv](https://github.com/advisories/GHSA-3677-xxcr-wjqv)) and jdom2 2.0.6
+  ([GHSA-2363-cqg2-863c](https://github.com/advisories/GHSA-2363-cqg2-863c)).
+  *How they get in:* the buildscript `classpath` of `apps/mobile/android/build.gradle` (AGP 8.13.0,
+  from Capacitor's Android template; this root classpath wins over `@capacitor/android`'s own; plus
+  `com.google.gms:google-services` 4.4.4, resolved but only applied when a `google-services.json`
+  exists, which it does not) and AGP's internal unified-test-platform configurations (gRPC/Netty,
+  used only for connected-device tests). Derived from the graph `android-deps.yml` submitted and
+  the Gradle build files, not from a Gradle dependency report (not run: no Android SDK where this
+  was assessed); none of these packages is declared on the APK's runtime path (AndroidX, Cordova
+  framework, Kotlin stdlib, coroutines). The `runtime` scope (§10) makes this checkable from the
+  next graph submission on. *Affected?* Not in the app: they never ship to users. They run inside the Gradle
+  build on CI and developer machines, on inputs we control or that come over HTTPS from Google's
+  Maven/SDK repositories (our own sources and resources, our own signing keystore for Bouncy
+  Castle); the Netty/gRPC code serves the device test runner, which no workflow uses (`android.yml`
+  builds a debug APK, no connected tests). The residual risk is a build-time one, bounded like any
+  build-tool code (no secrets in the dependency-graph job, the debug build uses no signing secrets).
+  *Fix:* none within reach: AGP 8.13.2 (latest 8.13.x) still uses Bouncy Castle 1.79 and gRPC
+  1.69.1 (checked in its published POMs), and the Android Gradle setup follows Capacitor
+  (dependency policy §2). Resolved by a Capacitor update whose template moves to a newer AGP,
+  together with the matching AGP bump in `apps/mobile/android/build.gradle` (a Capacitor npm
+  update does not rewrite that file; `cap migrate` or by hand; a Capacitor major is proposed only).
+  These alerts are now `development`-scoped (§10, "Android dependency graph").
+- **org.json:json 20250517** ([GHSA-ghc9-756g-vrcv](https://github.com/advisories/GHSA-ghc9-756g-vrcv),
+  Medium): `testImplementation` of `@capacitor/android`'s own library project, i.e. its JVM unit
+  tests. Not in the APK (Android provides its own `org.json`) and those tests are not run by any
+  workflow. Resolved when `@capacitor/android` moves to 20260719 or later.
+- **css-what 8.0.0** ([GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4),
+  GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff; Medium): via `@angular/build` → `beasties` (critical-CSS
+  inlining at build time). Not reached at all: production sets `inlineCritical: false` and
+  development disables optimisation (`angular.json`), so beasties never runs; nothing ships. The fix,
+  8.1.0, was published 2026-12-02 and is inside the 14-day cooldown; it does not qualify for an
+  exception (Medium, build-only). Adopt it from 2026-12-16 (`pnpm update -r css-what`).
+- **serde_json 1.0.154** (RUSTSEC-2026-0649 "Deserializing RawValue from Map skips JSON
+  validation", RUSTSEC-2026-0650 "Parsing Value from untrusted input can overflow stack",
+  RUSTSEC-2026-0659 "Deserialization of `bool` in a map key can produce non-UTF-8 error message";
+  no GHSA, no severity): via `tauri`, `tauri-utils`, `tauri-runtime`. The desktop shell parses
+  JSON from its own bundled frontend over Tauri IPC and its own build-time config, not from third
+  parties; Banaan's own Rust code uses neither `serde_json` nor `RawValue` and defines no Tauri
+  commands. The worst case from our own frontend is a stack overflow, i.e. a crash. Fixes 1.0.156 and
+  1.0.157 were published 2026-12-06/07, inside the cooldown, and an unreviewed RUSTSEC advisory
+  does not qualify for an exception. Adopt 1.0.157 from 2026-12-21
+  (`cargo update -p serde_json --precise 1.0.157`).
+- **glib 0.18.5** ([GHSA-wrw7-89jp-8q8g](https://github.com/advisories/GHSA-wrw7-89jp-8q8g),
+  RUSTSEC-2024-0429, Medium, unsound `VariantStrIter`): via `gtk` 0.18 → `tauri`, `wry`, `tao`,
+  `muda`, only on Linux. The shipped desktop app is Windows-only (`desktop.yml`), where glib is not
+  compiled, and Banaan calls no GVariant API. The fix (glib 0.20) is semver-incompatible and
+  needs Tauri/wry to move to gtk-rs 0.20; resolved by that Tauri update.
+- **chrono 0.4.45** (RUSTSEC-2026-0543) and **proc-macro-error 1.0.4** (RUSTSEC-2024-0370):
+  "unmaintained" notices, no vulnerability. chrono is only an inactive optional feature of
+  `serde_with` (in `Cargo.lock`, not compiled); proc-macro-error is a compile-time macro of
+  `glib-macros` (Linux only). Resolved with the Tauri/gtk-rs update above.
 
 ## 10. Supply chain
 
@@ -481,7 +544,17 @@ _None recorded yet._
   uploads the graph as an artifact; a separate job that runs no project code submits it with
   `contents: write`. The action validates the Gradle wrapper JAR. The workflow uses no caches at all (no
   Gradle or pnpm cache, so no proprietary cache provider and nothing for the build to poison).
-  Build scans stay off.
+  Build scans stay off. **Scope (decided 2026-12-15):** every configuration stays in the graph,
+  including the buildscript classpath (Android Gradle Plugin), AGP's test-platform
+  configurations, test classpaths and Gradle itself, because that code runs in CI and on
+  developer machines and its advisories should stay visible; excluding it
+  (`dependency-graph-exclude-configurations`) would hide them. Instead
+  `DEPENDENCY_GRAPH_RUNTIME_INCLUDE_CONFIGURATIONS='.*[Rr]eleaseRuntimeClasspath'` (a whole-name regex that must cover every shipped variant, flavours included) marks only what ships
+  in the APK as `runtime`; everything else is `development`. A `runtime` alert is shipped code
+  and is fixed like any other; `development` alerts are build-tool advisories, fixed where we
+  can (e.g. the Gradle wrapper) and otherwise assessed in §9. The Gradle wrapper is 8.14.8 (fixes
+  GHSA-mqwm-5m85-gmcv and GHSA-w78c-w6vf-rw82 in 8.14.3); AGP follows Capacitor (dependency
+  policy §2).
 - **Dependency automation threat model.** The skills run unattended with a GitHub identity that can
   push branches. Risks and mitigations:
   - *Prompt injection:* advisory text, release notes, changelogs, tool output and PR comments are
@@ -512,6 +585,30 @@ _None recorded yet._
   `pnpm install --frozen-lockfile`.
 - OPAQUE WASM and JS glue hashes pinned in the vendoring script (fail closed).
 - `libsodium-sumo` (a transitive dependency) is pinned through `overrides` in `pnpm-workspace.yaml`.
+- **Security overrides** (`pnpm-workspace.yaml`, exact versions, each removed once its parent pulls
+  a fixed version):
+  - `@xmldom/xmldom` 0.8.15 for `kdbxweb` only (`kdbxweb>@xmldom/xmldom`): kdbxweb 2.1.1 allows
+    only `^0.7.4` and has no newer release. Shipped: the KDBX import worker has no `DOMParser`, so
+    kdbxweb parses the untrusted file's XML with xmldom (15 advisories in 0.7.13). The override
+    crosses xmldom's 0.7 → 0.8 line. Reviewed (crypto-auditor, appsec-reviewer, §11): protected
+    values (base64 in the XML, decrypted from one keystream in document order) import unchanged;
+    0.8 rejects every input 0.7 rejected (undefined entities, DTD entities, two roots, unclosed
+    tags), expands no DTD entities and fetches nothing; error text never leaves the worker.
+    **Accepted behaviour change:** 0.8 normalises line endings in the raw XML before parsing, so
+    *unprotected* values (titles, user names, URLs, notes, custom fields without memory protection,
+    and a password whose protection was turned off in KeePass) get CR/CRLF, U+0085 and U+2028
+    turned into `\n`. CR/CRLF is what any XML 1.0 parser does, KeePass's own included; only
+    U+0085/U+2028 go further (XML 1.1). A password containing those characters in an unprotected
+    field would import changed; we accept that instead of patching kdbxweb further. The importer
+    tests (Node, so through xmldom) pin this, the protected-value handling and the rejected inputs;
+    the e2e KeePass import passes. Other `@xmldom/xmldom` consumers keep 0.9.12.
+  - `tar` 8.0.4 for `@capacitor/cli` only (`@capacitor/cli>tar`): 8.6.0 allows only `^7`, and the
+    8.x CLI release that moves to tar 8 is younger than the cooldown. Build-time only: the CLI
+    extracts its own bundled templates in `cap add` (and the iOS SPM path), not in `cap sync`.
+    Checked by extracting the Android template with the CLI's own code on tar 8.0.4 (Node ≥ 22
+    required; `.node-version` is 24).
+  - `ws` 8.23.1 for `miniflare` only (`miniflare>ws`), which pins 8.21.0
+    (GHSA-37g9-w4hg-h9qr). Dev and test only (`wrangler dev`, worker tests).
 - Build scripts of dependencies are denied by default (pnpm `allowBuilds`); only `workerd`
   (Cloudflare's runtime binary) is allowed.
 - Patched dependencies are recorded in `patches/` and are reviewable: `kdbxweb` gets only a
@@ -588,6 +685,9 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-12-15 | `deps-audit`: xmldom 0.8.15 under `kdbxweb` (KDBX import parser) | crypto-auditor | Pass with findings: 2 Low, 2 Info. L1: 0.8 normalises line endings in unprotected values (accepted, §10 "Security overrides"; pinned by a test). L2: the override was workspace-wide and downgraded the direct 0.9.12 dependencies (now `kdbxweb>@xmldom/xmldom`). I3: tests never parsed KeePass-style XML (importer test added: CRLF, several protected fields incl. an empty one, entities, CDATA, astral characters, rejected inputs). I4: deep nesting now fails in kdbxweb instead of xmldom, still `invalid-file` (no action). Protected values, error handling and entity handling verified unchanged across 0.7.13/0.8.15. |
+| 2026-12-15 | `deps-audit`: overrides (xmldom, tar, ws), Gradle 8.14.8, graph scopes in `android-deps.yml`, §9 entries | appsec-reviewer | Pass with findings: 5 Low, Info. L1 (unscoped xmldom override) and the unscoped tar override: both scoped to their parent. L2 line endings: accepted (above). L3 thin XML tests: added. L4 the runtime-scope pattern failed open for flavoured variants: now `.*[Rr]eleaseRuntimeClasspath`. L5 §9 wording: AGP comes from `apps/mobile/android/build.gradle`, google-services listed, the Gradle dependency report not run (no Android SDK) stated. Info: css-what never reached (`inlineCritical: false`), serde_json titles quoted, threat table lists xmldom, §9 intro covers fixes still in the cooldown. Scoping instead of excluding build configurations confirmed. |
+| 2026-12-15 | `deps-audit` change (lockfiles, overrides, wrapper, workflow, SECURITY.md) | secrets-leak-guard | Pass; new lockfile entries resolve from the public npm registry and crates.io; generated config stays ignored. Info: `cssparser-macros` re-resolved `syn` 3.0.9 → 2.0.119 (both allowed, already locked). gitleaks not installed locally (CI runs it). |
 | 2026-12-15 | Android Gradle dependency submission workflow (`android-deps.yml`) | secrets-leak-guard | Pass. Info: the pnpm cache was still saved after the Gradle build ran; `cache: pnpm` removed, so the workflow uses no caches. |
 | 2026-12-15 | Dependabot version updates (Actions, Cargo) and CodeQL workflow | secrets-leak-guard | Pass. Two notes, both fixed: the `tauri*` ignore pattern narrowed to `tauri` and `tauri-build`; the unneeded `actions: read` permission dropped from `codeql.yml`. |
 | 2026-11-10 | UI/a11y fixes: editor draft vs. sync, always-enabled submits, "Change server" (native), toast tones | appsec-reviewer | Pass with findings: 1 Low, 2 Info. L1: "Change server" was possible during an in-flight sign-in (now refused via `authInFlight`, button hidden while busy; test in `session.service.spec.ts`). I1: an item deleted elsewhere and found through a save conflict turned into a blank new item (now keeps the loaded item and shows the deleted banner). I2: the editor's revision handling is now described in §7. |
