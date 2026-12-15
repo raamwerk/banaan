@@ -166,6 +166,7 @@ overrides:
   libsodium-sumo: 0.8.4
   miniflare>ws: 8.23.1
   tar: 8.0.4
+  '@xmldom/xmldom': 0.8.15
 
 patchedDependencies:
   kdbxweb@2.1.1: 8c9a18f8c540ef2254f5dffecab1278d9c71a797f66daed212054878c3c29d6b
@@ -211,8 +212,8 @@ importers:
         specifier: 1.1.0
         version: 1.1.0
       '@xmldom/xmldom':
-        specifier: 0.9.12
-        version: 0.9.12
+        specifier: 0.8.15
+        version: 0.8.15
       '@zxcvbn-ts/core':
         specifier: 4.2.0
         version: 4.2.0
@@ -367,8 +368,8 @@ importers:
         specifier: ^24.19.2
         version: 24.19.2
       '@xmldom/xmldom':
-        specifier: 0.9.12
-        version: 0.9.12
+        specifier: 0.8.15
+        version: 0.8.15
       hash-wasm:
         specifier: 4.12.0
         version: 4.12.0
@@ -404,8 +405,8 @@ importers:
   packages/importers:
     dependencies:
       '@xmldom/xmldom':
-        specifier: 0.9.12
-        version: 0.9.12
+        specifier: 0.8.15
+        version: 0.8.15
       hash-wasm:
         specifier: 4.12.0
         version: 4.12.0
@@ -2297,14 +2298,9 @@ packages:
   '@vitest/spy@5.1.0':
     resolution: {integrity: sha512-2DPO5OMHWKrBngC+fCmTQqemNF0gidRhp3lxbBmRhW+M1XJrfgPpqNqWVevXtn2f2ufD5ZaR1B6B641aAlcX5A==}
 
-  '@xmldom/xmldom@0.7.13':
-    resolution: {integrity: sha512-lm2GW5PkosIzccsaZIz7tp8cPADSIlIHWDFTR1N0SzfinhhYgeIQjFMz4rYzanCScr3DqQLeomUDArp6MWKm+g==}
+  '@xmldom/xmldom@0.8.15':
+    resolution: {integrity: sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==}
     engines: {node: '>=10.0.0'}
-    deprecated: this version has critical issues, please update to the latest version
-
-  '@xmldom/xmldom@0.9.12':
-    resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
-    engines: {node: '>=14.6'}
 
   '@zxcvbn-ts/core@4.2.0':
     resolution: {integrity: sha512-tuwzwOcYVca9MufHuUvzKGRyL04iP52OjCNoRDuGXjzzrtPiPcl8r5QtOotbx0AyTR/CMcDTU9qLkN16b9fXiw==}
@@ -5657,9 +5653,7 @@ snapshots:
 
   '@vitest/spy@5.1.0': {}
 
-  '@xmldom/xmldom@0.7.13': {}
-
-  '@xmldom/xmldom@0.9.12': {}
+  '@xmldom/xmldom@0.8.15': {}
 
   '@zxcvbn-ts/core@4.2.0':
     dependencies:
@@ -6318,7 +6312,7 @@ snapshots:
 
   kdbxweb@2.1.1(patch_hash=8c9a18f8c540ef2254f5dffecab1278d9c71a797f66daed212054878c3c29d6b):
     dependencies:
-      '@xmldom/xmldom': 0.7.13
+      '@xmldom/xmldom': 0.8.15
       fflate: 0.7.5
 
   keyv@5.6.0:
@@ -6704,7 +6698,7 @@ snapshots:
 
   plist@3.1.1:
     dependencies:
-      '@xmldom/xmldom': 0.9.12
+      '@xmldom/xmldom': 0.8.15
       base64-js: 1.5.1
       xmlbuilder: 15.1.1
 

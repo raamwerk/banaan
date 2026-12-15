@@ -30,6 +30,8 @@ overrides:
   miniflare>ws: 8.23.1
   # security: GHSA-ph3c-p786-j4rp, GHSA-7c32-79xj-j3jp and 22 more (tar via @capacitor/cli 8.6.0, which allows only ^7); remove when @capacitor/cli pulls >= 8.0.2
   tar: 8.0.4
+  # security: GHSA-wh4c-j3r5-mjhp, GHSA-27p8-2357-5qqv and 13 more (@xmldom/xmldom via kdbxweb 2.1.1, which allows only ^0.7.4); remove when kdbxweb pulls >= 0.8.15
+  '@xmldom/xmldom': 0.8.15
 
 patchedDependencies:
   kdbxweb@2.1.1: patches/kdbxweb@2.1.1.patch
