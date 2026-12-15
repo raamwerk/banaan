@@ -118,7 +118,7 @@ and list the family as blocked, with the error.
    a finding: propose the versioned label it currently maps to.
    **Toolchains** (policy §2, "CI runner images"): newest release at least 14 days old, same
    major/LTS line. Node: `.node-version` (dates from `https://nodejs.org/dist/index.json`).
-   Temurin JDK: `java-version` in `android.yml`, full version with build (dates from the Adoptium
+   Temurin JDK: `java-version` in `android.yml` and `android-deps.yml` together, full version with build (dates from the Adoptium
    API). Rust: `rust-toolchain.toml` and `toolchain:` in `desktop.yml` together (dates from the
    `rust-lang/rust` releases). A new major/LTS line is proposed only.
 6. **Proposed only, never applied** (PR section "Proposals"):

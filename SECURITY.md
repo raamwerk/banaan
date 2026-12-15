@@ -472,6 +472,16 @@ _None recorded yet._
   both `services.gradle.org/…/<archive>.sha256` and gradle.org/release-checksums; the committed
   `gradle-wrapper.jar` matches a published wrapper JAR checksum. Changing the Gradle version means
   updating the checksum the same way, in the same change.
+- **Android dependency graph** (`android-deps.yml`): Gradle has no lockfile GitHub can read, so
+  this workflow resolves the Android shell's dependencies and submits them to the dependency graph
+  (on pushes to `main` that touch `apps/mobile` or the lockfile), so Dependabot alerts cover them.
+  GitHub's "Automatic dependency submission" stays **off**: it cannot build this project
+  (Capacitor's Gradle modules come from `node_modules`) and runs a GitHub-managed, unpinned
+  workflow. The Gradle build runs third-party build code, so it gets a read-only token and only
+  uploads the graph as an artifact; a separate job that runs no project code submits it with
+  `contents: write`. The action validates the Gradle wrapper JAR. The workflow uses no caches at all (no
+  Gradle or pnpm cache, so no proprietary cache provider and nothing for the build to poison).
+  Build scans stay off.
 - **Dependency automation threat model.** The skills run unattended with a GitHub identity that can
   push branches. Risks and mitigations:
   - *Prompt injection:* advisory text, release notes, changelogs, tool output and PR comments are
@@ -568,6 +578,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-12-15 | Android Gradle dependency submission workflow (`android-deps.yml`) | secrets-leak-guard | Pass. Info: the pnpm cache was still saved after the Gradle build ran; `cache: pnpm` removed, so the workflow uses no caches. |
 | 2026-11-10 | UI/a11y fixes: editor draft vs. sync, always-enabled submits, "Change server" (native), toast tones | appsec-reviewer | Pass with findings: 1 Low, 2 Info. L1: "Change server" was possible during an in-flight sign-in (now refused via `authInFlight`, button hidden while busy; test in `session.service.spec.ts`). I1: an item deleted elsewhere and found through a save conflict turned into a blank new item (now keeps the loaded item and shows the deleted banner). I2: the editor's revision handling is now described in §7. |
 | 2026-11-10 | self-hosting.md rewrite (local vs. Actions first deploy, where Worker secrets live, repository secret values), `OPAQUE_SERVER_SETUP` handling note | secrets-leak-guard | Pass: placeholders only; docs match `cf-setup.mjs` and `deploy.yml` |
 | 2026-11-10 | Squash-only merging, PR-title check (`pr-title.yml`, `check-commits.mjs --title`), Conventional PR titles in the dependency skills | secrets-leak-guard | Pass: no secrets or deployment details; workflow uses `pull_request`, read-only token, no persisted credentials, title via env only |

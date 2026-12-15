@@ -28,9 +28,9 @@ too. Humans who update dependencies follow the same rules.
 | GitHub Actions | `.github/workflows/*.yml`, pinned to commit SHAs | updated (new release → new SHA) |
 | Vendored code | OPAQUE glue/WASM hashes in `apps/server/scripts/vendor-opaque.mjs`; `.claude/skills/angular-developer` | **proposed only**, never applied automatically |
 | Tool pins | `scripts/deps/osv-scanner.mjs` | updated like a dependency |
-| Toolchains | `.node-version`, `java-version` in `android.yml`, `rust-toolchain.toml` + `desktop.yml` | updated like a dependency (see "CI runner images" below) |
+| Toolchains | `.node-version`, `java-version` in `android.yml` + `android-deps.yml`, `rust-toolchain.toml` + `desktop.yml` | updated like a dependency (see "CI runner images" below) |
 | CI runner images | `runs-on:` in `.github/workflows/*.yml`, versioned labels | **proposed only** (see below) |
-| Android Gradle | `apps/mobile/android` | out of scope; managed through Capacitor. A Gradle wrapper change must update `distributionSha256Sum` (SECURITY.md §10) |
+| Android Gradle | `apps/mobile/android` | out of scope; managed through Capacitor. Its resolved dependencies are reported to the dependency graph by `android-deps.yml`, so Dependabot alerts cover them; a fix arrives through a Capacitor update. A Gradle wrapper change must update `distributionSha256Sum` (SECURITY.md §10) |
 
 ### CI runner images
 
@@ -48,7 +48,7 @@ too. Humans who update dependencies follow the same rules.
   |---|---|---|
   | Node | `.node-version` | `setup-node` (`node-version-file`) |
   | pnpm | `packageManager` in `package.json` | `pnpm/action-setup` |
-  | Temurin JDK (Android) | `java-version` in `android.yml` (full version incl. build, e.g. `21.0.13+9`) | `setup-java` |
+  | Temurin JDK (Android) | `java-version` in `android.yml` **and** `android-deps.yml` (full version incl. build, e.g. `21.0.13+9`; must match) | `setup-java` |
   | Rust (desktop) | `apps/desktop/src-tauri/rust-toolchain.toml` **and** `toolchain:` in `desktop.yml` (must match) | `dtolnay/rust-toolchain` |
   | Playwright browser | the locked `@playwright/test` version | `playwright install` |
   | gitleaks | fixed by the pinned `gitleaks-action` commit | the action |
