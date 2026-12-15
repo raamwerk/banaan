@@ -2,8 +2,8 @@
 # keystore as repository secrets (docs/architecture/platform-shells.md).
 name: Android
 
-# Manual runs only (Actions tab → Run workflow, or `gh workflow run`): the build is slow and uses
-# Actions minutes, which are limited on private repositories.
+# Manual runs only (Actions tab → Run workflow, or `gh workflow run`): the build is slow and only
+# needed when working on the Android shell, so it stays out of every push and pull request.
 on:
   workflow_dispatch:
 
