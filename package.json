@@ -56,7 +56,7 @@
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "^24.19.2",
     "angular-eslint": "22.6.0",
-    "eslint": "10.14.0",
+    "eslint": "10.16.0",
     "eslint-plugin-better-tailwindcss": "4.10.0",
     "happy-dom": "21.0.4",
     "jsdom": "^30.0.0",
@@ -64,7 +64,7 @@
     "prettier": "^3.8.1",
     "tailwindcss": "4.3.3",
     "typescript": "~6.0.2",
-    "typescript-eslint": "8.72.1",
+    "typescript-eslint": "8.74.0",
     "vitest": "^5.0.0"
   },
   "description": "Banaan — an open-source, self-hostable, zero-knowledge password manager.",
