@@ -242,12 +242,13 @@ someone) is quoted in the PR under **Suspicious content** and nothing is changed
 
 GitHub's Dependabot complements the skills ([`.github/dependabot.yml`](../.github/dependabot.yml)):
 
-- **Version updates** only for **GitHub Actions** and **Cargo** (`apps/desktop/src-tauri`): weekly,
-  one grouped PR per ecosystem, with the same 14-day cooldown (§3). Dependabot rewrites the pinned
-  commit SHA and its version comment. The `tauri`/`tauri-build` crates get patch releases only;
-  their minors move with `@tauri-apps/cli` (§5) through `deps-update`.
-- **npm has no Dependabot version updates:** Dependabot cannot run `ng update`, move families
-  together, respect the security-critical package rules (§5) or run the guard (§7).
+- **Version updates** only for **GitHub Actions**: weekly, one grouped PR, with the same 14-day
+  cooldown (§3). Dependabot rewrites the pinned commit SHA and its version comment.
+- **npm and Cargo have no Dependabot version updates** (listed with `open-pull-requests-limit: 0`,
+  so their security-update PRs still get the commit-message settings). Dependabot cannot run
+  `ng update`, move families together, respect the security-critical package rules (§5) or run the
+  guard (§7), and its cooldown only covers the packages it updates on purpose: a Cargo update pulled
+  in indirect crates younger than 14 days. `deps-update` checks the age of every crate.
 - **Security alerts and security-update PRs** (repository settings, not this file) cover every
   ecosystem, npm included. Dependabot does not apply the cooldown to security updates: treat such a
   PR like any security fix (§3, §6). A fix younger than 14 days only lands when the §3 conditions
@@ -255,7 +256,12 @@ GitHub's Dependabot complements the skills ([`.github/dependabot.yml`](../.githu
   otherwise close it and let `deps-audit` handle the advisory.
 - Dependabot PRs are reviewed and merged by a person like any other (never auto-merged), and pass
   the same gate where it applies: CI on every PR, plus a manual `desktop.yml` run for a Cargo
-  update (§7, step 4). Commit messages and PR titles follow CONTRIBUTING.md (`ci(deps): …`,
-  `build(deps): …`); if Dependabot's title fails the PR-title check, edit the title.
+  update (§7, step 4). Commit messages and PR titles follow CONTRIBUTING.md (`ci: bump …`,
+  `build: bump …`, no scope so the titles stay within 72 characters); if a title still fails the
+  PR-title check, edit it. Check the lockfile diff for changes the description doesn't mention.
+- **A closed Dependabot PR is not reopened.** Dependabot skips that version and opens a new PR only
+  for a newer one. What stays open is tracked elsewhere: an unfixed advisory remains an open
+  Dependabot alert until the lockfile no longer has a vulnerable version (`deps-audit` works
+  through them), and a skipped version update is picked up by the next `deps-update` run.
 - Dependabot PRs run with a read-only token and no repository secrets, and `deploy.yml` stays
   limited to `main` through the `production` environment (§8).
