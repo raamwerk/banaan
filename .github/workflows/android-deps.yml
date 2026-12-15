@@ -1,0 +1,70 @@
+# Reports the Android shell's Gradle dependencies (incl. transitive ones) to GitHub's dependency
+# graph, so Dependabot alerts cover them too. npm and Cargo need no workflow: GitHub reads their
+# lockfiles. Used instead of GitHub's "Automatic dependency submission", which cannot build this
+# project (Capacitor's Gradle modules come from node_modules) and runs an unpinned workflow
+# (SECURITY.md §10).
+#
+# Two jobs: the Gradle build (third-party code) runs with a read-only token and only uploads the
+# graph as an artifact; a second job, which runs no project code, submits it with
+# `contents: write`.
+name: Android dependencies
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/mobile/**
+      - pnpm-lock.yaml
+      - .github/workflows/android-deps.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-deps
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: Generate Gradle dependency graph
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # No pnpm cache: it would be saved after the third-party Gradle build has run.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: 21.0.13+9 # must match android.yml
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      - run: pnpm install --frozen-lockfile
+      # `cap sync` generates the Cordova plugin project that settings.gradle includes; it needs the
+      # built web client.
+      - run: pnpm build:web
+      - run: pnpm --filter @banaan/mobile run sync
+      - uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          build-root-directory: apps/mobile/android
+          dependency-graph: generate-and-upload
+          artifact-retention-days: 1
+          validate-wrappers: true
+          # No caching: avoids the action's proprietary cache provider and any cache poisoning.
+          cache-disabled: true
+
+  submit:
+    name: Submit dependency graph
+    runs-on: ubuntu-24.04
+    needs: generate
+    permissions:
+      contents: write # required by the dependency submission API
+    steps:
+      - uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          dependency-graph: download-and-submit
+          cache-disabled: true
