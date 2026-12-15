@@ -546,6 +546,16 @@ _None recorded yet._
   attacker-controlled, so the workflow uses the `pull_request` event (never `pull_request_target`:
   no secrets, read-only token), `contents: read`, a checkout without persisted credentials, and
   passes the title through an environment variable instead of interpolating it into a shell step.
+- **Dependabot and CodeQL** (free GitHub features). Dependabot version updates cover only GitHub
+  Actions and Cargo, with the policy's 14-day cooldown and grouped PRs; npm updates stay with
+  `deps-update` (`ng update`, families, crypto-package rules, guard). Security alerts and
+  security-update PRs cover every ecosystem; Dependabot does not delay security updates, so such a
+  PR follows the cooldown exception rules of the dependency policy (§3,
+  [§11](docs/dependency-policy.md#11-dependabot)). CodeQL (`codeql.yml`, advanced setup,
+  `security-extended` queries) analyses TypeScript/JavaScript, the workflows and the Rust desktop
+  shell on every push to `main`, every PR and weekly; the Capacitor-generated Android Java is not
+  analysed. Only its analysis job gets `security-events: write` (to upload results), the checkout
+  keeps no credentials, and the action is SHA-pinned like every other.
 - CI runs gitleaks (push runs scan the pushed commits; a manual `workflow_dispatch` run scans the
   full history; on pull requests the guard job alone also gets read-only `pull-requests` permission so
   gitleaks can list the PR commits, everything else stays `contents: read`); the `secrets-leak-guard` agent checks for deployment details before commits. The
@@ -568,6 +578,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-12-15 | Dependabot version updates (Actions, Cargo) and CodeQL workflow | secrets-leak-guard | Pass. Two notes, both fixed: the `tauri*` ignore pattern narrowed to `tauri` and `tauri-build`; the unneeded `actions: read` permission dropped from `codeql.yml`. |
 | 2026-11-10 | UI/a11y fixes: editor draft vs. sync, always-enabled submits, "Change server" (native), toast tones | appsec-reviewer | Pass with findings: 1 Low, 2 Info. L1: "Change server" was possible during an in-flight sign-in (now refused via `authInFlight`, button hidden while busy; test in `session.service.spec.ts`). I1: an item deleted elsewhere and found through a save conflict turned into a blank new item (now keeps the loaded item and shows the deleted banner). I2: the editor's revision handling is now described in §7. |
 | 2026-11-10 | self-hosting.md rewrite (local vs. Actions first deploy, where Worker secrets live, repository secret values), `OPAQUE_SERVER_SETUP` handling note | secrets-leak-guard | Pass: placeholders only; docs match `cf-setup.mjs` and `deploy.yml` |
 | 2026-11-10 | Squash-only merging, PR-title check (`pr-title.yml`, `check-commits.mjs --title`), Conventional PR titles in the dependency skills | secrets-leak-guard | Pass: no secrets or deployment details; workflow uses `pull_request`, read-only token, no persisted credentials, title via env only |

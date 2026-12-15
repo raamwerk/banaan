@@ -1,0 +1,44 @@
+# Dependabot version updates (docs/dependency-policy.md §11). Only GitHub Actions and Cargo: npm
+# stays with the deps-update skill, which runs `ng update`, moves package families together and
+# applies the guard (Dependabot can do none of that). Security alerts and security-update PRs are
+# switched on in the repository settings and cover every ecosystem, npm included.
+#
+# Same rules as the skill: a 14-day cooldown (§3), one grouped PR per ecosystem, never auto-merged.
+# Commit messages and PR titles follow CONTRIBUTING.md (`ci(deps): bump …`, `build(deps): bump …`).
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
+      include: scope
+
+  - package-ecosystem: cargo
+    directory: /apps/desktop/src-tauri
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    groups:
+      crates:
+        patterns: ['*']
+    # The tauri and tauri-build crates move with @tauri-apps/cli on the same minor (§5), which is
+    # npm and therefore the deps-update skill's job: Dependabot only takes their patch releases.
+    ignore:
+      - dependency-name: tauri
+        update-types: [version-update:semver-minor, version-update:semver-major]
+      - dependency-name: tauri-build
+        update-types: [version-update:semver-minor, version-update:semver-major]
+    commit-message:
+      prefix: build
+      include: scope
