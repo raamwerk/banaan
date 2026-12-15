@@ -23,9 +23,11 @@ minimumReleaseAge: 20160
 minimumReleaseAgeExclude: []
 trustPolicy: no-downgrade
 
-# Security-critical transitive dependencies are pinned exactly (see SECURITY.md §10).
+# Overrides exist only for security reasons, as exact versions (see SECURITY.md §10).
 overrides:
   libsodium-sumo: 0.8.4
+  # security: GHSA-37g9-w4hg-h9qr (ws via miniflare, which pins 8.21.0); remove when miniflare pulls >= 8.23.0
+  miniflare>ws: 8.23.1
 
 patchedDependencies:
   kdbxweb@2.1.1: patches/kdbxweb@2.1.1.patch
