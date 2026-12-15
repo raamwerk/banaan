@@ -1,4 +1,4 @@
-package app.banaan.client;
+package io.github.raamwerk.banaan;
 
 import android.os.Bundle;
 import android.view.WindowManager;

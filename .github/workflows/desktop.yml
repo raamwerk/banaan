@@ -2,8 +2,8 @@
 # signing needs the forker's own certificates as repository secrets (docs/architecture/platform-shells.md).
 name: Desktop
 
-# Manual runs only (Actions tab → Run workflow, or `gh workflow run`): the build is slow and, on
-# private repositories, Windows minutes count double against the free allowance.
+# Manual runs only (Actions tab → Run workflow, or `gh workflow run`): the build is slow and only
+# needed when working on the desktop shell, so it stays out of every push and pull request.
 on:
   workflow_dispatch:
 

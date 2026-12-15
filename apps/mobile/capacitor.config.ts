@@ -6,7 +6,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * own Banaan server on first launch.
  */
 const config: CapacitorConfig = {
-  appId: 'app.banaan.client',
+  appId: 'io.github.raamwerk.banaan',
   appName: 'Banaan',
   webDir: 'www',
   loggingBehavior: 'none',

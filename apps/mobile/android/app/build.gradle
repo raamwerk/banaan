@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "app.banaan.client"
+    namespace = "io.github.raamwerk.banaan"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.banaan.client"
+        applicationId "io.github.raamwerk.banaan"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

@@ -1,4 +1,4 @@
-package com.getcapacitor.myapp;
+package io.github.raamwerk.banaan;
 
 import static org.junit.Assert.*;
 
