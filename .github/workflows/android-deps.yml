@@ -49,6 +49,13 @@ jobs:
       - run: pnpm build:web
       - run: pnpm --filter @banaan/mobile run sync
       - uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        env:
+          # Every configuration stays in the graph (build tooling runs in CI and on developer
+          # machines), but only what ships in the APK is scoped `runtime`; the buildscript
+          # classpath (Android Gradle Plugin), AGP's test-platform configurations, test and debug
+          # classpaths and Gradle itself become `development` (SECURITY.md §10).
+          # Whole-name regex; also matches flavoured variants such as prodReleaseRuntimeClasspath.
+          DEPENDENCY_GRAPH_RUNTIME_INCLUDE_CONFIGURATIONS: '.*[Rr]eleaseRuntimeClasspath'
         with:
           build-root-directory: apps/mobile/android
           dependency-graph: generate-and-upload

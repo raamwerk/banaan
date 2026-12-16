@@ -64,6 +64,49 @@ describe('KDBX import', () => {
     await expect(importKdbx(file, 'wrong')).rejects.toMatchObject({ kind: 'invalid-credentials' });
   });
 
+  // The KDBX XML is parsed by @xmldom/xmldom (no DOMParser in Node or in the import worker).
+  // These pin its behaviour: protected values in document order, entities, CDATA, line endings.
+  it('imports KeePass-style XML through the XML parser', { timeout: 60_000 }, async () => {
+    const nl = '\r\n';
+    const uuid = (n: number) => btoa(String(n).padStart(16, '0'));
+    const field = (key: string, value: string, protect = false) =>
+      `<String>${nl}<Key>${key}</Key>${nl}<Value${protect ? ' ProtectInMemory="True"' : ''}>${value}</Value>${nl}</String>${nl}`;
+    const entry = (n: number, fields: string) => `<Entry>${nl}<UUID>${uuid(n)}</UUID>${nl}${fields}</Entry>${nl}`;
+    const xml =
+      `<?xml version="1.0" encoding="utf-8" standalone="yes"?>${nl}<KeePassFile>${nl}<Meta><Generator>KeePass</Generator></Meta>${nl}` +
+      `<Root>${nl}<Group>${nl}<UUID>${uuid(99)}</UUID><Name>Root</Name>${nl}` +
+      entry(1, field('Title', 'One') + field('Password', 'pw-one', true) + field('Empty', '', true) + field('PIN', '1234', true) + field('Notes', `a${nl}b`)) +
+      entry(2, field('Title', 'Two &amp; &lt;x&gt;') + field('Password', 'p&amp;w&lt;2&gt;é\u{1F34C}', true) + field('Notes', '<![CDATA[x<y>]]>')) +
+      entry(3, field('Title', 'Three') + field('Password', 'line sep')) +
+      `</Group>${nl}</Root>${nl}</KeePassFile>`;
+    await importKdbx(new ArrayBuffer(8), 'x').catch(() => undefined);
+    const db = await kdbxweb.Kdbx.loadXml(xml, new kdbxweb.Credentials(kdbxweb.ProtectedValue.fromString('pw')));
+    const three = db.groups[0]!.entries.find((e) => e.fields.get('Title') === 'Three')!;
+    three.fields.set('Secret', kdbxweb.ProtectedValue.fromString('sec\rret'));
+    db.setVersion(4);
+    db.setKdf(kdbxweb.Consts.KdfId.Aes);
+    const { items } = await importKdbx(await db.save(), 'pw');
+    const byName = (name: string) => items.find((i) => i.name === name)!;
+    expect(byName('One')).toMatchObject({ password: 'pw-one' });
+    expect(byName('One').notes).toContain('PIN: 1234');
+    expect(byName('One').notes).toContain('a\nb'); // XML line-ending normalisation
+    expect(byName('Two & <x>')).toMatchObject({ password: 'p&w<2>é\u{1F34C}' });
+    expect(byName('Two & <x>').notes).toContain('x<y>');
+    // Unprotected values are line-ending-normalised (U+2028 included, SECURITY.md §10);
+    // protected values are base64 in the XML and stay exact.
+    expect(byName('Three')).toMatchObject({ password: 'line\nsep' });
+    expect(byName('Three').notes).toContain('Secret: sec\rret');
+  });
+
+  it.each([
+    ['an unknown entity', '<KeePassFile><Meta/><Root>&bogus;</Root></KeePassFile>'],
+    ['a DTD entity', '<!DOCTYPE KeePassFile [<!ENTITY x "boom">]><KeePassFile><Meta/><Root>&x;</Root></KeePassFile>'],
+    ['two root elements', '<KeePassFile><Meta/><Root/></KeePassFile><KeePassFile/>'],
+    ['an unclosed element', '<KeePassFile><Meta/><Root>'],
+  ])('rejects XML with %s', async (_, xml) => {
+    await expect(kdbxweb.Kdbx.loadXml(xml, new kdbxweb.Credentials(kdbxweb.ProtectedValue.fromString('pw')))).rejects.toThrow(/bad xml/);
+  });
+
   it('rejects garbage and oversized input', async () => {
     await expect(importKdbx(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]).buffer, 'x')).rejects.toBeInstanceOf(KdbxImportError);
     await expect(importKdbx(new ArrayBuffer(65 * 1024 * 1024), 'x')).rejects.toMatchObject({ kind: 'too-large' });

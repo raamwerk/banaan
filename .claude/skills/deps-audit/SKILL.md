@@ -237,3 +237,10 @@ or remove entries that turned out to be wrong or obsolete. Commit it on its own 
   GraphQL); `gh api` REST calls work. `scripts/deps/pr.mjs` uses REST only.
 - 2026-11-09: `cargo-audit` and `cargo-deny` are not run: their advisory source (RustSec) is
   already in OSV, so they would only repeat osv-scanner's results (policy §6).
+- 2026-12-15: Scope overrides to the parent (`kdbxweb>@xmldom/xmldom`, not `@xmldom/xmldom`): a
+  bare override also rewrites direct dependencies and other consumers of the package.
+- 2026-12-15: In a fresh checkout or worktree, `pnpm test` fails in `apps/server` until
+  `pnpm cf:dev-config` has generated the git-ignored local `wrangler.jsonc`/`.dev.vars`.
+- 2026-12-15: Maven alerts come from `android-deps.yml`, not from a lockfile. To see what pulls a
+  package in, download the graph artifact of its latest run
+  (`gh run download <run-id> -R <owner>/<repo>`); it lists every resolved package (and its `runtime`/`development` scope).
