@@ -6,7 +6,9 @@ documentation and code conventions, and applies to people as much as to AI agent
 ## Commit messages
 
 Banaan uses [Conventional Commits 1.0](https://www.conventionalcommits.org/en/v1.0.0/). CI checks
-every commit pushed to `main` or proposed in a pull request (`scripts/check-commits.mjs`).
+every commit pushed to `main` (`scripts/check-commits.mjs`) and the title of every pull request
+(see [Pull requests](#pull-requests)); a PR's own commits are squashed away, so CI doesn't check
+them, but follow the convention there too: they become the commit history of your PR branch.
 
 ```
 <type>(<scope>): <summary>

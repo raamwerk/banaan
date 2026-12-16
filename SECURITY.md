@@ -658,6 +658,14 @@ Reviewed 2026-12-15 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
   attacker-controlled, so the workflow uses the `pull_request` event (never `pull_request_target`:
   no secrets, read-only token), `contents: read`, a checkout without persisted credentials, and
   passes the title through an environment variable instead of interpolating it into a shell step.
+- **Protected `main`** (a repository ruleset, not in the repo; dependency policy §8 lists it for
+  forks): no deletion or force-push; a merge needs the CI checks (lint, typecheck, unit and e2e
+  tests, the PR-title check and the secrets & deployment-detail guard) to pass, and CodeQL to
+  report no High/Critical security alert. Required checks also block direct pushes. Repository
+  admins may bypass from the merge box only (e.g. during a GitHub Actions outage). The guard checks
+  commit messages only on pushes to `main`: squash merges take the PR title, so PR commits never
+  land. No required review yet, because a sole maintainer can't approve their own PRs; add one
+  when there is a second maintainer.
 - **Dependabot and CodeQL** (free GitHub features). Dependabot version updates cover only GitHub
   Actions, with the policy's 14-day cooldown and a grouped PR; npm and Cargo updates stay with
   `deps-update` (`ng update`, families, crypto-package rules, guard, and an age check for every
@@ -692,6 +700,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-12-16 | Protected `main` (required checks, CodeQL rule), guard checks commit messages on pushes only | secrets-leak-guard | Pass; gitleaks and the deployment-detail checks still run on every PR. |
 | 2026-12-16 | Dismissal of the Dependabot alerts for Android build tooling recorded in §9 and policy §11 | secrets-leak-guard | Pass. |
 | 2026-12-15 | `deps-audit`: xmldom 0.8.15 under `kdbxweb` (KDBX import parser) | crypto-auditor | Pass with findings: 2 Low, 2 Info. L1: 0.8 normalises line endings in unprotected values (accepted, §10 "Security overrides"; pinned by a test). L2: the override was workspace-wide and downgraded the direct 0.9.12 dependencies (now `kdbxweb>@xmldom/xmldom`). I3: tests never parsed KeePass-style XML (importer test added: CRLF, several protected fields incl. an empty one, entities, CDATA, astral characters, rejected inputs). I4: deep nesting now fails in kdbxweb instead of xmldom, still `invalid-file` (no action). Protected values, error handling and entity handling verified unchanged across 0.7.13/0.8.15. |
 | 2026-12-15 | `deps-audit`: overrides (xmldom, tar, ws), Gradle 8.14.8, graph scopes in `android-deps.yml`, §9 entries | appsec-reviewer | Pass with findings: 5 Low, Info. L1 (unscoped xmldom override) and the unscoped tar override: both scoped to their parent. L2 line endings: accepted (above). L3 thin XML tests: added. L4 the runtime-scope pattern failed open for flavoured variants: now `.*[Rr]eleaseRuntimeClasspath`. L5 §9 wording: AGP comes from `apps/mobile/android/build.gradle`, google-services listed, the Gradle dependency report not run (no Android SDK) stated. Info: css-what never reached (`inlineCritical: false`), serde_json titles quoted, threat table lists xmldom, §9 intro covers fixes still in the cooldown. Scoping instead of excluding build configurations confirmed. |
