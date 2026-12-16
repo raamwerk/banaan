@@ -30,14 +30,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-      - name: Commit messages follow the convention (CONTRIBUTING.md)
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node scripts/check-commits.mjs "$BASE" "$HEAD"
+      # No commit-message check here: PRs are squash-merged under their title, which pr-title.yml
+      # checks, so a PR's own commits never reach main (CONTRIBUTING.md).
       - name: Generated deployment config must never be tracked (CLAUDE.md §2)
         run: |
           if git ls-files | grep -E '(^|/)(wrangler\.(jsonc|json|toml)|\.dev\.vars.*|\.env(\..*)?)$' | grep -v '\.env\.example$'; then

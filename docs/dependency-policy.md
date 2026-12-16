@@ -197,7 +197,11 @@ step, and the token rules in §8 limit what such code could do.
 **Repository setup required before scheduling** (a forker's own GitHub settings, nothing in this
 repo can enforce them):
 
-- `main` protected: pull requests with at least one approving review; no direct pushes.
+- `main` protected by a ruleset: no deletion or force-push; required status checks `Lint,
+  typecheck & unit tests`, `End-to-end (Playwright)`, `PR title follows the commit convention` and
+  `Secrets & deployment-detail guard` (which also blocks direct pushes); CodeQL code-scanning
+  results with no High/Critical security alert; repository admins may bypass from the merge box
+  only. Add a required approving review once there is more than one maintainer.
 - Squash merging only (merge commits and rebase merging disabled), with the squash commit taking
   the PR title and description, so a skill's PR lands on `main` as one commit under its
   Conventional Commits PR title (CONTRIBUTING.md).
