@@ -557,8 +557,10 @@ _None recorded yet._
   no secrets, read-only token), `contents: read`, a checkout without persisted credentials, and
   passes the title through an environment variable instead of interpolating it into a shell step.
 - **Dependabot and CodeQL** (free GitHub features). Dependabot version updates cover only GitHub
-  Actions and Cargo, with the policy's 14-day cooldown and grouped PRs; npm updates stay with
-  `deps-update` (`ng update`, families, crypto-package rules, guard). Security alerts and
+  Actions, with the policy's 14-day cooldown and a grouped PR; npm and Cargo updates stay with
+  `deps-update` (`ng update`, families, crypto-package rules, guard, and an age check for every
+  crate: Dependabot's cooldown does not cover indirect dependencies, and a Cargo update pulled in
+  crates younger than 14 days). Security alerts and
   security-update PRs cover every ecosystem; Dependabot does not delay security updates, so such a
   PR follows the cooldown exception rules of the dependency policy (§3,
   [§11](docs/dependency-policy.md#11-dependabot)). CodeQL (`codeql.yml`, advanced setup,
@@ -588,6 +590,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-12-15 | Dependabot: version updates for Actions only, no commit scope, Tauri ignore rules removed | secrets-leak-guard | Pass. Removing the `ignore` rules also stops them from blocking Tauri security updates. |
 | 2026-12-15 | Android Gradle dependency submission workflow (`android-deps.yml`) | secrets-leak-guard | Pass. Info: the pnpm cache was still saved after the Gradle build ran; `cache: pnpm` removed, so the workflow uses no caches. |
 | 2026-12-15 | Dependabot version updates (Actions, Cargo) and CodeQL workflow | secrets-leak-guard | Pass. Two notes, both fixed: the `tauri*` ignore pattern narrowed to `tauri` and `tauri-build`; the unneeded `actions: read` permission dropped from `codeql.yml`. |
 | 2026-11-10 | UI/a11y fixes: editor draft vs. sync, always-enabled submits, "Change server" (native), toast tones | appsec-reviewer | Pass with findings: 1 Low, 2 Info. L1: "Change server" was possible during an in-flight sign-in (now refused via `authInFlight`, button hidden while busy; test in `session.service.spec.ts`). I1: an item deleted elsewhere and found through a save conflict turned into a blank new item (now keeps the loaded item and shows the deleted banner). I2: the editor's revision handling is now described in §7. |
