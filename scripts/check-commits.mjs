@@ -7,8 +7,9 @@
 //
 // Checks the commits in <base>..<head> (head defaults to HEAD). Without a base, or with an all-zero
 // base (a new branch push), it checks every commit reachable from head. Merge commits are skipped.
-// PRs are squash-merged, so the PR title becomes a commit header on main; `--title` checks it
-// before the merge. The " (#123)" suffix GitHub appends to squash commits is not counted.
+// PRs are squash-merged, so the PR title becomes the commit header on main; CI only runs `--title`
+// (pr-title.yml) before the merge. The range form is for checking a branch locally.
+// The " (#123)" suffix GitHub appends to squash commits is not counted.
 import { execFileSync } from 'node:child_process';
 
 const TYPES = ['feat', 'fix', 'security', 'perf', 'refactor', 'style', 'test', 'docs', 'build', 'ci', 'chore', 'revert'];

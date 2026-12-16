@@ -5,10 +5,11 @@ documentation and code conventions, and applies to people as much as to AI agent
 
 ## Commit messages
 
-Banaan uses [Conventional Commits 1.0](https://www.conventionalcommits.org/en/v1.0.0/). CI checks
-every commit pushed to `main` (`scripts/check-commits.mjs`) and the title of every pull request
-(see [Pull requests](#pull-requests)); a PR's own commits are squashed away, so CI doesn't check
-them, but follow the convention there too: they become the commit history of your PR branch.
+Banaan uses [Conventional Commits 1.0](https://www.conventionalcommits.org/en/v1.0.0/). Every
+commit on `main` is a squash merge whose header is the pull request's title, and CI checks that
+title (see [Pull requests](#pull-requests)). A PR's own commits are squashed away, so CI doesn't
+check them, but follow the convention there too; `node scripts/check-commits.mjs origin/main`
+checks your branch locally.
 
 ```
 <type>(<scope>): <summary>
@@ -66,7 +67,7 @@ docs: describe the recovery kit in README.md
 ci: run gitleaks over the full history on manual runs
 ```
 
-Merge commits keep git's default message and are not checked.
+Merge commits keep git's default message (the script skips them).
 
 ## Pull requests
 
@@ -74,8 +75,9 @@ Pull requests are **squash-merged** (the repository allows no other merge method
 becomes one commit on `main`. The repository's squash settings make the **PR title** that commit's
 header and the **PR description** its body, however many commits the PR has, so the PR title must
 follow the same convention (type, scope, ≤ 72 characters) and the description should read well in
-`git log`: trim long generated text, such as Dependabot release notes, in the merge box. The
-individual commit messages do not reach `main`. The `PR title` workflow checks the title on every PR
+`git log`: trim long generated text, such as Dependabot release notes, in the merge box, but don't
+edit the title there: nothing checks it after the merge. The individual commit messages do not
+reach `main`. The `PR title` workflow checks the title on every PR
 and whenever it is edited (`node scripts/check-commits.mjs --title`, reading `PR_TITLE`). The
 ` (#123)` GitHub appends to a squash commit does not count towards the 72 characters.
 
