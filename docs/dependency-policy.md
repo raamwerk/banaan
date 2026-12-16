@@ -198,8 +198,9 @@ step, and the token rules in §8 limit what such code could do.
 repo can enforce them):
 
 - `main` protected: pull requests with at least one approving review; no direct pushes.
-- Squash merging only (merge commits and rebase merging disabled), so a skill's PR lands on `main`
-  as one commit under its Conventional Commits PR title (CONTRIBUTING.md).
+- Squash merging only (merge commits and rebase merging disabled), with the squash commit taking
+  the PR title and description, so a skill's PR lands on `main` as one commit under its
+  Conventional Commits PR title (CONTRIBUTING.md).
 - The `production` environment (used by `deploy.yml`) limited to the `main` branch, with a required
   reviewer, so no workflow run on a `deps/*` branch can reach the deployment secrets.
 - The GitHub identity of the scheduled task can push branches and open PRs, ideally limited by a
@@ -258,7 +259,9 @@ GitHub's Dependabot complements the skills ([`.github/dependabot.yml`](../.githu
   the same gate where it applies: CI on every PR, plus a manual `desktop.yml` run for a Cargo
   update (§7, step 4). Commit messages and PR titles follow CONTRIBUTING.md (`ci: bump …`,
   `build: bump …`, no scope so the titles stay within 72 characters); if a title still fails the
-  PR-title check, edit it. Check the lockfile diff for changes the description doesn't mention.
+  PR-title check, edit it (the squash commit takes the PR title, so a long commit header from
+  Dependabot never reaches `main`), and trim the release notes from the commit body in the merge
+  box. Check the lockfile diff for changes the description doesn't mention.
 - **A closed Dependabot PR is not reopened.** Dependabot skips that version and opens a new PR only
   for a newer one. What stays open is tracked elsewhere: an unfixed advisory remains an open
   Dependabot alert until the lockfile no longer has a vulnerable version (`deps-audit` works

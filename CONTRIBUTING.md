@@ -69,9 +69,11 @@ Merge commits keep git's default message and are not checked.
 ## Pull requests
 
 Pull requests are **squash-merged** (the repository allows no other merge method), so each PR
-becomes one commit on `main`. With several commits, GitHub uses the **PR title** as that commit's
-header, so the PR title must follow the same convention (type, scope, ≤ 72 characters). A PR with
-a single commit keeps that commit's header. The `PR title` workflow checks the title on every PR
+becomes one commit on `main`. The repository's squash settings make the **PR title** that commit's
+header and the **PR description** its body, however many commits the PR has, so the PR title must
+follow the same convention (type, scope, ≤ 72 characters) and the description should read well in
+`git log`: trim long generated text, such as Dependabot release notes, in the merge box. The
+individual commit messages do not reach `main`. The `PR title` workflow checks the title on every PR
 and whenever it is edited (`node scripts/check-commits.mjs --title`, reading `PR_TITLE`). The
 ` (#123)` GitHub appends to a squash commit does not count towards the 72 characters.
 
