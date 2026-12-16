@@ -486,10 +486,15 @@ Reviewed 2026-12-15 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
   together with the matching AGP bump in `apps/mobile/android/build.gradle` (a Capacitor npm
   update does not rewrite that file; `cap migrate` or by hand; a Capacitor major is proposed only).
   These alerts are now `development`-scoped (§10, "Android dependency graph").
+  *Alerts:* dismissed on 2026-12-16 as "tolerable risk", each with a comment pointing here.
+  Dependabot can't update a dependency that no build file declares, so its security-update runs
+  for them failed (`dependency_not_found`). A new advisory opens a new alert, which `deps-audit`
+  assesses again; when the AGP bump above lands, re-check the graph for anything left.
 - **org.json:json 20250517** ([GHSA-ghc9-756g-vrcv](https://github.com/advisories/GHSA-ghc9-756g-vrcv),
   Medium): `testImplementation` of `@capacitor/android`'s own library project, i.e. its JVM unit
   tests. Not in the APK (Android provides its own `org.json`) and those tests are not run by any
-  workflow. Resolved when `@capacitor/android` moves to 20260719 or later.
+  workflow. Resolved when `@capacitor/android` moves to 20260719 or later. Its alert is
+  dismissed along with the build-tool alerts above.
 - **css-what 8.0.0** ([GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4),
   GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff; Medium): via `@angular/build` → `beasties` (critical-CSS
   inlining at build time). Not reached at all: production sets `inlineCritical: false` and
@@ -687,6 +692,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-12-16 | Dismissal of the Dependabot alerts for Android build tooling recorded in §9 and policy §11 | secrets-leak-guard | Pass. |
 | 2026-12-15 | `deps-audit`: xmldom 0.8.15 under `kdbxweb` (KDBX import parser) | crypto-auditor | Pass with findings: 2 Low, 2 Info. L1: 0.8 normalises line endings in unprotected values (accepted, §10 "Security overrides"; pinned by a test). L2: the override was workspace-wide and downgraded the direct 0.9.12 dependencies (now `kdbxweb>@xmldom/xmldom`). I3: tests never parsed KeePass-style XML (importer test added: CRLF, several protected fields incl. an empty one, entities, CDATA, astral characters, rejected inputs). I4: deep nesting now fails in kdbxweb instead of xmldom, still `invalid-file` (no action). Protected values, error handling and entity handling verified unchanged across 0.7.13/0.8.15. |
 | 2026-12-15 | `deps-audit`: overrides (xmldom, tar, ws), Gradle 8.14.8, graph scopes in `android-deps.yml`, §9 entries | appsec-reviewer | Pass with findings: 5 Low, Info. L1 (unscoped xmldom override) and the unscoped tar override: both scoped to their parent. L2 line endings: accepted (above). L3 thin XML tests: added. L4 the runtime-scope pattern failed open for flavoured variants: now `.*[Rr]eleaseRuntimeClasspath`. L5 §9 wording: AGP comes from `apps/mobile/android/build.gradle`, google-services listed, the Gradle dependency report not run (no Android SDK) stated. Info: css-what never reached (`inlineCritical: false`), serde_json titles quoted, threat table lists xmldom, §9 intro covers fixes still in the cooldown. Scoping instead of excluding build configurations confirmed. |
 | 2026-12-15 | `deps-audit` change (lockfiles, overrides, wrapper, workflow, SECURITY.md) | secrets-leak-guard | Pass; new lockfile entries resolve from the public npm registry and crates.io; generated config stays ignored. Info: `cssparser-macros` re-resolved `syn` 3.0.9 → 2.0.119 (both allowed, already locked). gitleaks not installed locally (CI runs it). |
