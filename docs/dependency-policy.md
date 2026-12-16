@@ -266,5 +266,11 @@ GitHub's Dependabot complements the skills ([`.github/dependabot.yml`](../.githu
   for a newer one. What stays open is tracked elsewhere: an unfixed advisory remains an open
   Dependabot alert until the lockfile no longer has a vulnerable version (`deps-audit` works
   through them), and a skipped version update is picked up by the next `deps-update` run.
+- **An alert Dependabot can't fix is dismissed, with a reason.** When its security-update run
+  fails (e.g. `dependency_not_found` for a dependency no build file declares, such as the Android
+  build tooling), the alert is dismissed as "tolerable risk" only once it has a reasoned entry in
+  SECURITY.md §9, with a dismissal comment pointing to that entry. Dismissing needs the
+  maintainer's go-ahead; the skills never dismiss alerts. A new advisory opens a new alert, so
+  nothing is silenced for good.
 - Dependabot PRs run with a read-only token and no repository secrets, and `deploy.yml` stays
   limited to `main` through the `production` environment (§8).
