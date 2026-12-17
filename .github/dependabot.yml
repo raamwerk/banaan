@@ -1,5 +1,5 @@
 # Dependabot (docs/dependency-policy.md §11). Version updates only for GitHub Actions. npm and Cargo
-# stay with the deps-update skill: it runs `ng update`, moves package families together, checks the
+# stay with the deps skill (update mode): it runs `ng update`, moves package families together, checks the
 # age of every crate (Dependabot's cooldown skips indirect ones) and applies the guard. Security
 # alerts and security-update PRs are switched on in the repository settings and cover every
 # ecosystem.

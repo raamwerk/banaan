@@ -40,7 +40,7 @@ What works today is listed in [FEATURES.md](FEATURES.md); what is still planned 
 | `e2e` | Playwright tests against a fully local worker. |
 | `docs/architecture` | Detailed design documents (linked below). |
 | `docs/dependency-policy.md` | How dependencies are updated and vulnerabilities fixed (cooldown, trust, reviews, PRs). |
-| `scripts/deps` | Helpers for the dependency skills: pinned osv-scanner, release-age checks, PR upsert via GitHub REST. |
+| `scripts/deps` | Helpers for the `deps` dependency skill: pinned osv-scanner, release-age checks, PR upsert via GitHub REST. |
 
 ## Key ideas
 

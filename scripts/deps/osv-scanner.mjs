@@ -7,7 +7,7 @@
 // from dependencies run by tests or builds in the same session cannot easily swap it), verified
 // against the SHA-256 recorded below on every call, and then started directly, so checking and
 // running happen back to back. A mismatch is refused. Used by the dependency skills
-// (.claude/skills/deps-audit, deps-update); see docs/dependency-policy.md.
+// (.claude/skills/deps); see docs/dependency-policy.md.
 //
 // Updating the pin: pick a release at least 14 days old (policy §3), copy the lines for these
 // platforms from its osv-scanner_SHA256SUMS asset, and update VERSION and SHA256 together.

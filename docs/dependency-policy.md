@@ -1,13 +1,15 @@
 # Dependency policy
 
 How Banaan keeps its dependencies current without importing new risk. This policy is part of the
-security model: [SECURITY.md §10](../SECURITY.md#10-supply-chain) refers here, and both dependency
-skills follow it:
+security model: [SECURITY.md §10](../SECURITY.md#10-supply-chain) refers here, and the
+[`deps`](../.claude/skills/deps/SKILL.md) skill applies it in one of two modes:
 
-- [`deps-audit`](../.claude/skills/deps-audit/SKILL.md) finds and fixes known vulnerabilities;
-- [`deps-update`](../.claude/skills/deps-update/SKILL.md) keeps dependencies up to date.
+- **`deps audit`** finds and fixes known vulnerabilities, smallest change first;
+- **`deps update`** brings every dependency up to date within this policy, then audits the result
+  and fixes or documents every vulnerability that is left, so an update run neither introduces nor
+  leaves a known vulnerability.
 
-Both are written to run unattended (Claude Code cloud scheduled tasks), and a person can run them
+The skill is written to run unattended (Claude Code cloud scheduled tasks), and a person can run it
 too. Humans who update dependencies follow the same rules.
 
 ## 1. Goals
@@ -59,7 +61,7 @@ too. Humans who update dependencies follow the same rules.
   moving to a new LTS line is its own change).
 - **Moving to a newer label** (e.g. `ubuntu-26.04`) is its own reviewed change: only once that image
   is generally available (not beta) and has been for at least 14 days; dispatch the manual
-  workflows on the branch. `deps-update` only proposes it in its PR (a new OS can need workflow
+  workflows on the branch. `deps update` only proposes it in its PR (a new OS can need workflow
   changes); it also flags a label GitHub has announced for deprecation.
 
 ## 3. Cooldown: 14 days
@@ -80,15 +82,23 @@ npm packages, crates, GitHub Action releases and tool pins alike.
   applies to an excepted version. Allowed reasons:
   - **a security fix** (see §6) whose only fixed version is younger than 14 days, and only when all
     of these hold: the advisory is **GitHub-reviewed** (a GHSA in the GitHub Advisory Database, not
-    only an unreviewed OSV source), its severity is **High or Critical**, and the vulnerable code
-    **ships to users** (not build- or test-only). Then: the smallest fixed version, in its **own
-    commit**, flagged at the top of the PR. Otherwise the advisory is documented (§6, step 4) and the
-    fix waits out the cooldown. Reason: "1.2.3 is vulnerable, upgrade to the brand-new 1.2.4" is
-    exactly what an attacker who took over a maintainer account would publish;
-  - **the grandfathered group** created when this policy was introduced (2026-11-09; expires
-    2026-11-20).
-- Expired exceptions are removed (`node scripts/deps/release-age.mjs prune`), by both skills on
-  every run.
+    only an unreviewed OSV source), its severity is **High or Critical**, the vulnerable code
+    **ships to users** (not build- or test-only), and the vulnerable version is **already on
+    `main`** (an update that brings in an advisory is dropped, never fast-tracked). Then: the
+    smallest fixed version, in its **own commit**, flagged at the top of the PR, alone under the
+    comment `# security fix <GHSA id>, adopted <date>; remove after <publish date + 14 days>`
+    (`… <GHSA id> for <package>, …` when the young version is a parent of the vulnerable package).
+    Otherwise the advisory is documented (§6, step 4) and the fix waits out the cooldown. Reason:
+    "1.2.3 is vulnerable, upgrade to the brand-new 1.2.4" is exactly what an attacker who took over
+    a maintainer account would publish. Both modes of the skill may add such an exception. `guard`
+    (§7) checks the advisory, that `main` is affected and that the version is a patched release;
+    "ships to users", "smallest" and the commit and PR rules are checked by the `appsec-reviewer`
+    (it reviews every new exception) and the maintainer. A parent goes in only when it depends
+    directly on the vulnerable package; deeper chains are documented (§6, step 4) instead;
+  - ~~the grandfathered group~~ created when this policy was introduced (2026-11-09) expired on
+    2026-11-20 and is no longer an allowed reason.
+- Expired exceptions are removed (`node scripts/deps/release-age.mjs prune`) on every run of the
+  skill, in both modes.
 
 ## 4. Trust and provenance
 
@@ -122,7 +132,7 @@ npm packages, crates, GitHub Action releases and tool pins alike.
   migrations. Name the target version explicitly (newest one that is at least 14 days old), e.g.
   `pnpm ng update @angular/core@22.3.1 @angular/cli@22.3.1`, otherwise `ng update` picks the newest
   release and pnpm rejects it. Commit the migrations together with the version bump.
-- `overrides` exist only for security reasons (exact versions, with a comment). The update skill
+- `overrides` exist only for security reasons (exact versions, with a comment). `deps update`
   removes an override once the dependency tree no longer needs it.
 
 ## 6. Vulnerabilities
@@ -158,17 +168,33 @@ A change is only proposed when all of these pass (skipped steps are named in the
    available. The **desktop** and **android** workflows only run by hand (cost): dispatch them
    on the PR branch when Cargo, Tauri or Capacitor changed, or list them in the PR as required
    manual checks.
-5. A fresh audit (`pnpm audit`, osv-scanner) shows no new findings.
-6. `node scripts/deps/release-age.mjs guard origin/main --skill <skill>` passes: `minimumReleaseAge`
-   not lowered, `trustPolicy` unchanged, no trust/build/age escape hatches added
+5. A fresh audit (`pnpm audit`, osv-scanner) shows no new findings, and every remaining advisory
+   is documented in SECURITY.md §9.
+6. `node scripts/deps/release-age.mjs guard origin/main --skill deps --mode <audit|update>` passes:
+   `minimumReleaseAge` not lowered and at most one year (a huge value overflows in pnpm and turns
+   the cooldown off), `trustPolicy` unchanged, no trust/build/age escape hatches added
    (`trustPolicyExclude`, `dangerouslyAllowAllBuilds`, …), no new `allowBuilds` entries, registry
-   settings and `.npmrc` unchanged, every exception an exact version, no exceptions added by
-   `deps-update`, and no process file changed other than the skill's own `SKILL.md` (and, for
-   `deps-update`, the `VERSION`/`SHA256` lines of the osv-scanner pin).
+   settings unchanged, no `.npmrc` or pnpmfile added, changed or removed (a pnpmfile's hooks can
+   switch the cooldown off), `pnpm-workspace.yaml` in a plain form the guard reads exactly (known
+   top-level keys once each; no lone CRs, tabs, double quotes, escapes, anchors, aliases, tags or
+   flow collections; `allowBuilds` as `name: true|false` lines and `minimumReleaseAgeExclude` as
+   a plain block list),
+   every exception an exact version, and every new exception a release the branch's lockfile
+   installs, alone under its `# security fix <GHSA id>[ for <package>], …` comment, the GHSA
+   reviewed, not withdrawn, High or Critical and naming the npm package, a vulnerable version of
+   that package in `main`'s lockfile, and the version patched (same major, at or above a first
+   patched version) or, with `for`, a parent whose locked dependency on it is a fixed version that
+   its npm manifest's declared range allows, while some version of that parent pulls in a
+   vulnerable one on `main` (advisories looked up on github.com with `gh`; the guard fails if it
+   cannot). With `--skill`: the base is `origin/main`, the branch is `deps/<mode>`, the working
+   tree is clean (run it after committing), `minimumReleaseAge` is unchanged, and no process file
+   changed (renames included) other than the skill's own `SKILL.md` (and, in update mode, the
+   `VERSION`/`SHA256` lines of the osv-scanner pin, nothing else in that file).
 7. Reviews (`.claude/agents`): `secrets-leak-guard` on the staged diff before every commit;
    `crypto-auditor` for any change to a security-critical package; `appsec-reviewer` for a major
-   update of a dependency that ships to users or for a new override; `api-security-reviewer` for a
-   major update of a server dependency (`hono`, `zod`, `wrangler`/`workerd`, `@cloudflare/*`).
+   update of a dependency that ships to users, a new override or a new cooldown exception;
+   `api-security-reviewer` for a major update of a server dependency (`hono`, `zod`,
+   `wrangler`/`workerd`, `@cloudflare/*`).
    Each review gets a row in SECURITY.md §11.
 
 Running the gate executes third-party code (tests, builds, `ng update` migrations, Cargo build
@@ -177,9 +203,10 @@ step, and the token rules in §8 limit what such code could do.
 
 ## 8. Pull requests
 
-- One standing PR per skill, against `main`, opened **ready for review** (not draft):
-  branch `deps/audit` for `deps-audit`, `deps/update` for `deps-update`.
-- If the skill's PR is already open, the next run continues on that branch: it merges the latest
+- One standing PR per mode, against `main`, opened **ready for review** (not draft):
+  branch `deps/audit` for `deps audit`, `deps/update` for `deps update`. Security fixes found by
+  audit mode stay a small PR of their own, so they need not wait for a large update to be reviewed.
+- If the mode's PR is already open, the next run continues on that branch: it merges the latest
   `main` into it (never rebases, never force-pushes), keeps commits made by people, and adds
   new commits on top. The PR description is rewritten to describe the current state.
 - PRs are never merged or auto-merged by the skills.
@@ -219,13 +246,14 @@ repo can enforce them):
 
 ## 9. Self-learning skills
 
-The skills improve themselves: when a run learns something useful for later runs (a quirk of a
-tool, packages that must move together, a command that works better), it updates **its own
-`SKILL.md`** (its steps or its "Learnings" section) in its own commit, listed under **Skill
-self-updates** in the PR description with the reason. Limits:
+The skill improves itself: when a run (in either mode) learns something useful for later runs (a
+quirk of a tool, packages that must move together, a command that works better), it updates **its
+own `SKILL.md`** (its "Learnings" section, or the steps that run carried out: an audit run never
+edits the update steps, and no run edits the modes, the hard rules or the learning rules) in its
+own commit, listed under **Skill self-updates** in the PR description with the reason. Limits:
 
 - **Only its own `SKILL.md`.** Improvements to anything else (this policy, SECURITY.md, CLAUDE.md,
-  `.claude/agents`, `scripts/deps`, the security settings in `pnpm-workspace.yaml`, the other skill)
+  `.claude/agents`, `scripts/deps`, the security settings in `pnpm-workspace.yaml`, other skills)
   are written up as proposals in the PR description, never committed by the skill. The edits the
   skills' jobs require (dependency versions, overrides, cooldown exceptions, SECURITY.md §9/§10/§11
   entries) are not self-learning and follow §3–§7.
@@ -257,12 +285,12 @@ GitHub's Dependabot complements the skills ([`.github/dependabot.yml`](../.githu
   so their security-update PRs still get the commit-message settings). Dependabot cannot run
   `ng update`, move families together, respect the security-critical package rules (§5) or run the
   guard (§7), and its cooldown only covers the packages it updates on purpose: a Cargo update pulled
-  in indirect crates younger than 14 days. `deps-update` checks the age of every crate.
+  in indirect crates younger than 14 days. `deps update` checks the age of every crate.
 - **Security alerts and security-update PRs** (repository settings, not this file) cover every
   ecosystem, npm included. Dependabot does not apply the cooldown to security updates: treat such a
   PR like any security fix (§3, §6). A fix younger than 14 days only lands when the §3 conditions
   hold (and then also gets its `minimumReleaseAgeExclude` entry, or `pnpm install` rejects it);
-  otherwise close it and let `deps-audit` handle the advisory.
+  otherwise close it and let the `deps` skill handle the advisory.
 - Dependabot PRs are reviewed and merged by a person like any other (never auto-merged), and pass
   the same gate where it applies: CI on every PR, plus a manual `desktop.yml` run for a Cargo
   update (§7, step 4). Commit messages and PR titles follow CONTRIBUTING.md (`ci(deps): bump …`,
@@ -278,8 +306,9 @@ GitHub's Dependabot complements the skills ([`.github/dependabot.yml`](../.githu
   and security alerts (a personal setting, not part of the repo).
 - **A closed Dependabot PR is not reopened.** Dependabot skips that version and opens a new PR only
   for a newer one. What stays open is tracked elsewhere: an unfixed advisory remains an open
-  Dependabot alert until the lockfile no longer has a vulnerable version (`deps-audit` works
-  through them), and a skipped version update is picked up by the next `deps-update` run.
+  Dependabot alert until the lockfile no longer has a vulnerable version (the `deps` skill
+  works through them in both modes), and a skipped version update is picked up by the next
+  `deps update` run.
 - **An alert Dependabot can't fix is dismissed, with a reason.** When its security-update run
   fails (e.g. `dependency_not_found` for a dependency no build file declares, such as the Android
   build tooling), the alert is dismissed as "tolerable risk" only once it has a reasoned entry in

@@ -13,7 +13,7 @@ maintainer approved that exact alert in this session's chat (§3a); otherwise ne
 run unattended: when something is unclear or blocked,
 stop that part and report it in the PR (or in your final message when there is no PR). Never guess.
 
-Dependency (Dependabot) alerts are not handled here: use `deps-audit`.
+Dependency (Dependabot) alerts are not handled here: use the `deps` skill (`deps audit`).
 
 ## 0. Before anything else
 
