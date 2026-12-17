@@ -687,6 +687,31 @@ Reviewed 2026-12-17 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
   dependencies are added only with exact versions, review and an entry in this section. Update it deliberately: copy a newer commit, review the diff, record the commit
   here.
 
+### Static analysis findings
+
+CodeQL alerts that are not exploitable here. They stay open for the maintainer to dismiss with
+this reasoning; alerts are never suppressed in code or in the CodeQL configuration. Assessed
+2026-12-17 (`code-scanning` skill).
+
+- **`js/missing-origin-check`**, alerts #3 (`apps/client/src/app/core/crypto/crypto.worker.ts`) and
+  #4 (`apps/client/src/app/core/import/kdbx-import.worker.ts`), the `message` listeners. Both are
+  **dedicated** module workers, created only by `apps/client/src/environments/worker.ts`
+  (`new Worker(…, { type: 'module' })`). A dedicated worker's global scope receives messages only
+  from the page that holds its `Worker` object; no other window, frame or origin can post to it,
+  and its `MessageEvent.origin` is empty, so an origin check would have nothing to compare. The
+  rule targets `window`/`SharedWorker`/`MessagePort` listeners that any origin can reach. The
+  crypto worker still accepts only allowlisted methods (§7). Reassess if either worker becomes a
+  `SharedWorker`, receives a `MessagePort` from elsewhere, or a `message` listener is added on a
+  `window`.
+- **`js/http-to-file-access`**, alert #8 in `scripts/deps/osv-scanner.mjs` (writing the downloaded
+  osv-scanner binary to its cache). Writing that download to disk is the script's purpose. The
+  bytes are written only after their SHA-256 matched the pinned value for the exact release asset;
+  the cache is a directory under the user's home, outside the repository and created with mode 0700 (on Windows the user profile's ACL applies), the file is created under a fresh
+  random name with an exclusive open (`wx`) and renamed into place, and the binary is verified
+  again right before it runs (supply chain, above). The URL is built from constants only.
+  Reassess if the download URL, file name or path ever depends on input, or if the hash check
+  before the write is removed.
+
 ## 11. Review log
 
 Internal reviews by the project's review agents (see CLAUDE.md). They do not replace an
@@ -694,6 +719,8 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-12-17 | `code-scanning`: CodeQL fixes in `dev-config.mjs`, `cf-setup.mjs` (file-system race), `csp-hashes.mjs` (script-tag regex), `release-age.mjs` (slash encoding); §10 "Static analysis findings" | appsec-reviewer | Pass with findings, two rounds: 4 Low and a nit, all fixed. L1: cf-setup's exclusive write could fail after `d1 create`, losing the new database id (now re-reads the config first and, on any change, leaves it alone and prints the id with recovery steps). L2: the overwrite of the local placeholder config had a read-then-write window as wide as `d1 create` (now microseconds; accepted for a one-time setup script). L3: dev-config generated an OPAQUE setup even when `.dev.vars` existed (now only after the exclusive open succeeds). L4: a failed write left an empty file that later runs would skip (now removed). Nit: the osv-scanner cache wording. CSP extraction verified to fail closed; generated CSP unchanged. |
+| 2026-12-17 | Same change | secrets-leak-guard | Pass; generated config and `.dev.vars` stay ignored and untracked. gitleaks not installed locally (CI runs it). |
 | 2026-12-17 | `deps-audit`: Angular 22.3 (`@angular/*` 22.3.2, `@angular/build`/`cli` 22.3.0, `angular-eslint` 22.8.0) for vite 8.3.8 and semver 7.8.6; §9 refreshed | secrets-leak-guard | Pass; all 152 new lockfile entries resolve from the public npm registry (integrity only, no tarball or git sources); generated config stays ignored. gitleaks not installed locally (CI runs it). |
 | 2026-12-16 | Protected `main` (required checks, CodeQL rule), commit-message step removed from the guard | secrets-leak-guard | Pass; gitleaks and the deployment-detail checks still run on every PR. |
 | 2026-12-16 | Dismissal of the Dependabot alerts for Android build tooling recorded in §9 and policy §11 | secrets-leak-guard | Pass. |
