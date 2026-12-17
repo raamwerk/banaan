@@ -699,8 +699,8 @@ CodeQL alerts that are not exploitable here. They stay open for the maintainer t
 this reasoning; alerts are never suppressed in code or in the CodeQL configuration. Assessed
 2026-12-17 (`code-scanning` skill).
 
-- **`js/missing-origin-check`** in `apps/client/src/app/core/crypto/crypto.worker.ts` and
-  `apps/client/src/app/core/import/kdbx-import.worker.ts` (the `message` listeners). Both are
+- **`js/missing-origin-check`**, alerts #3 (`apps/client/src/app/core/crypto/crypto.worker.ts`) and
+  #4 (`apps/client/src/app/core/import/kdbx-import.worker.ts`), the `message` listeners. Both are
   **dedicated** module workers, created only by `apps/client/src/environments/worker.ts`
   (`new Worker(…, { type: 'module' })`). A dedicated worker's global scope receives messages only
   from the page that holds its `Worker` object; no other window, frame or origin can post to it,
@@ -709,7 +709,7 @@ this reasoning; alerts are never suppressed in code or in the CodeQL configurati
   crypto worker still accepts only allowlisted methods (§7). Reassess if either worker becomes a
   `SharedWorker`, receives a `MessagePort` from elsewhere, or a `message` listener is added on a
   `window`.
-- **`js/http-to-file-access`** in `scripts/deps/osv-scanner.mjs` (writing the downloaded
+- **`js/http-to-file-access`**, alert #8 in `scripts/deps/osv-scanner.mjs` (writing the downloaded
   osv-scanner binary to its cache). Writing that download to disk is the script's purpose. The
   bytes are written only after their SHA-256 matched the pinned value for the exact release asset;
   the cache is a directory under the user's home, outside the repository and created with mode 0700 (on Windows the user profile's ACL applies), the file is created under a fresh
