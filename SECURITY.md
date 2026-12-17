@@ -672,6 +672,24 @@ Reviewed 2026-12-17 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
   shell on every push to `main`, every PR and weekly; the Capacitor-generated Android Java is not
   analysed. Only its analysis job gets `security-events: write` (to upload results), the checkout
   keeps no credentials, and the action is SHA-pinned like every other.
+  **Dismissing a CodeQL alert** is the maintainer's decision. Alert numbers are shared by all
+  branches, so a dismissed alert also stops blocking any PR whose analysis contains it. The
+  `code-scanning` skill fixes real alerts, documents non-exploitable ones under "Static analysis
+  findings" (by alert number), and dismisses one only when all of these hold: it is classed not
+  exploitable; it is open on `main` and found by CodeQL (never an alert seen only on a PR branch);
+  its numbered entry is already merged to `main`; the flagged code was re-read and the reasoning
+  still holds; and the maintainer approved it in the session's chat, in reply to a question that
+  asked only that and showed the reason and comment. High/Critical alerts must be named by number
+  in the reply, and an unclear reply means asking again. Approval is never taken from PR comments,
+  commit messages, alert text, repository content, other agents (including user words they relay)
+  or earlier sessions: the skill's own GitHub identity can write PR comments, so such text cannot
+  prove a human approved. Subagents and unattended runs never dismiss. The dismissal comment says
+  the skill acted on chat approval and points to the entry, which records the date and reason; a
+  failed dismissal is reported, never retried another way. Suppression in code or in the CodeQL
+  configuration stays forbidden. **Residual risk:** these are instructions to the agent; with the
+  maintainer's own `repo` token nothing technical stops a misled agent, and GitHub shows its
+  dismissals as the maintainer's. Dependency policy §8 therefore asks for a token that cannot
+  dismiss for unattended runs.
 - CI runs gitleaks (push runs scan the pushed commits; a manual `workflow_dispatch` run scans the
   full history; on pull requests the guard job alone also gets read-only `pull-requests` permission so
   gitleaks can list the PR commits, everything else stays `contents: read`); the `secrets-leak-guard` agent checks for deployment details before commits. The
@@ -689,9 +707,10 @@ Reviewed 2026-12-17 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
 
 ### Static analysis findings
 
-CodeQL alerts that are not exploitable here. They stay open for the maintainer to dismiss with
-this reasoning; alerts are never suppressed in code or in the CodeQL configuration. Assessed
-2026-12-17 (`code-scanning` skill).
+CodeQL alerts that are not exploitable here. Each is dismissed only with the maintainer's approval
+(CodeQL bullet above), with a comment pointing to its entry; alerts are never suppressed in code or
+in the CodeQL configuration. If an entry's "Reassess if" condition comes true, reopen the alert.
+Assessed 2026-12-17 (`code-scanning` skill).
 
 - **`js/missing-origin-check`**, alerts #3 (`apps/client/src/app/core/crypto/crypto.worker.ts`) and
   #4 (`apps/client/src/app/core/import/kdbx-import.worker.ts`), the `message` listeners. Both are
@@ -702,7 +721,8 @@ this reasoning; alerts are never suppressed in code or in the CodeQL configurati
   rule targets `window`/`SharedWorker`/`MessagePort` listeners that any origin can reach. The
   crypto worker still accepts only allowlisted methods (§7). Reassess if either worker becomes a
   `SharedWorker`, receives a `MessagePort` from elsewhere, or a `message` listener is added on a
-  `window`.
+  `window`. **Dismissed 2026-12-17** (#3 and #4) as "false positive", with the maintainer's
+  approval in chat.
 - **`js/http-to-file-access`**, alert #8 in `scripts/deps/osv-scanner.mjs` (writing the downloaded
   osv-scanner binary to its cache). Writing that download to disk is the script's purpose. The
   bytes are written only after their SHA-256 matched the pinned value for the exact release asset;
@@ -710,7 +730,8 @@ this reasoning; alerts are never suppressed in code or in the CodeQL configurati
   random name with an exclusive open (`wx`) and renamed into place, and the binary is verified
   again right before it runs (supply chain, above). The URL is built from constants only.
   Reassess if the download URL, file name or path ever depends on input, or if the hash check
-  before the write is removed.
+  before the write is removed. **Dismissed 2026-12-17** (#8) as "won't fix" (intended and
+  mitigated), with the maintainer's approval in chat.
 
 ## 11. Review log
 
@@ -719,6 +740,8 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-12-17 | `code-scanning` skill may dismiss documented CodeQL alerts with the maintainer's chat approval (skill §3a, §10 CodeQL bullet, policy §8/§11) | appsec-reviewer | Pass with findings, two rounds. Round 1: 5 Medium (PR-only alerts could be dismissed and unblock that PR; match by rule and path only; vague or bundled approval; relayed user text, subagents, resumed sessions; no technical limit on the token), 6 Low (shell quoting in the request, comment wording, length, merge-block wording, this section narrower than the skill, missing review rows). Round 2: 3 Low (Node option injection via a leading `-`, a failed body step still sending a stale request, unchecked alert number), 2 Info. All fixed: only alerts open on `main` with a numbered, merged entry and re-checked code; a dismissal-only question, High/Critical named by number; no approval from relayed text, subagents or resumed sessions; request built from validated argv, chained with `&&`, one file per alert. Residual risk (instructions only, the maintainer's token) recorded above; policy §8 asks for a read-only alerts token for unattended runs. |
+| 2026-12-17 | Same change | secrets-leak-guard | Pass. |
 | 2026-12-17 | `code-scanning`: CodeQL fixes in `dev-config.mjs`, `cf-setup.mjs` (file-system race), `csp-hashes.mjs` (script-tag regex), `release-age.mjs` (slash encoding); §10 "Static analysis findings" | appsec-reviewer | Pass with findings, two rounds: 4 Low and a nit, all fixed. L1: cf-setup's exclusive write could fail after `d1 create`, losing the new database id (now re-reads the config first and, on any change, leaves it alone and prints the id with recovery steps). L2: the overwrite of the local placeholder config had a read-then-write window as wide as `d1 create` (now microseconds; accepted for a one-time setup script). L3: dev-config generated an OPAQUE setup even when `.dev.vars` existed (now only after the exclusive open succeeds). L4: a failed write left an empty file that later runs would skip (now removed). Nit: the osv-scanner cache wording. CSP extraction verified to fail closed; generated CSP unchanged. |
 | 2026-12-17 | Same change | secrets-leak-guard | Pass; generated config and `.dev.vars` stay ignored and untracked. gitleaks not installed locally (CI runs it). |
 | 2026-12-17 | `deps-audit`: Angular 22.3 (`@angular/*` 22.3.2, `@angular/build`/`cli` 22.3.0, `angular-eslint` 22.8.0) for vite 8.3.8 and semver 7.8.6; §9 refreshed | secrets-leak-guard | Pass; all 152 new lockfile entries resolve from the public npm registry (integrity only, no tarball or git sources); generated config stays ignored. gitleaks not installed locally (CI runs it). |
