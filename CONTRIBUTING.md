@@ -39,9 +39,10 @@ checks your branch locally.
   | `revert` | reverting an earlier commit (say which in the body) |
 
 - **scope** (optional): the part of the repository the change is about. One of `client`, `server`,
-  `desktop`, `mobile`, `crypto`, `protocol`, `importers`, `e2e`, `deps`, `skills`, `agents`,
-  `repo` (root tooling and config). Several are separated by commas (`feat(client,server): …`);
-  leave the scope out when a change spans the whole project.
+  `desktop`, `mobile`, `crypto`, `protocol`, `importers`, `e2e`, `deps`, `deps-dev`, `skills`,
+  `agents`, `repo` (root tooling and config). `deps-dev` is the scope Dependabot gives dev
+  dependencies. Several are separated by commas (`feat(client,server): …`); leave the scope out
+  when a change spans the whole project.
 - **`!`** after the type/scope marks a breaking change (`feat(protocol)!: …`); explain it in a
   `BREAKING CHANGE:` footer.
 - **summary**: imperative mood ("add", not "added"), lower-case first word (except names and code
@@ -79,7 +80,9 @@ follow the same convention (type, scope, ≤ 72 characters) and the description 
 edit the title there: nothing checks it after the merge. The individual commit messages do not
 reach `main`. The `PR title` workflow checks the title on every PR
 and whenever it is edited (`node scripts/check-commits.mjs --title`, reading `PR_TITLE`). The
-` (#123)` GitHub appends to a squash commit does not count towards the 72 characters.
+` (#123)` GitHub appends to a squash commit does not count towards the 72 characters. PRs
+authored by Dependabot are exempt from the length limit only (their generated titles can't be
+shortened); every other rule applies to them.
 
 ## Identity
 

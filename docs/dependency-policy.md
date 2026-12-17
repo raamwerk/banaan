@@ -261,11 +261,17 @@ GitHub's Dependabot complements the skills ([`.github/dependabot.yml`](../.githu
   otherwise close it and let `deps-audit` handle the advisory.
 - Dependabot PRs are reviewed and merged by a person like any other (never auto-merged), and pass
   the same gate where it applies: CI on every PR, plus a manual `desktop.yml` run for a Cargo
-  update (§7, step 4). Commit messages and PR titles follow CONTRIBUTING.md (`ci: bump …`,
-  `build: bump …`, no scope so the titles stay within 72 characters); if a title still fails the
-  PR-title check, edit it (the squash commit takes the PR title, so a long commit header from
-  Dependabot never reaches `main`), and trim the release notes from the commit body in the merge
-  box. Check the lockfile diff for changes the description doesn't mention.
+  update (§7, step 4). Commit messages and PR titles follow CONTRIBUTING.md (`ci(deps): bump …`,
+  `build(deps): bump …`, `build(deps-dev): bump …`) with one exemption: the PR-title check skips
+  the 72-character limit (and only that rule) for PRs authored by `dependabot[bot]`, because the suffix of a grouped security
+  update (`in the npm_and_yarn group across 1 directory`) can't be configured away. Type, scope
+  and format are still checked. Trim the release notes from the commit body in the merge box, and
+  shorten a very long title there only if it hurts `git log` readability. Check the lockfile diff
+  for changes the description doesn't mention.
+- **The maintainer is notified through `.github/CODEOWNERS`:** GitHub requests a review from the
+  code owner on every PR, Dependabot's included, which sends the notification. Dependabot's own
+  `reviewers` / `assignees` options no longer exist. Also watch the repository for pull requests
+  and security alerts (a personal setting, not part of the repo).
 - **A closed Dependabot PR is not reopened.** Dependabot skips that version and opens a new PR only
   for a newer one. What stays open is tracked elsewhere: an unfixed advisory remains an open
   Dependabot alert until the lockfile no longer has a vulnerable version (`deps-audit` works

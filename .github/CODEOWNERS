@@ -1,0 +1,4 @@
+# Code owners are requested for review on every pull request that touches their paths, Dependabot's
+# included. That request is what notifies the maintainer of a new PR (docs/dependency-policy.md §11).
+# Add the required-review branch rule in the repository settings only if a second reviewer exists.
+*       @raamwerk
