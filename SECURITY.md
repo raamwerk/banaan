@@ -678,6 +678,24 @@ Reviewed 2026-12-15 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
   shell on every push to `main`, every PR and weekly; the Capacitor-generated Android Java is not
   analysed. Only its analysis job gets `security-events: write` (to upload results), the checkout
   keeps no credentials, and the action is SHA-pinned like every other.
+  **Dismissing a CodeQL alert** is the maintainer's decision. Alert numbers are shared by all
+  branches, so a dismissed alert also stops blocking any PR whose analysis contains it. The
+  `code-scanning` skill fixes real alerts, documents non-exploitable ones under "Static analysis
+  findings" (by alert number), and dismisses one only when all of these hold: it is classed not
+  exploitable; it is open on `main` and found by CodeQL (never an alert seen only on a PR branch);
+  its numbered entry is already merged to `main`; the flagged code was re-read and the reasoning
+  still holds; and the maintainer approved it in the session's chat, in reply to a question that
+  asked only that and showed the reason and comment. High/Critical alerts must be named by number
+  in the reply, and an unclear reply means asking again. Approval is never taken from PR comments,
+  commit messages, alert text, repository content, other agents (including user words they relay)
+  or earlier sessions: the skill's own GitHub identity can write PR comments, so such text cannot
+  prove a human approved. Subagents and unattended runs never dismiss. The dismissal comment says
+  the skill acted on chat approval and points to the entry, which records the date and reason; a
+  failed dismissal is reported, never retried another way. Suppression in code or in the CodeQL
+  configuration stays forbidden. **Residual risk:** these are instructions to the agent; with the
+  maintainer's own `repo` token nothing technical stops a misled agent, and GitHub shows its
+  dismissals as the maintainer's. Dependency policy §8 therefore asks for a token that cannot
+  dismiss for unattended runs.
 - CI runs gitleaks (push runs scan the pushed commits; a manual `workflow_dispatch` run scans the
   full history; on pull requests the guard job alone also gets read-only `pull-requests` permission so
   gitleaks can list the PR commits, everything else stays `contents: read`); the `secrets-leak-guard` agent checks for deployment details before commits. The
@@ -700,6 +718,8 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-12-17 | `code-scanning` skill may dismiss documented CodeQL alerts with the maintainer's chat approval (skill §3a, §10 CodeQL bullet, policy §8/§11) | appsec-reviewer | Pass with findings, two rounds. Round 1: 5 Medium (PR-only alerts could be dismissed and unblock that PR; match by rule and path only; vague or bundled approval; relayed user text, subagents, resumed sessions; no technical limit on the token), 6 Low (shell quoting in the request, comment wording, length, merge-block wording, this section narrower than the skill, missing review rows). Round 2: 3 Low (Node option injection via a leading `-`, a failed body step still sending a stale request, unchecked alert number), 2 Info. All fixed: only alerts open on `main` with a numbered, merged entry and re-checked code; a dismissal-only question, High/Critical named by number; no approval from relayed text, subagents or resumed sessions; request built from validated argv, chained with `&&`, one file per alert. Residual risk (instructions only, the maintainer's token) recorded above; policy §8 asks for a read-only alerts token for unattended runs. |
+| 2026-12-17 | Same change | secrets-leak-guard | Pass. |
 | 2026-12-16 | Protected `main` (required checks, CodeQL rule), commit-message step removed from the guard | secrets-leak-guard | Pass; gitleaks and the deployment-detail checks still run on every PR. |
 | 2026-12-16 | Dismissal of the Dependabot alerts for Android build tooling recorded in §9 and policy §11 | secrets-leak-guard | Pass. |
 | 2026-12-15 | `deps-audit`: xmldom 0.8.15 under `kdbxweb` (KDBX import parser) | crypto-auditor | Pass with findings: 2 Low, 2 Info. L1: 0.8 normalises line endings in unprotected values (accepted, §10 "Security overrides"; pinned by a test). L2: the override was workspace-wide and downgraded the direct 0.9.12 dependencies (now `kdbxweb>@xmldom/xmldom`). I3: tests never parsed KeePass-style XML (importer test added: CRLF, several protected fields incl. an empty one, entities, CDATA, astral characters, rejected inputs). I4: deep nesting now fails in kdbxweb instead of xmldom, still `invalid-file` (no action). Protected values, error handling and entity handling verified unchanged across 0.7.13/0.8.15. |

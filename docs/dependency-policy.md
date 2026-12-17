@@ -210,6 +210,10 @@ repo can enforce them):
 - The GitHub identity of the scheduled task can push branches and open PRs, ideally limited by a
   ruleset to `deps/*`. It does not need the `workflow` scope: without it, GitHub Action updates
   become proposals in the PR. `actions:write` only if the desktop/android dispatch is wanted.
+  It gets **read-only** access to code scanning and Dependabot alerts (a fine-grained token), so
+  an unattended run cannot dismiss an alert even if misled; dismissals happen only in a session
+  the maintainer attends (SECURITY.md §10). The same applies to a scheduled `code-scanning` run,
+  whose identity pushes `security/code-scanning` (allow that branch in the ruleset too).
 - CODEOWNERS (or a ruleset) requiring the maintainer's review for `.claude/**`,
   `docs/dependency-policy.md`, `SECURITY.md`, `pnpm-workspace.yaml` and `scripts/deps/**`.
 
@@ -280,7 +284,8 @@ GitHub's Dependabot complements the skills ([`.github/dependabot.yml`](../.githu
   fails (e.g. `dependency_not_found` for a dependency no build file declares, such as the Android
   build tooling), the alert is dismissed as "tolerable risk" only once it has a reasoned entry in
   SECURITY.md §9, with a dismissal comment pointing to that entry. Dismissing needs the
-  maintainer's go-ahead; the skills never dismiss alerts. A new advisory opens a new alert, so
+  maintainer's go-ahead; the dependency skills never dismiss Dependabot alerts (CodeQL alerts:
+  SECURITY.md §10). A new advisory opens a new alert, so
   nothing is silenced for good.
 - Dependabot PRs run with a read-only token and no repository secrets, and `deploy.yml` stays
   limited to `main` through the `production` environment (§8).
