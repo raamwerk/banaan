@@ -279,3 +279,6 @@ or remove entries that turned out to be wrong or obsolete. Commit it on its own 
 - 2026-12-15: Maven alerts come from `android-deps.yml`, not from a lockfile. To see what pulls a
   package in, download the graph artifact of its latest run
   (`gh run download <run-id> -R <owner>/<repo>`); it lists every resolved package (and its `runtime`/`development` scope).
+- 2026-12-17: On Windows with `core.autocrlf=true`, `pnpm install` can leave `pnpm-workspace.yaml`
+  "modified" with an empty diff, and `ng update` then refuses the dirty tree. Check
+  `git diff --ignore-cr-at-eol` is empty, then `git checkout -- pnpm-workspace.yaml`.
