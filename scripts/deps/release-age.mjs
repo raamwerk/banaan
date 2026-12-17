@@ -20,7 +20,7 @@
 // The skills run a copy of this script taken from origin/main (so a PR branch cannot weaken its
 // own checks) with DEPS_REPO_ROOT pointing at the checkout.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -162,8 +162,9 @@ async function prune() {
 }
 
 // Mechanical guard (policy §9): the skills may never loosen these settings.
-const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-const PROCESS_FILES = /^(scripts\/deps\/|\.claude\/|docs\/dependency-policy\.md$|CLAUDE\.md$|\.github\/CODEOWNERS$)|(^|\/)(\.npmrc|\.?pnpmfile\.[cm]?[jt]s)$|.\/pnpm-workspace\.yaml$/;
+const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+// Case-insensitive: on Windows and macOS git checks `.CLAUDE/x` out into the real `.claude/`.
+const PROCESS_FILES = /^(scripts\/deps\/|\.claude\/|docs\/dependency-policy\.md$|CLAUDE\.md$|\.github\/CODEOWNERS$)|(^|\/)(\.npmrc|\.?pnpmfile\.[cm]?[jt]s)$|.\/pnpm-workspace\.yaml$/i;
 
 // Versions and GitHub's npm ranges (`>= 8.0.0, < 8.23.0`). Anything else throws: callers fail closed.
 function parseVersion(v) {
@@ -371,7 +372,44 @@ async function exceptionProblem(entry, group, baseLock, headLock) {
 // Files pnpm reads besides pnpm-workspace.yaml that can change its settings or hooks: `.npmrc` and
 // pnpmfiles (`.pnpmfile.cjs`/`.mjs`; their `updateConfig` hook can switch the cooldown off without
 // `pnpm config get` showing it). None may appear or change.
-const PNPM_CONFIG_FILES = /(^|\/)(\.npmrc|\.?pnpmfile\.[cm]?[jt]s)$/;
+const PNPM_CONFIG_FILES = /(^|\/)(\.npmrc|\.?pnpmfile\.[cm]?[jt]s)$/i;
+
+// The osv-scanner pin (update mode may move it): VERSION and every SHA256 line.
+function readPin(text) {
+  const t = lf(text);
+  const version = /^const VERSION = '(\d+\.\d+\.\d+)'; \/\/ released \d{4}-\d\d-\d\d$/m.exec(t)?.[1];
+  const sha = Object.fromEntries([...t.matchAll(/^ {2}((?:linux|darwin|windows)_(?:amd64|arm64)): '([0-9a-f]{64})',$/gm)].map((m) => [m[1], m[2]]));
+  return { version, sha };
+}
+// A moved pin must name a newer osv-scanner release that is old enough, with every checksum equal
+// to that release's own osv-scanner_SHA256SUMS: the guard checks the content, not only the form.
+async function pinProblem(nowText, baseText) {
+  const now = readPin(nowText);
+  const was = readPin(baseText);
+  if (!now.version || !was.version) return 'osv-scanner pin unreadable';
+  if (now.version === was.version && JSON.stringify(now.sha) === JSON.stringify(was.sha)) return null;
+  if (compareVersions(now.version, was.version) <= 0) return `osv-scanner pin ${was.version} → ${now.version} is not newer`;
+  let published;
+  let sumsUrl;
+  try {
+    [published, sumsUrl] = ghApi(
+      `repos/google/osv-scanner/releases/tags/v${now.version}`,
+      '[.published_at, (.assets[] | select(.name == "osv-scanner_SHA256SUMS") | .browser_download_url)] | @tsv',
+    ).split('\t');
+  } catch {
+    return `osv-scanner v${now.version}: release not found on github.com`;
+  }
+  if (!isOld(published)) return `osv-scanner v${now.version} is younger than the cooldown`;
+  if (sumsUrl !== `https://github.com/google/osv-scanner/releases/download/v${now.version}/osv-scanner_SHA256SUMS`) return 'osv-scanner SHA256SUMS asset missing';
+  const res = await fetch(sumsUrl, { headers: UA });
+  if (!res.ok) return `osv-scanner SHA256SUMS: HTTP ${res.status}`;
+  const sums = Object.fromEntries([...lf(await res.text()).matchAll(/^([0-9a-f]{64}) +\*?osv-scanner_(\w+?)(?:\.exe)?$/gm)].map((m) => [m[2], m[1]]));
+  if (Object.keys(now.sha).length !== Object.keys(was.sha).length) return 'osv-scanner pin lists different platforms';
+  for (const [platform, sha] of Object.entries(now.sha)) {
+    if (sums[platform] !== sha) return `osv-scanner pin ${platform} does not match the release's SHA256SUMS`;
+  }
+  return null;
+}
 
 async function guard(base, skill, mode) {
   // `base` is a git ref, or (for testing, never with --skill) a path to another pnpm-workspace.yaml
@@ -441,14 +479,15 @@ async function guard(base, skill, mode) {
   // ignored). Paths are read NUL-separated, so git never quotes or escapes them.
   const lockNow = readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8');
   if (/pnpmfileChecksum/.test(lockNow)) problems.push('pnpm-lock.yaml records a pnpmfile (pnpmfileChecksum)');
-  const ROOT_CONFIG = ['.npmrc', '.pnpmfile.cjs', '.pnpmfile.mjs', '.pnpmfile.js', '.pnpmfile.ts', 'pnpmfile.cjs', 'pnpmfile.mjs', 'pnpmfile.js'];
+  // Root files by listing the directory, so any spelling (`.PNPMFILE.CJS`) is found on every OS.
+  const rootConfig = readdirSync(root).filter((f) => PNPM_CONFIG_FILES.test(f));
   const paths = (...args) => git(...args).split('\0').filter(Boolean);
   if (fromFile) {
-    for (const f of ROOT_CONFIG) if (existsSync(join(root, f))) problems.push(`${f} present`);
+    for (const f of rootConfig) problems.push(`${f} present`);
   } else {
     const candidates = new Set(
       [
-        ...ROOT_CONFIG.filter((f) => existsSync(join(root, f))),
+        ...rootConfig,
         ...paths('ls-files', '-z', '--cached', '--others', '--exclude-standard'),
         ...paths('ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory'),
         ...paths('ls-tree', '-r', '-z', '--name-only', base),
@@ -466,6 +505,13 @@ async function guard(base, skill, mode) {
   if (skill && !fromFile) {
     // The guard reads the working tree; with --skill that must be exactly what gets pushed.
     if (git('status', '--porcelain', '-z').length) problems.push('uncommitted changes: commit first, then run the guard on the clean branch');
+    // skip-worktree / assume-unchanged hide a committed change from `git status`.
+    const hidden = paths('ls-files', '-v', '-z').filter((e) => /^(S|[a-z])/.test(e));
+    if (hidden.length) problems.push(`files marked skip-worktree or assume-unchanged: ${hidden.map((e) => e.slice(2)).join(', ')}`);
+    // Two tracked paths that differ only in case land on one file on Windows and macOS.
+    const byCase = new Map();
+    for (const f of paths('ls-files', '-z')) byCase.set(f.toLowerCase(), [...(byCase.get(f.toLowerCase()) ?? []), f]);
+    for (const same of byCase.values()) if (same.length > 1) problems.push(`paths differ only in case: ${same.join(', ')}`);
     // Self-learning limit (policy §9): only the running skill's own SKILL.md may change. Renames
     // count as a deletion plus an addition, so moving a process file away is seen too.
     const changed = [...paths('diff', '--name-only', '--no-renames', '-z', base), ...paths('ls-files', '-z', '--others', '--exclude-standard')];
@@ -475,13 +521,36 @@ async function guard(base, skill, mode) {
       lf(text)
         .replace(/^(const VERSION = ')\d+\.\d+\.\d+('; \/\/ released )\d{4}-\d\d-\d\d$/m, '$1<v>$2<d>')
         .replace(/^( {2}(?:linux|darwin|windows)_(?:amd64|arm64): ')[0-9a-f]{64}(',)$/gm, '$1<sha>$2');
+    const PIN = 'scripts/deps/osv-scanner.mjs';
     const pinOnly = (file) => {
-      if (mode !== 'update' || file !== 'scripts/deps/osv-scanner.mjs' || !existsSync(join(root, file))) return false;
+      if (mode !== 'update' || file !== PIN || !existsSync(join(root, file))) return false;
       return blankPin(readFileSync(join(root, file), 'utf8')) === blankPin(git('show', `${base}:${file}`));
     };
     for (const file of changed) {
       if (PROCESS_FILES.test(file) && file !== `.claude/skills/${skill}/SKILL.md` && !pinOnly(file)) {
         problems.push(`process file changed (propose it in the PR instead): ${file}`);
+      }
+    }
+    if (changed.includes(PIN) && pinOnly(PIN)) {
+      const problem = await pinProblem(readFileSync(join(root, PIN), 'utf8'), git('show', `${base}:${PIN}`));
+      if (problem) problems.push(problem);
+    }
+  }
+  // pnpm installs and runs the version in `packageManager`: an older one may not know
+  // minimumReleaseAge or trustPolicy at all. Only same-major, not lower, at least 14 days old.
+  const pm = (text) => /^\s*"packageManager":\s*"pnpm@(\d+\.\d+\.\d+)(?:\+[^"]*)?",?\s*$/m.exec(lf(text))?.[1];
+  const pmNow = pm(readFileSync(join(root, 'package.json'), 'utf8'));
+  const pmWas = pm(fromFile ? (existsSync(join(dirname(base), 'package.json')) ? readFileSync(join(dirname(base), 'package.json'), 'utf8') : '') : git('show', `${base}:package.json`));
+  if (pmWas || pmNow) {
+    if (!pmNow || !pmWas) problems.push(`packageManager unreadable or removed (${pmWas} → ${pmNow})`);
+    else if (pmNow !== pmWas) {
+      if (parseVersion(pmNow)[0] !== parseVersion(pmWas)[0] || compareVersions(pmNow, pmWas) < 0) problems.push(`packageManager pnpm ${pmWas} → ${pmNow}: only same-major upgrades`);
+      else {
+        try {
+          if (!isOld(await npmPublished('pnpm', pmNow))) problems.push(`packageManager pnpm ${pmNow} is younger than the cooldown`);
+        } catch (e) {
+          problems.push(`packageManager: ${e.message}`);
+        }
       }
     }
   }
