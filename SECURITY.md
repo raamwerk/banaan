@@ -711,6 +711,31 @@ Reviewed 2026-12-15 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
   dependencies are added only with exact versions, review and an entry in this section. Update it deliberately: copy a newer commit, review the diff, record the commit
   here.
 
+### Static analysis findings
+
+CodeQL alerts that are not exploitable here. They stay open for the maintainer to dismiss with
+this reasoning; alerts are never suppressed in code or in the CodeQL configuration. Assessed
+2026-12-17 (`code-scanning` skill).
+
+- **`js/missing-origin-check`**, alerts #3 (`apps/client/src/app/core/crypto/crypto.worker.ts`) and
+  #4 (`apps/client/src/app/core/import/kdbx-import.worker.ts`), the `message` listeners. Both are
+  **dedicated** module workers, created only by `apps/client/src/environments/worker.ts`
+  (`new Worker(…, { type: 'module' })`). A dedicated worker's global scope receives messages only
+  from the page that holds its `Worker` object; no other window, frame or origin can post to it,
+  and its `MessageEvent.origin` is empty, so an origin check would have nothing to compare. The
+  rule targets `window`/`SharedWorker`/`MessagePort` listeners that any origin can reach. The
+  crypto worker still accepts only allowlisted methods (§7). Reassess if either worker becomes a
+  `SharedWorker`, receives a `MessagePort` from elsewhere, or a `message` listener is added on a
+  `window`.
+- **`js/http-to-file-access`**, alert #8 in `scripts/deps/osv-scanner.mjs` (writing the downloaded
+  osv-scanner binary to its cache). Writing that download to disk is the script's purpose. The
+  bytes are written only after their SHA-256 matched the pinned value for the exact release asset;
+  the cache is a directory under the user's home, outside the repository and created with mode 0700 (on Windows the user profile's ACL applies), the file is created under a fresh
+  random name with an exclusive open (`wx`) and renamed into place, and the binary is verified
+  again right before it runs (supply chain, above). The URL is built from constants only.
+  Reassess if the download URL, file name or path ever depends on input, or if the hash check
+  before the write is removed.
+
 ## 11. Review log
 
 Internal reviews by the project's review agents (see CLAUDE.md). They do not replace an
@@ -720,6 +745,8 @@ independent audit.
 |---|---|---|---|
 | 2026-12-17 | `code-scanning` skill may dismiss documented CodeQL alerts with the maintainer's chat approval (skill §3a, §10 CodeQL bullet, policy §8/§11) | appsec-reviewer | Pass with findings, two rounds. Round 1: 5 Medium (PR-only alerts could be dismissed and unblock that PR; match by rule and path only; vague or bundled approval; relayed user text, subagents, resumed sessions; no technical limit on the token), 6 Low (shell quoting in the request, comment wording, length, merge-block wording, this section narrower than the skill, missing review rows). Round 2: 3 Low (Node option injection via a leading `-`, a failed body step still sending a stale request, unchecked alert number), 2 Info. All fixed: only alerts open on `main` with a numbered, merged entry and re-checked code; a dismissal-only question, High/Critical named by number; no approval from relayed text, subagents or resumed sessions; request built from validated argv, chained with `&&`, one file per alert. Residual risk (instructions only, the maintainer's token) recorded above; policy §8 asks for a read-only alerts token for unattended runs. |
 | 2026-12-17 | Same change | secrets-leak-guard | Pass. |
+| 2026-12-17 | `code-scanning`: CodeQL fixes in `dev-config.mjs`, `cf-setup.mjs` (file-system race), `csp-hashes.mjs` (script-tag regex), `release-age.mjs` (slash encoding); §10 "Static analysis findings" | appsec-reviewer | Pass with findings, two rounds: 4 Low and a nit, all fixed. L1: cf-setup's exclusive write could fail after `d1 create`, losing the new database id (now re-reads the config first and, on any change, leaves it alone and prints the id with recovery steps). L2: the overwrite of the local placeholder config had a read-then-write window as wide as `d1 create` (now microseconds; accepted for a one-time setup script). L3: dev-config generated an OPAQUE setup even when `.dev.vars` existed (now only after the exclusive open succeeds). L4: a failed write left an empty file that later runs would skip (now removed). Nit: the osv-scanner cache wording. CSP extraction verified to fail closed; generated CSP unchanged. |
+| 2026-12-17 | Same change | secrets-leak-guard | Pass; generated config and `.dev.vars` stay ignored and untracked. gitleaks not installed locally (CI runs it). |
 | 2026-12-16 | Protected `main` (required checks, CodeQL rule), commit-message step removed from the guard | secrets-leak-guard | Pass; gitleaks and the deployment-detail checks still run on every PR. |
 | 2026-12-16 | Dismissal of the Dependabot alerts for Android build tooling recorded in §9 and policy §11 | secrets-leak-guard | Pass. |
 | 2026-12-15 | `deps-audit`: xmldom 0.8.15 under `kdbxweb` (KDBX import parser) | crypto-auditor | Pass with findings: 2 Low, 2 Info. L1: 0.8 normalises line endings in unprotected values (accepted, §10 "Security overrides"; pinned by a test). L2: the override was workspace-wide and downgraded the direct 0.9.12 dependencies (now `kdbxweb>@xmldom/xmldom`). I3: tests never parsed KeePass-style XML (importer test added: CRLF, several protected fields incl. an empty one, entities, CDATA, astral characters, rejected inputs). I4: deep nesting now fails in kdbxweb instead of xmldom, still `invalid-file` (no action). Protected values, error handling and entity handling verified unchanged across 0.7.13/0.8.15. |

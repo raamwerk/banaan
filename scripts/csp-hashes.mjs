@@ -15,9 +15,11 @@ if (/<style[\s>]/i.test(html)) throw new Error('index.html contains an inline <s
 if (/\son[a-z]+\s*=/i.test(html)) throw new Error('index.html contains an inline event handler; CSP forbids it');
 
 const hashes = [];
-for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+// Tag names end like an HTML parser ends them (whitespace, `/` or `>`), and an end tag may carry
+// whitespace or junk before its `>` (`</script >`), so no inline script is hashed short.
+for (const m of html.matchAll(/<script(?=[\s/>])([^>]*)>([\s\S]*?)<\/script(?=[\s/>])[^>]*>/gi)) {
   const [, attrs, body] = m;
-  if (/\ssrc\s*=/.test(attrs)) continue;
+  if (/\ssrc\s*=/i.test(attrs)) continue;
   if (!body.trim()) continue;
   hashes.push(`'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`);
 }
