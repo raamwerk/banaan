@@ -279,3 +279,13 @@ or remove entries that turned out to be wrong or obsolete. Commit it on its own 
 - 2026-12-15: Maven alerts come from `android-deps.yml`, not from a lockfile. To see what pulls a
   package in, download the graph artifact of its latest run
   (`gh run download <run-id> -R <owner>/<repo>`); it lists every resolved package (and its `runtime`/`development` scope).
+- 2026-12-17: `@angular/build` and `@angular/cli` pin `vite` and `semver` exactly, so their
+  advisories are fixed by an Angular update (framework and tooling version numbers differ, e.g.
+  core 22.3.2 with build/cli 22.3.0; `angular-eslint` pins its own `semver`). When the installed CLI
+  is older than the target, `ng update` installs a temporary "latest 22" CLI, which fails here
+  (it cannot read `patches/`) and would ignore the cooldown anyway: run it as
+  `NG_DISABLE_VERSION_CHECK=1 pnpm ng update @angular/core@<v> @angular/cli@<v>`, then
+  `… ng update angular-eslint@<v> --allow-dirty`.
+- 2026-12-17: On Windows with `core.autocrlf=true`, `pnpm install` can leave `pnpm-workspace.yaml`
+  "modified" with an empty diff, and `ng update` then refuses the dirty tree. Check
+  `git diff --ignore-cr-at-eol` is empty, then `git checkout -- pnpm-workspace.yaml`.
