@@ -5,8 +5,9 @@
 # ecosystem.
 #
 # npm and Cargo are listed with `open-pull-requests-limit: 0`: no version updates, but their
-# security-update PRs still take the commit-message settings below. No scope in the prefix: it keeps
-# Dependabot's titles within the 72-character header limit (CONTRIBUTING.md). Never auto-merged.
+# security-update PRs still take the commit-message settings below. `include: scope` adds `deps` /
+# `deps-dev` (allowed scopes, CONTRIBUTING.md); the PR-title check skips the 72-character limit for
+# Dependabot's generated titles. Never auto-merged.
 version: 2
 
 updates:
@@ -22,6 +23,7 @@ updates:
         patterns: ['*']
     commit-message:
       prefix: ci
+      include: scope
 
   - package-ecosystem: npm
     directory: /
@@ -30,6 +32,7 @@ updates:
     open-pull-requests-limit: 0
     commit-message:
       prefix: build
+      include: scope
 
   - package-ecosystem: cargo
     directory: /apps/desktop/src-tauri
@@ -38,3 +41,4 @@ updates:
     open-pull-requests-limit: 0
     commit-message:
       prefix: build
+      include: scope

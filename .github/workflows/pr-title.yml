@@ -26,6 +26,8 @@ jobs:
         with:
           node-version-file: .node-version
       # The title is attacker-controlled text: pass it through env, never interpolate it into `run`.
+      # PR_AUTHOR exempts Dependabot's generated titles from the length limit only.
       - env:
           PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: node scripts/check-commits.mjs --title
