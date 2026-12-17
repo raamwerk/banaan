@@ -452,7 +452,7 @@ it is still inside the 14-day cooldown, policy §3), each with an assessment of
 whether and how Banaan is affected ([dependency policy](docs/dependency-policy.md) §6). Entries are
 added by the `deps-audit` skill or by hand, and removed once a fix is adopted.
 
-Reviewed 2026-12-15 (`deps-audit`, against the open Dependabot alerts, `pnpm audit` and osv-scanner).
+Reviewed 2026-12-17 (`deps-audit`, against the open Dependabot alerts, `pnpm audit` and osv-scanner).
 
 - **Android build tooling (Android Gradle Plugin 8.13.0 and its test platform), 54 Maven alerts.**
   Netty 4.1.110.Final and 4.1.93.Final (`netty-codec-http` 19 advisories, `netty-codec-http2` 9,
@@ -495,12 +495,6 @@ Reviewed 2026-12-15 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
   tests. Not in the APK (Android provides its own `org.json`) and those tests are not run by any
   workflow. Resolved when `@capacitor/android` moves to 20260719 or later. Its alert is
   dismissed along with the build-tool alerts above.
-- **css-what 8.0.0** ([GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4),
-  GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff; Medium): via `@angular/build` → `beasties` (critical-CSS
-  inlining at build time). Not reached at all: production sets `inlineCritical: false` and
-  development disables optimisation (`angular.json`), so beasties never runs; nothing ships. The fix,
-  8.1.0, was published 2026-12-02 and is inside the 14-day cooldown; it does not qualify for an
-  exception (Medium, build-only). Adopt it from 2026-12-16 (`pnpm update -r css-what`).
 - **serde_json 1.0.154** (RUSTSEC-2026-0649 "Deserializing RawValue from Map skips JSON
   validation", RUSTSEC-2026-0650 "Parsing Value from untrusted input can overflow stack",
   RUSTSEC-2026-0659 "Deserialization of `bool` in a map key can produce non-UTF-8 error message";
@@ -700,6 +694,7 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-12-17 | `deps-audit`: Angular 22.3 (`@angular/*` 22.3.2, `@angular/build`/`cli` 22.3.0, `angular-eslint` 22.8.0) for vite 8.3.8 and semver 7.8.6; §9 refreshed | secrets-leak-guard | Pass; all 152 new lockfile entries resolve from the public npm registry (integrity only, no tarball or git sources); generated config stays ignored. gitleaks not installed locally (CI runs it). |
 | 2026-12-16 | Protected `main` (required checks, CodeQL rule), commit-message step removed from the guard | secrets-leak-guard | Pass; gitleaks and the deployment-detail checks still run on every PR. |
 | 2026-12-16 | Dismissal of the Dependabot alerts for Android build tooling recorded in §9 and policy §11 | secrets-leak-guard | Pass. |
 | 2026-12-15 | `deps-audit`: xmldom 0.8.15 under `kdbxweb` (KDBX import parser) | crypto-auditor | Pass with findings: 2 Low, 2 Info. L1: 0.8 normalises line endings in unprotected values (accepted, §10 "Security overrides"; pinned by a test). L2: the override was workspace-wide and downgraded the direct 0.9.12 dependencies (now `kdbxweb>@xmldom/xmldom`). I3: tests never parsed KeePass-style XML (importer test added: CRLF, several protected fields incl. an empty one, entities, CDATA, astral characters, rejected inputs). I4: deep nesting now fails in kdbxweb instead of xmldom, still `invalid-file` (no action). Protected values, error handling and entity handling verified unchanged across 0.7.13/0.8.15. |
