@@ -186,13 +186,16 @@ A change is only proposed when all of these pass (skipped steps are named in the
    patched version) or, with `for`, a parent whose locked dependency on it is a fixed version that
    its npm manifest's declared range allows, while some version of that parent pulls in a
    vulnerable one on `main` (advisories looked up on github.com with `gh`; the guard fails if it
-   cannot). `packageManager` stays or moves to a same-major pnpm release past the cooldown. With
+   cannot). The root `package.json` is canonical JSON, its `devEngines` and `engines` unchanged,
+   and `packageManager` stays or moves to a same-major pnpm release past the cooldown. With
    `--skill`: the base is `origin/main`, the branch is `deps/<mode>`, the working tree is clean
-   (run it after committing; no skip-worktree or assume-unchanged files), no two tracked paths
+   (run it after committing; no skip-worktree or assume-unchanged files; the files it reads equal
+   `HEAD`), no two tracked paths
    differ only in case, `minimumReleaseAge` is unchanged, and no process file changed (renames
    included, names compared case-insensitively) other than the skill's own `SKILL.md` (and, in
    update mode, the `VERSION`/`SHA256` lines of the osv-scanner pin, nothing else in that file,
-   naming a newer osv-scanner release past the cooldown whose published SHA256SUMS match).
+   naming a newer, non-prerelease osv-scanner release with its release date, past the cooldown,
+   whose published SHA256SUMS match and whose assets have not changed within the cooldown).
 7. Reviews (`.claude/agents`): `secrets-leak-guard` on the staged diff before every commit;
    `crypto-auditor` for any change to a security-critical package; `appsec-reviewer` for a major
    update of a dependency that ships to users, a new override or a new cooldown exception;
