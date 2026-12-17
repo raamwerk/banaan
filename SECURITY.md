@@ -713,9 +713,10 @@ Reviewed 2026-12-15 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
 
 ### Static analysis findings
 
-CodeQL alerts that are not exploitable here. They stay open for the maintainer to dismiss with
-this reasoning; alerts are never suppressed in code or in the CodeQL configuration. Assessed
-2026-12-17 (`code-scanning` skill).
+CodeQL alerts that are not exploitable here. Each is dismissed only with the maintainer's approval
+(CodeQL bullet above), with a comment pointing to its entry; alerts are never suppressed in code or
+in the CodeQL configuration. If an entry's "Reassess if" condition comes true, reopen the alert.
+Assessed 2026-12-17 (`code-scanning` skill).
 
 - **`js/missing-origin-check`**, alerts #3 (`apps/client/src/app/core/crypto/crypto.worker.ts`) and
   #4 (`apps/client/src/app/core/import/kdbx-import.worker.ts`), the `message` listeners. Both are
@@ -726,7 +727,8 @@ this reasoning; alerts are never suppressed in code or in the CodeQL configurati
   rule targets `window`/`SharedWorker`/`MessagePort` listeners that any origin can reach. The
   crypto worker still accepts only allowlisted methods (§7). Reassess if either worker becomes a
   `SharedWorker`, receives a `MessagePort` from elsewhere, or a `message` listener is added on a
-  `window`.
+  `window`. **Dismissed 2026-12-17** (#3 and #4) as "false positive", with the maintainer's
+  approval in chat.
 - **`js/http-to-file-access`**, alert #8 in `scripts/deps/osv-scanner.mjs` (writing the downloaded
   osv-scanner binary to its cache). Writing that download to disk is the script's purpose. The
   bytes are written only after their SHA-256 matched the pinned value for the exact release asset;
@@ -734,7 +736,8 @@ this reasoning; alerts are never suppressed in code or in the CodeQL configurati
   random name with an exclusive open (`wx`) and renamed into place, and the binary is verified
   again right before it runs (supply chain, above). The URL is built from constants only.
   Reassess if the download URL, file name or path ever depends on input, or if the hash check
-  before the write is removed.
+  before the write is removed. **Dismissed 2026-12-17** (#8) as "won't fix" (intended and
+  mitigated), with the maintainer's approval in chat.
 
 ## 11. Review log
 
