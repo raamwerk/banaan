@@ -138,7 +138,9 @@ Work on the project itself rather than on features. Not listed in FEATURES.md.
 |---|---|---|
 | Independent external security audit | ⬜ | Required before trusting real secrets (README, SECURITY.md) |
 | Accessibility (WCAG 2.2 AA) | 🟡 | First audit 2026-11-10; open issues are tracked in [ACCESSIBILITY.md](ACCESSIBILITY.md) |
-| First real run of the dependency skills' PR flow | ⬜ | `deps-audit` and `deps-update` ([dependency-policy.md](docs/dependency-policy.md)) are tested locally; opening a PR has not been tried yet |
-| Scheduled dependency runs (Claude Code cloud scheduled tasks) | ⬜ | Schedule both skills |
+| First real run of the dependency skill's PR flow | ⬜ | The `deps` skill, audit and update modes ([dependency-policy.md](docs/dependency-policy.md)) are tested locally; opening a PR has not been tried yet |
+| Scheduled dependency runs (Claude Code cloud scheduled tasks) | ⬜ | Schedule `deps audit` and `deps update` |
 | Vulnerability scan in CI (`pnpm audit`, osv-scanner) | 💭 | The skills scan on schedule; a CI gate would also catch new advisories on every PR |
+| Dependency guard in CI | 💭 | Run `main`'s `release-age.mjs guard` in a CI job on `deps/*` PRs, so its result no longer depends on the agent that ran it (SECURITY.md §10) |
+| Wider dependency guard | 💭 | Also reject, in `deps` runs: `package.json` `scripts` changes (workspace lifecycle scripts run regardless of `allowBuilds`), non-exact `overrides` values, `tarball:`/git resolutions in the lockfile; consider `blockExoticSubdeps: true` under the guard |
 | gitleaks in the local workflow | ⬜ | Configured (`.gitleaks.toml`) and run in CI; not installed locally |

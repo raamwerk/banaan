@@ -450,7 +450,7 @@ all decrypted state on lock. JS cannot guarantee that copies made by the engine 
 Known vulnerabilities in dependencies that have no fixed version we can adopt yet (none exists, or
 it is still inside the 14-day cooldown, policy §3), each with an assessment of
 whether and how Banaan is affected ([dependency policy](docs/dependency-policy.md) §6). Entries are
-added by the `deps-audit` skill or by hand, and removed once a fix is adopted.
+added by the `deps` skill (either mode) or by hand, and removed once a fix is adopted.
 
 Reviewed 2026-12-17 (`deps-audit`, against the open Dependabot alerts, `pnpm audit` and osv-scanner).
 
@@ -488,7 +488,7 @@ Reviewed 2026-12-17 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
   These alerts are now `development`-scoped (§10, "Android dependency graph").
   *Alerts:* dismissed on 2026-12-16 as "tolerable risk", each with a comment pointing here.
   Dependabot can't update a dependency that no build file declares, so its security-update runs
-  for them failed (`dependency_not_found`). A new advisory opens a new alert, which `deps-audit`
+  for them failed (`dependency_not_found`). A new advisory opens a new alert, which the `deps` skill
   assesses again; when the AGP bump above lands, re-check the graph for anything left.
 - **org.json:json 20250517** ([GHSA-ghc9-756g-vrcv](https://github.com/advisories/GHSA-ghc9-756g-vrcv),
   Medium): `testImplementation` of `@capacitor/android`'s own library project, i.e. its JVM unit
@@ -521,12 +521,69 @@ Reviewed 2026-12-17 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
   releases are adopted only after a 14-day cooldown, enforced for npm by pnpm itself
   (`minimumReleaseAge`, which also checks the lockfile); `trustPolicy: no-downgrade` rejects
   releases with weaker publish provenance than earlier ones; vulnerabilities are found with
-  `pnpm audit` and a pinned, checksum-verified osv-scanner (npm and Cargo). The `deps-audit` and
-  `deps-update` skills (`.claude/skills/`) apply it and open pull requests; they never merge.
+  `pnpm audit` and a pinned, checksum-verified osv-scanner (npm and Cargo). The `deps` skill
+  (`.claude/skills/deps`) applies it in two modes, `audit` (vulnerabilities only) and `update`
+  (updates, then fixes or documents every vulnerability left), and opens pull requests; it never
+  merges.
   Exceptions to the cooldown are exact versions with a reason and an end date, and waive only the
   age check, never the trust policy: security fixes only for GitHub-reviewed, High/Critical
   advisories in shipped code (a fresh "fix" release is exactly what a hijacked maintainer account
   would publish), and the versions already locked when the policy started (expire 2026-11-20).
+  **Both modes may add a security exception (decided 2026-12-17).** Until then only the audit
+  skill could, to keep that power in the narrow run; with the skills merged, update mode must fix
+  what it finds too, and forcing it to leave a qualifying High/Critical fix for a separate run would
+  only delay the fix. One condition was added: the vulnerable version must already be on `main`,
+  so an update can never introduce an advisory and then fast-track its brand-new fix (it is
+  dropped instead). Until now the conditions were only instructions; `release-age.mjs guard` now
+  checks them mechanically and fails closed:
+  - *Canonical `pnpm-workspace.yaml`:* pnpm reads the file as YAML, the guard as text, and YAML
+    offers many spellings of one setting (lone CRs as line breaks, escaped or quoted keys, flow
+    lists, anchors, tags). The guard therefore accepts only a plain form both read alike: the
+    known top-level keys (`packages`, `allowBuilds`, `minimumReleaseAge`,
+    `minimumReleaseAgeExclude`, `trustPolicy`, `overrides`, `patchedDependencies`), each once; no
+    lone CR, tab, BOM, Unicode line break, double quote or backslash; no anchors, aliases, tags,
+    flow collections, block scalars or complex keys; and `minimumReleaseAgeExclude` as `[]` or a
+    plain block list; `allowBuilds` is read just as strictly (only `  name: true|false` lines, each
+    name once; YAML's `True`/`TRUE`/`'true'` and items after a blank line or comment no longer slip
+    past). This also protects the guard's older checks (registry, escape hatches), which an escaped
+    key could previously slip past. A new top-level key needs a reviewed change to the guard's list.
+  - *Other pnpm configuration:* a root `.pnpmfile.cjs`/`.mjs` runs on every install, and its
+    `updateConfig` hook can switch the cooldown or trust policy off without `pnpm config get`
+    showing it. The guard therefore rejects any `.npmrc` or pnpmfile (tracked, untracked or
+    ignored; at the root from a directory listing, elsewhere as git lists it; names compared
+    case-insensitively, because pnpm on Windows and macOS loads `.PNPMFILE.CJS` too) that appears,
+    changes or disappears, and a `pnpmfileChecksum` in `pnpm-lock.yaml`; these files, and nested
+    `pnpm-workspace.yaml` files, are also process files the skill may not touch.
+  - *`packageManager`:* pnpm installs and runs the version `package.json` names (also through
+    `devEngines.packageManager`), and an older one may not know `minimumReleaseAge` or
+    `trustPolicy` at all. The root `package.json` must be canonical JSON (2-space, no duplicate
+    keys or escaped key names, which JSON parsers resolve differently from a text match), its
+    `devEngines` and `engines` may not change, and `packageManager` may only move to a same-major
+    pnpm release past the cooldown, never be removed or name another tool.
+  - *`minimumReleaseAge` bounds:* a huge value (around 1.5e14 minutes) overflows inside pnpm 12
+    and switches the cooldown off while the diff looks like a stricter setting. The guard accepts
+    only safe integers up to one year (525600), and with `--skill` no change at all.
+  - *Exceptions:* a new entry is a release (no prerelease) that the branch's lockfile installs,
+    alone under a `# security fix <GHSA id>[ for <package>], …` comment whose GHSA GitHub
+    (github.com, via `gh`) has reviewed, not withdrawn and rated High or Critical, and which names
+    the npm package; `main`'s lockfile must hold a vulnerable version of that package. A direct
+    entry must be patched (same major, at or above a first patched version, outside the vulnerable
+    ranges). A parent (`for <package>`) must, according to the branch's lockfile, depend directly
+    on a fixed version of the package, and some version of it must pull a vulnerable one in on
+    `main`; deeper chains are not excepted. The branch's lockfile is written by the agent the guard
+    checks (and `pnpm install --frozen-lockfile` trusts its snapshot dependencies), so the parent's
+    manifest on the npm registry must also declare the package, in a range the locked version
+    meets, and the lockfile reader fails on any key it cannot read.
+  - Every new exception gets its own commit, is flagged at the top of the PR and is reviewed by
+    `appsec-reviewer`.
+
+  **Residual risk:** the guard cannot check that the code ships to users, that the version is the
+  smallest fix, or that a parent's new release contains nothing else; the reviewer and the
+  maintainer check those. Environment variables are not part of the repository and are not
+  checked. The guard runs inside the agent's own session, against its local `origin/main` ref, so
+  it bounds a misled agent that follows its instructions, not one that skips the guard; the PR
+  review is the final control (a CI job running `main`'s guard on `deps/*` PRs would close that gap
+  and is on the roadmap).
 - **Gradle wrapper (Android build):** `gradlew` downloads the Gradle distribution named in
   `apps/mobile/android/gradle/wrapper/gradle-wrapper.properties` and runs it. The download is
   pinned with `distributionSha256Sum`, so a tampered or substituted archive fails the build instead
@@ -572,8 +629,22 @@ Reviewed 2026-12-17 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
     branch cannot weaken its own checks. Learnings may not suppress advisories (accepted only via
     §9), and `release-age.mjs guard` mechanically rejects a lowered cooldown, a changed trust
     policy, added escape hatches, new `allowBuilds` entries, registry or `.npmrc` changes,
-    versionless exceptions, exceptions added by `deps-update`, and process-file edits beyond the
-    skill's own `SKILL.md`.
+    versionless or unparseable exceptions, new exceptions that do not pass the checks above, and
+    process-file edits beyond the skill's own `SKILL.md` (update mode may also move the
+    osv-scanner pin's version and checksums: with those blanked out the file must equal `main`'s
+    byte for byte, and the new pin must name a newer osv-scanner release, not a prerelease or
+    draft, past the cooldown, with the release date in its comment, whose
+    `osv-scanner_SHA256SUMS` asset, fetched from github.com, has exactly those checksums; because
+    releases are mutable, that asset and every pinned binary must also be unchanged for the whole
+    cooldown).
+    Renames count as a deletion plus an addition, paths are read NUL-separated so git never
+    quotes them, and process paths match case-insensitively (git on Windows and macOS checks
+    `.CLAUDE/x` out into the real `.claude/`). With `--skill` it also requires `origin/main` as
+    the base, a `deps/<mode>` branch, a clean working tree with no file marked skip-worktree or
+    assume-unchanged, the files it reads byte-equal to `HEAD` (`git hash-object`, so a stale
+    stat cache cannot hide an edit either; what it checks is what is committed), and no two
+    tracked paths that differ only in case, and rejects malformed arguments. Self-updates are limited to the Learnings and the steps the
+    run carried out.
   - *Scanner integrity:* osv-scanner is pinned by version and SHA-256 (taken from its release's
     checksum file, so it protects against later tampering, not a compromised release), cached
     outside the repo in a user-only directory, and re-verified right before each run.
@@ -662,7 +733,7 @@ Reviewed 2026-12-17 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
   because a sole maintainer can't approve their own PRs; add one when there is a second maintainer.
 - **Dependabot and CodeQL** (free GitHub features). Dependabot version updates cover only GitHub
   Actions, with the policy's 14-day cooldown and a grouped PR; npm and Cargo updates stay with
-  `deps-update` (`ng update`, families, crypto-package rules, guard, and an age check for every
+  `deps update` (`ng update`, families, crypto-package rules, guard, and an age check for every
   crate: Dependabot's cooldown does not cover indirect dependencies, and a Cargo update pulled in
   crates younger than 14 days). Security alerts and
   security-update PRs cover every ecosystem; Dependabot does not delay security updates, so such a
@@ -740,6 +811,13 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-12-17 | `deps-audit` + `deps-update` merged into one `deps` skill (audit/update modes); both modes may add security cooldown exceptions; `release-age.mjs guard` reworked; policy, CLAUDE.md and docs | appsec-reviewer | Fail, then fixed: 1 High, 2 Medium, 5 Low, Info. H1: the exclude block was read line by line, so flow lists, items at the key's indent or a blank line hid new entries (now a strict reader that fails on any other form). M1: any High GHSA justified any entry (now one entry per comment; the GHSA must name the npm package, the version must be patched and `main` must be affected). M2: update mode could introduce an advisory and fast-track its fix (now dropped; exceptions only for advisories already on `main`, checked against `main`'s lockfile). L1 a valueless `--skill` skipped the process-file check, L2 a file base with `--skill` compared a file with itself, L3 the mode was not tied to the branch, L4 `gh` followed `GH_HOST`: all fixed (strict arguments, base must be `origin/main`, branch `deps/<mode>`, `--hostname github.com`). L5 self-updates limited to the Learnings and the steps a run carried out. Info: section references, modes table, line length fixed; the grandfathered-group flag dropped (group expired 2026-11-20). Fixes tested against scratch workspaces for every bypass. |
+| 2026-12-17 | Same change, re-review of the fixes | appsec-reviewer | Fail, then fixed: 1 High, 1 Medium, 3 Low. H1: pnpm reads `pnpm-workspace.yaml` as YAML and the guard as text, so a lone CR or an escaped key (`"minimumReleaseAge\x45xclude"`, also `registry`, `allowBuilds`, `dangerouslyAllowAllBuilds`) hid settings from every text check, older ones included (now a canonical form with an allowlist of top-level keys, §10). M1: `for <package>` accepted any parent (now it must depend directly on a fixed version on the branch and pull a vulnerable one in on `main`). L1 the policy overstated the guard (reworded; prereleases rejected), L2 SECURITY.md overstated the reader (reworded), L3 override selectors in the lockfile counted as installed (now only `packages:`/`snapshots:`; entries must also be installed on the branch). All the reviewer's bypass cases now fail the guard. |
+| 2026-12-17 | Same change, third pass | appsec-reviewer | Fail, then fixed: 2 High, 1 Medium, 3 Low, all in or next to the guard. H1: a root `.pnpmfile.mjs`/`.cjs` (`updateConfig` hook) switched the cooldown off unseen (now any `.npmrc`/pnpmfile appearing or changing, or a `pnpmfileChecksum`, fails; also process files). H2: the `allowBuilds` check stopped at blank lines and column-0 comments and only knew lowercase `true` (now a strict reader). M1: the parent check trusted agent-written lockfile snapshots (now confirmed against the registry manifest's declared range; unreadable lockfile keys fail). L1 indented anchors/tags passed the canonical check, L2 an untracked `.npmrc` passed without `--skill`, L3 doc overstatements: fixed. Info: the guard runs in the agent's own session; a CI job running `main`'s guard on `deps/*` PRs is on the roadmap. Every case re-tested in scratch workspaces, including a genuine parent exception that must pass. |
+| 2026-12-17 | Same change, fourth pass | appsec-reviewer | Fail, then fixed: 1 High, 2 Medium, 3 Low (3 older guard gaps). H1: a huge `minimumReleaseAge` (~1.5e14) overflows in pnpm 12 and turns the cooldown off, and the guard only rejected lower values (now at most one year, unchanged with `--skill`). M1: renames and git-quoted non-ASCII paths escaped the process-file check (now `--no-renames -z`). M2: an added `++ …` line in `osv-scanner.mjs` looked like a diff header and passed the pin-only allowance (now byte-identical to `main` with version and checksums blanked). L1 ignored `.npmrc`/pnpmfiles were not seen (now root names checked directly and ignored files listed), L2 the guard read the working tree, not what is pushed (now a clean tree is required with `--skill`). L3 (`package.json` scripts, override values, exotic resolutions) is on the roadmap. Info: forced failures now use an explicit `die()`; grandfathered exceptions marked expired in the policy. Re-tested in fresh scratch clones on `deps/*` branches. |
+| 2026-12-17 | Same change, fifth pass (re-review of the fourth-pass fixes and the CodeQL fix) | appsec-reviewer | Fail, then fixed: 1 Medium, 3 Low; every fourth-pass fix re-verified. M1: process-file and pnpm-config checks were case-sensitive, so `.CLAUDE/…` (checked out into `.claude/` on Windows/macOS) or `.PNPMFILE.CJS` (loaded by pnpm there, missed on Linux) passed (now case-insensitive, root config from a directory listing, case-colliding tracked paths rejected). L1: skip-worktree/assume-unchanged hid a committed loosening from the clean-tree check (now rejected). L2: the osv-scanner pin allowance checked form, not content (now newer release, past the cooldown, checksums equal to its SHA256SUMS). L3: `packageManager` unchecked (now same-major, past the cooldown, not removed). Info: git `maxBuffer` raised to 256 MiB. Each case re-tested in fresh scratch clones on `deps/*` branches, including a genuine pin move to osv-scanner 2.7.1. |
+| 2026-12-17 | Same change, sixth pass (re-review of the fifth-pass fixes) | appsec-reviewer | Pass with findings, then fixed: 1 Medium, 1 Low, 5 Info; the other fifth-pass fixes held. M1: `packageManager` was read with a first-match regex, but pnpm uses the last duplicate key, decodes escaped key names and also honours `devEngines.packageManager`, so an old pnpm (no cooldown) could be selected (now canonical `package.json`, value from the parsed object, `devEngines`/`engines` unchanged). L1: osv-scanner releases are mutable and the pin check used only `published_at` (now also not a prerelease or draft, and the SHA256SUMS asset and every pinned binary unchanged for the cooldown). Info: pin date compared with the release date; Windows assets matched with `.exe` exactly; network errors reported instead of thrown; with `--skill` the files read must be byte-equal to `HEAD`; §11 counts and row order corrected. Re-tested in fresh scratch clones on `deps/*` branches. |
+| 2026-12-17 | Same change | secrets-leak-guard | Pass; no secrets or deployment details. gitleaks not installed locally (CI runs it). |
 | 2026-12-17 | `code-scanning` skill may dismiss documented CodeQL alerts with the maintainer's chat approval (skill §3a, §10 CodeQL bullet, policy §8/§11) | appsec-reviewer | Pass with findings, two rounds. Round 1: 5 Medium (PR-only alerts could be dismissed and unblock that PR; match by rule and path only; vague or bundled approval; relayed user text, subagents, resumed sessions; no technical limit on the token), 6 Low (shell quoting in the request, comment wording, length, merge-block wording, this section narrower than the skill, missing review rows). Round 2: 3 Low (Node option injection via a leading `-`, a failed body step still sending a stale request, unchecked alert number), 2 Info. All fixed: only alerts open on `main` with a numbered, merged entry and re-checked code; a dismissal-only question, High/Critical named by number; no approval from relayed text, subagents or resumed sessions; request built from validated argv, chained with `&&`, one file per alert. Residual risk (instructions only, the maintainer's token) recorded above; policy §8 asks for a read-only alerts token for unattended runs. |
 | 2026-12-17 | Same change | secrets-leak-guard | Pass. |
 | 2026-12-17 | `code-scanning`: CodeQL fixes in `dev-config.mjs`, `cf-setup.mjs` (file-system race), `csp-hashes.mjs` (script-tag regex), `release-age.mjs` (slash encoding); §10 "Static analysis findings" | appsec-reviewer | Pass with findings, two rounds: 4 Low and a nit, all fixed. L1: cf-setup's exclusive write could fail after `d1 create`, losing the new database id (now re-reads the config first and, on any change, leaves it alone and prints the id with recovery steps). L2: the overwrite of the local placeholder config had a read-then-write window as wide as `d1 create` (now microseconds; accepted for a one-time setup script). L3: dev-config generated an OPAQUE setup even when `.dev.vars` existed (now only after the exclusive open succeeds). L4: a failed write left an empty file that later runs would skip (now removed). Nit: the osv-scanner cache wording. CSP extraction verified to fail closed; generated CSP unchanged. |
