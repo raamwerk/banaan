@@ -391,7 +391,8 @@ async function guard(base, skill, mode) {
     if (fromFile || !main || at(base) !== main) die('base (with --skill it must be origin/main)', base);
     // The mode decides what may change (the osv-scanner pin), so it must match the branch.
     const branch = git('rev-parse', '--abbrev-ref', 'HEAD').trim();
-    if (!new RegExp(`^deps/${mode}(-\\d{8})?$`).test(branch)) die(`branch for --mode ${mode}`, branch);
+    const BRANCHES = { audit: /^deps\/audit(-\d{8})?$/, update: /^deps\/update(-\d{8})?$/ };
+    if (!BRANCHES[mode].test(branch)) die(`branch for --mode ${mode}`, branch);
   } else if (mode !== undefined) die('mode (only with --skill)', mode);
   const before = lf(fromFile ? readFileSync(base, 'utf8') : git('show', `${base}:pnpm-workspace.yaml`));
   const problems = canonicalProblems(workspace);
