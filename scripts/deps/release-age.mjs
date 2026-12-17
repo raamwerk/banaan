@@ -57,7 +57,7 @@ const ghApi = (path, jq) => execFileSync('gh', ['api', path, '--jq', jq], { enco
 async function npmPublished(name, version) {
   check(name, NPM_NAME, 'npm package name');
   check(version, SEMVER, 'version');
-  const doc = await json(`https://registry.npmjs.org/${name.replace('/', '%2F')}`);
+  const doc = await json(`https://registry.npmjs.org/${name.replaceAll('/', '%2F')}`);
   // `time` also has keys such as "created" and "modified": only accept a real, published version.
   if (!doc.versions?.[version] || !doc.time?.[version]) throw new Error(`npm: ${name}@${version} is not a published version`);
   return doc.time[version];
