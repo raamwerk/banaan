@@ -32,6 +32,10 @@ overrides:
   '@capacitor/cli>tar': 8.0.4
   # security: GHSA-wh4c-j3r5-mjhp, GHSA-27p8-2357-5qqv and 13 more (@xmldom/xmldom via kdbxweb 2.1.1, which allows only ^0.7.4); remove when kdbxweb pulls >= 0.8.15
   kdbxweb>@xmldom/xmldom: 0.8.15
+  # security: GHSA-rwwr-mcmf-whxp (plist via @capacitor/cli 8.6.0, native-run and simple-plist, which allow only ^3); remove when all three pull >= 5.0.1
+  '@capacitor/cli>plist': 5.0.1
+  native-run>plist: 5.0.1
+  simple-plist>plist: 5.0.1
 
 patchedDependencies:
   kdbxweb@2.1.1: patches/kdbxweb@2.1.1.patch

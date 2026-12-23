@@ -435,3 +435,9 @@ obsolete. Commit it on its own and list it under **Skill self-updates** with the
 - 2026-12-17: On Windows with `core.autocrlf=true`, `pnpm install` can leave `pnpm-workspace.yaml`
   "modified" with an empty diff, and `ng update` then refuses the dirty tree. Check
   `git diff --ignore-cr-at-eol` is empty, then `git checkout -- pnpm-workspace.yaml`.
+- 2026-12-23: PRs are squash-merged, so `git merge-base --is-ancestor` never recognises a merged
+  `deps/*` branch. Compare the branch tip with `head.sha` of its merged PR
+  (`gh api "repos/<slug>/pulls?state=all&head=<owner>:<branch>"`), and check `git ls-remote --heads`:
+  merged branches are deleted on GitHub while a stale `origin/<branch>` ref stays behind locally.
+- 2026-12-23: Actions job logs contain escape sequences, which `gh api` refuses to print: use
+  `gh api --allow-escape-sequences repos/<slug>/actions/jobs/<id>/logs` and strip them with `sed`.

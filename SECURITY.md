@@ -452,15 +452,16 @@ it is still inside the 14-day cooldown, policy §3), each with an assessment of
 whether and how Banaan is affected ([dependency policy](docs/dependency-policy.md) §6). Entries are
 added by the `deps` skill (either mode) or by hand, and removed once a fix is adopted.
 
-Reviewed 2026-12-17 (`deps-audit`, against the open Dependabot alerts, `pnpm audit` and osv-scanner).
+Reviewed 2026-12-23 (`deps audit`, against the open Dependabot alerts, `pnpm audit` and osv-scanner).
 
-- **Android build tooling (Android Gradle Plugin 8.13.0 and its test platform), 54 Maven alerts.**
+- **Android build tooling (Android Gradle Plugin 8.13.0 and its test platform), 55 Maven alerts.**
   Netty 4.1.110.Final and 4.1.93.Final (`netty-codec-http` 19 advisories, `netty-codec-http2` 9,
   `netty-handler` 7, `netty-codec` 3, `netty-common` 2, `netty-handler-proxy` 1, e.g.
   [GHSA-c4c3-7fpv-j4q5](https://github.com/advisories/GHSA-c4c3-7fpv-j4q5)), Bouncy Castle 1.79
   (`bcprov-jdk18on`: [GHSA-9pwp-9qqc-pr26](https://github.com/advisories/GHSA-9pwp-9qqc-pr26),
   [GHSA-574f-3g2m-x479](https://github.com/advisories/GHSA-574f-3g2m-x479), GHSA-qp49-qgx5-5m26,
-  GHSA-p93r-85wp-75v3, GHSA-c3fc-8qff-9hwx; `bcpkix-jdk18on`: GHSA-wg6q-6289-32hp), Guava
+  GHSA-p93r-85wp-75v3, GHSA-c3fc-8qff-9hwx,
+  [GHSA-cggx-vw4r-j93f](https://github.com/advisories/GHSA-cggx-vw4r-j93f); `bcpkix-jdk18on`: GHSA-wg6q-6289-32hp), Guava
   33.3.1-jre and 32.0.1-jre ([GHSA-xxph-c9ww-hj94](https://github.com/advisories/GHSA-xxph-c9ww-hj94)),
   protobuf-java/-kotlin 3.24.4 ([GHSA-735f-pc8j-v9w8](https://github.com/advisories/GHSA-735f-pc8j-v9w8)),
   commons-compress 1.21 (GHSA-4g9r-vxhx-9pgx, GHSA-4265-ccf5-phj5), jose4j 0.9.5
@@ -490,21 +491,22 @@ Reviewed 2026-12-17 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
   Dependabot can't update a dependency that no build file declares, so its security-update runs
   for them failed (`dependency_not_found`). A new advisory opens a new alert, which the `deps` skill
   assesses again; when the AGP bump above lands, re-check the graph for anything left.
+  *New since then (2026-12-23):* GHSA-cggx-vw4r-j93f (High, `bcprov-jdk18on` < 1.85: RSA PKCS#1
+  verification skips the last two hash bytes in one encoding), alert 114, `development` scope, still
+  open. Same package, path and assessment as the other Bouncy Castle advisories above: build-time
+  only, not in the APK, and Banaan's own code does not call Bouncy Castle.
 - **org.json:json 20250517** ([GHSA-ghc9-756g-vrcv](https://github.com/advisories/GHSA-ghc9-756g-vrcv),
   Medium): `testImplementation` of `@capacitor/android`'s own library project, i.e. its JVM unit
   tests. Not in the APK (Android provides its own `org.json`) and those tests are not run by any
   workflow. Resolved when `@capacitor/android` moves to 20260719 or later. Its alert is
   dismissed along with the build-tool alerts above.
-- **serde_json 1.0.154** (RUSTSEC-2026-0649 "Deserializing RawValue from Map skips JSON
-  validation", RUSTSEC-2026-0650 "Parsing Value from untrusted input can overflow stack",
-  RUSTSEC-2026-0659 "Deserialization of `bool` in a map key can produce non-UTF-8 error message";
-  no GHSA, no severity): via `tauri`, `tauri-utils`, `tauri-runtime`. The desktop shell parses
-  JSON from its own bundled frontend over Tauri IPC and its own build-time config, not from third
-  parties; Banaan's own Rust code uses neither `serde_json` nor `RawValue` and defines no Tauri
-  commands. The worst case from our own frontend is a stack overflow, i.e. a crash. Fixes 1.0.156 and
-  1.0.157 were published 2026-12-06/07, inside the cooldown, and an unreviewed RUSTSEC advisory
-  does not qualify for an exception. Adopt 1.0.157 from 2026-12-21
-  (`cargo update -p serde_json --precise 1.0.157`).
+- **hono 4.13.16** ([GHSA-fchq-xxfc-3c5m](https://github.com/advisories/GHSA-fchq-xxfc-3c5m), Low):
+  direct dependency of `apps/server`, shipped. The AWS Lambda and Lambda@Edge adapters build the
+  request URL from an unchecked `Host` header, so a client can change the path Hono routes on. Not
+  reachable: the server is a Cloudflare Worker and imports neither `hono/aws-lambda` nor
+  `hono/lambda-edge`; the request URL comes from the Workers runtime. The fix, 4.13.26, was published
+  2026-12-12, inside the cooldown, and a Low advisory does not qualify for an exception. Adopt
+  4.13.26 from 2026-12-26 13:21 UTC (alerts 115 and 117).
 - **glib 0.18.5** ([GHSA-wrw7-89jp-8q8g](https://github.com/advisories/GHSA-wrw7-89jp-8q8g),
   RUSTSEC-2024-0429, Medium, unsound `VariantStrIter`): via `gtk` 0.18 → `tauri`, `wry`, `tao`,
   `muda`, only on Linux. The shipped desktop app is Windows-only (`desktop.yml`), where glib is not
@@ -679,6 +681,14 @@ Reviewed 2026-12-17 (`deps-audit`, against the open Dependabot alerts, `pnpm aud
     required; `.node-version` is 24).
   - `ws` 8.23.1 for `miniflare` only (`miniflare>ws`), which pins 8.21.0
     (GHSA-37g9-w4hg-h9qr). Dev and test only (`wrangler dev`, worker tests).
+  - `plist` 5.0.1 for `@capacitor/cli`, `native-run` and `simple-plist` (its only consumers), which
+    allow only `^3` (GHSA-rwwr-mcmf-whxp, High: a small binary plist exhausts memory). Build-time
+    only: the Capacitor CLI calls it for iOS projects and devices, which Banaan does not have, but
+    also loads it (without calling it) in `cap sync android`. The
+    advisory covers everything below 5.0.1, although 3.1.1 has no binary parser at all; we override
+    anyway so the finding is resolved rather than argued away. The override crosses two majors (5.x
+    is ESM-only, loaded through Node's `require()` of ES modules, Node 24). Checked by loading the
+    CLI, `native-run` and `simple-plist` modules that use it and round-tripping an XML plist.
 - Build scripts of dependencies are denied by default (pnpm `allowBuilds`); only `workerd`
   (Cloudflare's runtime binary) is allowed.
 - Patched dependencies are recorded in `patches/` and are reviewable: `kdbxweb` gets only a
@@ -811,6 +821,8 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-12-23 | `deps audit`: `plist` 5.0.1 override (`@capacitor/cli`, `native-run`, `simple-plist`), pnpm 12.10.0, domutils 4.1.2, parse5 8.1.1, serde_json 1.0.157; §9 refreshed (hono, Bouncy Castle) | appsec-reviewer | Pass with findings: 1 Low, 3 Info. L1: these review rows were missing (added). I1: `cap sync android` also loads `plist` (noted in §10; `android.yml` run on the branch or listed as a manual check). I2: `<data>` values parse to `Uint8Array` in 5.x, which only matters to native-run's iOS device code (not used, no action). I3: the hono cooldown ends at 13:21 UTC (noted in §9). Override scope and ESM interop, lockfile sources, integrity hashes and ages verified; nothing from `plist` ships. |
+| 2026-12-23 | Same change | secrets-leak-guard | Pass; lockfile entries carry only registry integrity hashes, generated config stays ignored. gitleaks not installed locally (CI runs it). |
 | 2026-12-17 | `deps-audit` + `deps-update` merged into one `deps` skill (audit/update modes); both modes may add security cooldown exceptions; `release-age.mjs guard` reworked; policy, CLAUDE.md and docs | appsec-reviewer | Fail, then fixed: 1 High, 2 Medium, 5 Low, Info. H1: the exclude block was read line by line, so flow lists, items at the key's indent or a blank line hid new entries (now a strict reader that fails on any other form). M1: any High GHSA justified any entry (now one entry per comment; the GHSA must name the npm package, the version must be patched and `main` must be affected). M2: update mode could introduce an advisory and fast-track its fix (now dropped; exceptions only for advisories already on `main`, checked against `main`'s lockfile). L1 a valueless `--skill` skipped the process-file check, L2 a file base with `--skill` compared a file with itself, L3 the mode was not tied to the branch, L4 `gh` followed `GH_HOST`: all fixed (strict arguments, base must be `origin/main`, branch `deps/<mode>`, `--hostname github.com`). L5 self-updates limited to the Learnings and the steps a run carried out. Info: section references, modes table, line length fixed; the grandfathered-group flag dropped (group expired 2026-11-20). Fixes tested against scratch workspaces for every bypass. |
 | 2026-12-17 | Same change, re-review of the fixes | appsec-reviewer | Fail, then fixed: 1 High, 1 Medium, 3 Low. H1: pnpm reads `pnpm-workspace.yaml` as YAML and the guard as text, so a lone CR or an escaped key (`"minimumReleaseAge\x45xclude"`, also `registry`, `allowBuilds`, `dangerouslyAllowAllBuilds`) hid settings from every text check, older ones included (now a canonical form with an allowlist of top-level keys, §10). M1: `for <package>` accepted any parent (now it must depend directly on a fixed version on the branch and pull a vulnerable one in on `main`). L1 the policy overstated the guard (reworded; prereleases rejected), L2 SECURITY.md overstated the reader (reworded), L3 override selectors in the lockfile counted as installed (now only `packages:`/`snapshots:`; entries must also be installed on the branch). All the reviewer's bypass cases now fail the guard. |
 | 2026-12-17 | Same change, third pass | appsec-reviewer | Fail, then fixed: 2 High, 1 Medium, 3 Low, all in or next to the guard. H1: a root `.pnpmfile.mjs`/`.cjs` (`updateConfig` hook) switched the cooldown off unseen (now any `.npmrc`/pnpmfile appearing or changing, or a `pnpmfileChecksum`, fails; also process files). H2: the `allowBuilds` check stopped at blank lines and column-0 comments and only knew lowercase `true` (now a strict reader). M1: the parent check trusted agent-written lockfile snapshots (now confirmed against the registry manifest's declared range; unreadable lockfile keys fail). L1 indented anchors/tags passed the canonical check, L2 an untracked `.npmrc` passed without `--skill`, L3 doc overstatements: fixed. Info: the guard runs in the agent's own session; a CI job running `main`'s guard on `deps/*` PRs is on the roadmap. Every case re-tested in scratch workspaces, including a genuine parent exception that must pass. |
