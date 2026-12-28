@@ -47,7 +47,8 @@ let argonInstalled = false;
 function installArgon2(): void {
   if (argonInstalled) return;
   kdbxweb.CryptoEngine.setArgon2Impl(async (password, salt, memory, iterations, length, parallelism, type, version) => {
-    if (version !== 0x13 && version !== 0x10) throw new KdbxImportError('unsupported');
+    // hash-wasm only computes Argon2 v1.3; accepting 0x10 would derive a wrong key and blame the password.
+    if (version !== 0x13) throw new KdbxImportError('unsupported');
     // KeePass memory is in bytes; kdbxweb passes KiB here.
     if (memory > 1024 * 1024 || iterations > 1000 || parallelism > 64) throw new KdbxImportError('unsupported');
     const args = {

@@ -1,3 +1,4 @@
+import { argon2Sync } from 'node:crypto';
 import * as kdbxweb from 'kdbxweb';
 import { describe, expect, it } from 'vitest';
 import { importKdbx, KdbxImportError } from './kdbx';
@@ -57,6 +58,26 @@ describe('KDBX import', () => {
   it('imports KDBX 3.1', { timeout: 60_000 }, async () => {
     const { items } = await importKdbx(await makeDb('pw', 'aes', 3), 'pw');
     expect(items).toHaveLength(3);
+  });
+
+  // The databases above are written with the same Argon2 that reads them, so a consistently wrong
+  // build would still pass. Compare with an independent implementation (Node's OpenSSL) as well.
+  it.each(['argon2d', 'argon2id'] as const)('derives the same key as OpenSSL (%s)', async (kdf) => {
+    await makeDb('pw');
+    const { Argon2TypeArgon2d, Argon2TypeArgon2id } = kdbxweb.CryptoEngine;
+    const password = new Uint8Array(32).map((_, i) => i * 7);
+    const salt = new Uint8Array(32).map((_, i) => 255 - i);
+    const type = kdf === 'argon2id' ? Argon2TypeArgon2id : Argon2TypeArgon2d;
+    const actual = await kdbxweb.CryptoEngine.argon2(password.buffer, salt.buffer, 1024, 3, 32, 2, type, 0x13);
+    const expected = argon2Sync(kdf, { message: password, nonce: salt, memory: 1024, passes: 3, parallelism: 2, tagLength: 32 });
+    expect(Buffer.from(actual).toString('hex')).toBe(expected.toString('hex'));
+  });
+
+  it('refuses Argon2 v1.0 instead of deriving a wrong key', async () => {
+    await makeDb('pw');
+    const { argon2, Argon2TypeArgon2d } = kdbxweb.CryptoEngine;
+    const bytes = new ArrayBuffer(32);
+    await expect(argon2(bytes, bytes, 1024, 2, 32, 1, Argon2TypeArgon2d, 0x10)).rejects.toMatchObject({ kind: 'unsupported' });
   });
 
   it('rejects a wrong password', { timeout: 60_000 }, async () => {

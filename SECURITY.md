@@ -452,7 +452,7 @@ it is still inside the 14-day cooldown, policy §3), each with an assessment of
 whether and how Banaan is affected ([dependency policy](docs/dependency-policy.md) §6). Entries are
 added by the `deps` skill (either mode) or by hand, and removed once a fix is adopted.
 
-Reviewed 2026-12-23 (`deps audit`, against the open Dependabot alerts, `pnpm audit` and osv-scanner).
+Reviewed 2026-12-28 (`deps update`, against the open Dependabot alerts, `pnpm audit` and osv-scanner).
 
 - **Android build tooling (Android Gradle Plugin 8.13.0 and its test platform), 55 Maven alerts.**
   Netty 4.1.110.Final and 4.1.93.Final (`netty-codec-http` 19 advisories, `netty-codec-http2` 9,
@@ -500,22 +500,36 @@ Reviewed 2026-12-23 (`deps audit`, against the open Dependabot alerts, `pnpm aud
   tests. Not in the APK (Android provides its own `org.json`) and those tests are not run by any
   workflow. Resolved when `@capacitor/android` moves to 20260719 or later. Its alert is
   dismissed along with the build-tool alerts above.
-- **hono 4.13.16** ([GHSA-fchq-xxfc-3c5m](https://github.com/advisories/GHSA-fchq-xxfc-3c5m), Low):
-  direct dependency of `apps/server`, shipped. The AWS Lambda and Lambda@Edge adapters build the
-  request URL from an unchecked `Host` header, so a client can change the path Hono routes on. Not
-  reachable: the server is a Cloudflare Worker and imports neither `hono/aws-lambda` nor
-  `hono/lambda-edge`; the request URL comes from the Workers runtime. The fix, 4.13.26, was published
-  2026-12-12, inside the cooldown, and a Low advisory does not qualify for an exception. Adopt
-  4.13.26 from 2026-12-26 13:21 UTC (alerts 115 and 117).
-- **glib 0.18.5** ([GHSA-wrw7-89jp-8q8g](https://github.com/advisories/GHSA-wrw7-89jp-8q8g),
-  RUSTSEC-2024-0429, Medium, unsound `VariantStrIter`): via `gtk` 0.18 → `tauri`, `wry`, `tao`,
-  `muda`, only on Linux. The shipped desktop app is Windows-only (`desktop.yml`), where glib is not
-  compiled, and Banaan calls no GVariant API. The fix (glib 0.20) is semver-incompatible and
-  needs Tauri/wry to move to gtk-rs 0.20; resolved by that Tauri update.
-- **chrono 0.4.45** (RUSTSEC-2026-0543) and **proc-macro-error 1.0.4** (RUSTSEC-2024-0370):
-  "unmaintained" notices, no vulnerability. chrono is only an inactive optional feature of
-  `serde_with` (in `Cargo.lock`, not compiled); proc-macro-error is a compile-time macro of
-  `glib-macros` (Linux only). Resolved with the Tauri/gtk-rs update above.
+- **hono 5.0.2**, four advisories from hono's own repository that the global advisory database does
+  not list yet, so no scanner or Dependabot alert reports them; `main`'s 4.13.16 had all four too:
+  - [GHSA-mw99-gmf7-9h45](https://github.com/honojs/hono/security/advisories/GHSA-mw99-gmf7-9h45)
+    (High, fixed in 5.0.5): a `HEAD` request leaves a streaming `GET` body running. Not reachable: no
+    route returns a stream, every `GET` route answers with `c.json(…)`.
+  - [GHSA-c3fr-c59r-vjqg](https://github.com/honojs/hono/security/advisories/GHSA-c3fr-c59r-vjqg)
+    (Medium, fixed in 5.0.5): unescaped output of `renderToReadableStream()`. Not reachable: the
+    server uses no JSX.
+  - [GHSA-j3r2-rrfw-mq2r](https://github.com/honojs/hono/security/advisories/GHSA-j3r2-rrfw-mq2r)
+    (Medium, fixed in 5.0.3): `validator()` skips validation for some `Content-Type` headers. Not
+    reachable: `hono/validator` is not imported; bodies go through zod in `lib/http.ts`.
+  - [GHSA-4g8q-x826-x59j](https://github.com/honojs/hono/security/advisories/GHSA-4g8q-x826-x59j)
+    (Medium, fixed in 5.0.3): `TrieRouter` can miss middleware on a route that ends in a regexp
+    parameter. Not reachable: no route has a regexp parameter, and Hono picks `RegExpRouter` here.
+
+  *Decision:* 5.0.2 rather than 5.0.3, because 5.0.3 (and 4.13.27) adds an advisory `main` does not
+  have ([GHSA-fp85-3h2p-83r3](https://github.com/honojs/hono/security/advisories/GHSA-fp85-3h2p-83r3),
+  quadratic `validator()`), and an update may not introduce one. Resolved by 5.0.5, old enough from
+  2027-01-05 09:18 UTC; not reachable and not GitHub-reviewed, so no cooldown exception.
+- **field-offset 0.3.6** (no advisory id yet; a use-after-free reachable from safe code through
+  `apply_mut`, [upstream issue 31](https://github.com/Diggsey/rust-field-offset/issues/31)): via `gtk`
+  0.19 → `tauri`, `wry`, `tao`, `muda`, only on Linux. Found by hand on 2026-12-28: neither scanner nor
+  Dependabot reports it, but the author yanked 0.3.2 to 0.3.7 on 2026-12-27. *Affected?* Not in
+  what we ship: the desktop app is Windows-only (`desktop.yml`), where gtk and field-offset are not
+  compiled, and Banaan does not call field-offset itself. *Decision:* stay on 0.3.6, the version
+  `main` already had (a yanked version keeps working from the lockfile). The fix, 0.3.8, was
+  published 2026-12-27 and has no GitHub-reviewed advisory, so it does not qualify for a cooldown
+  exception (policy §3); 0.3.1, the newest older version that is not yanked, brings back memoffset
+  0.5.6 ([GHSA-wfg4-322g-9vqv](https://github.com/advisories/GHSA-wfg4-322g-9vqv)). Resolved by
+  0.3.8 or later from 2027-01-10 20:13 UTC.
 
 ## 10. Supply chain
 
@@ -674,13 +688,6 @@ Reviewed 2026-12-23 (`deps audit`, against the open Dependabot alerts, `pnpm aud
     field would import changed; we accept that instead of patching kdbxweb further. The importer
     tests (Node, so through xmldom) pin this, the protected-value handling and the rejected inputs;
     the e2e KeePass import passes. Other `@xmldom/xmldom` consumers keep 0.9.12.
-  - `tar` 8.0.4 for `@capacitor/cli` only (`@capacitor/cli>tar`): 8.6.0 allows only `^7`, and the
-    8.x CLI release that moves to tar 8 is younger than the cooldown. Build-time only: the CLI
-    extracts its own bundled templates in `cap add` (and the iOS SPM path), not in `cap sync`.
-    Checked by extracting the Android template with the CLI's own code on tar 8.0.4 (Node ≥ 22
-    required; `.node-version` is 24).
-  - `ws` 8.23.1 for `miniflare` only (`miniflare>ws`), which pins 8.21.0
-    (GHSA-37g9-w4hg-h9qr). Dev and test only (`wrangler dev`, worker tests).
   - `plist` 5.0.1 for `@capacitor/cli`, `native-run` and `simple-plist` (its only consumers), which
     allow only `^3` (GHSA-rwwr-mcmf-whxp, High: a small binary plist exhausts memory). Build-time
     only: the Capacitor CLI calls it for iOS projects and devices, which Banaan does not have, but
@@ -710,7 +717,7 @@ Reviewed 2026-12-23 (`deps audit`, against the open Dependabot alerts, `pnpm aud
   prebuilt native binaries (`@tailwindcss/oxide`, `lightningcss`) that execute during the build;
   they arrive as platform-specific packages from the lockfile and need no install scripts, so
   `allowBuilds` stays unchanged. We pick releases that are at least two weeks old.
-- **`eslint-plugin-better-tailwindcss`** (4.10.0, exact, dev-only, MIT, released 2026-10-19) runs
+- **`eslint-plugin-better-tailwindcss`** (4.12.0, exact, dev-only, MIT, released 2026-12-08) runs
   in `pnpm lint` for one rule: `enforce-canonical-classes`, which calls Tailwind's own
   canonicalizer and can rewrite class strings with `--fix`. It never ships to users. It adds 15
   new lockfile entries (e.g. `synckit`, `valibot`, `tailwind-csstree`; others such as `jiti` and
@@ -718,8 +725,8 @@ Reviewed 2026-12-23 (`deps audit`, against the open Dependabot alerts, `pnpm aud
   scripts, so `allowBuilds` stays unchanged. Like every lint plugin it executes
   with the developer's and CI's permissions, which is the accepted cost of a maintained, AST-based
   check over a hand-written regex script. Review autofix diffs like any other change.
-- **Fonts:** `@fontsource-variable/fredoka` and `@fontsource-variable/nunito` (5.3.0, exact,
-  dev-only, SIL OFL 1.1, released 2026-07-19). They contain CSS/SCSS, JSON metadata, an empty type-declaration
+- **Fonts:** `@fontsource-variable/fredoka` and `@fontsource-variable/nunito` (5.3.1, exact,
+  dev-only, SIL OFL 1.1, released 2026-12-06). They contain CSS/SCSS, JSON metadata, an empty type-declaration
   stub and `woff2` files: no JavaScript, no dependencies, no install scripts. Only `wght.css`
   (upright, variable weight) is imported, so 8 `woff2` subsets ship. The build copies the files into the app, so they ship to users
   as static fonts from our own origin. A font file is parsed by the browser engine; that is the
@@ -821,6 +828,9 @@ independent audit.
 
 | Date | Scope | Reviewer | Result |
 |---|---|---|---|
+| 2026-12-28 | `deps update`: hono 4.13.16 → 5.0.2 (major), wrangler 4.173.1, `@cloudflare/vitest-plugin` 1.11.3, `ws` override removed | api-security-reviewer | Pass with findings, two rounds: 1 Low, 3 Info. L1: hono's own open advisories were missing from §9 (added). Round 1 reviewed 5.0.3; the pin moved to 5.0.2 because 5.0.3 adds GHSA-fp85-3h2p-83r3, then re-reviewed. 487,656 method/path combinations route the same in both versions with `requireAuth`/`requireAdmin` always first; auth, headers, CORS and body limits unchanged in workerd. I1: the update also fixes GHSA-39q9-qp46-w8xg (`bodyLimit` memory, reachable before authentication on 4.13.16). I2: non-Error throws now give the generic 500 with all security headers. I3: `cf-setup.mjs` not tested against a real account (no action). |
+| 2026-12-28 | `deps update`: hash-wasm 4.12.0 → 4.13.0 (Argon2 for the KDBX import) | crypto-auditor | Pass with findings: 2 Low (both older than this change), 3 Info. Argon2d/id output identical to 4.12.0 and to OpenSSL in 1,319 checks; Argon2 and BLAKE2b sources unchanged. L1: no independent Argon2 check in the repo (tests against Node's OpenSSL added). L2: Argon2 v1.0 was accepted but computed as v1.3, so a right password looked wrong (now `unsupported`). Info, no action: neither version has provenance, and the rebuilt WASM was checked by structure and output, not rebuilt; the modules export `__stack_pointer`; bcrypt changes, which we don't use. |
+| 2026-12-28 | `deps update`: all changes on the branch | secrets-leak-guard | Pass; lockfile entries carry only registry integrity hashes or crates.io checksums, Actions stay pinned to SHAs, workflow permissions unchanged, generated config stays ignored. gitleaks not installed locally (CI runs it). |
 | 2026-12-23 | `deps audit`: `plist` 5.0.1 override (`@capacitor/cli`, `native-run`, `simple-plist`), pnpm 12.10.0, domutils 4.1.2, parse5 8.1.1, serde_json 1.0.157; §9 refreshed (hono, Bouncy Castle) | appsec-reviewer | Pass with findings: 1 Low, 3 Info. L1: these review rows were missing (added). I1: `cap sync android` also loads `plist` (noted in §10; `android.yml` run on the branch or listed as a manual check). I2: `<data>` values parse to `Uint8Array` in 5.x, which only matters to native-run's iOS device code (not used, no action). I3: the hono cooldown ends at 13:21 UTC (noted in §9). Override scope and ESM interop, lockfile sources, integrity hashes and ages verified; nothing from `plist` ships. |
 | 2026-12-23 | Same change | secrets-leak-guard | Pass; lockfile entries carry only registry integrity hashes, generated config stays ignored. gitleaks not installed locally (CI runs it). |
 | 2026-12-17 | `deps-audit` + `deps-update` merged into one `deps` skill (audit/update modes); both modes may add security cooldown exceptions; `release-age.mjs guard` reworked; policy, CLAUDE.md and docs | appsec-reviewer | Fail, then fixed: 1 High, 2 Medium, 5 Low, Info. H1: the exclude block was read line by line, so flow lists, items at the key's indent or a blank line hid new entries (now a strict reader that fails on any other form). M1: any High GHSA justified any entry (now one entry per comment; the GHSA must name the npm package, the version must be patched and `main` must be affected). M2: update mode could introduce an advisory and fast-track its fix (now dropped; exceptions only for advisories already on `main`, checked against `main`'s lockfile). L1 a valueless `--skill` skipped the process-file check, L2 a file base with `--skill` compared a file with itself, L3 the mode was not tied to the branch, L4 `gh` followed `GH_HOST`: all fixed (strict arguments, base must be `origin/main`, branch `deps/<mode>`, `--hostname github.com`). L5 self-updates limited to the Learnings and the steps a run carried out. Info: section references, modes table, line length fixed; the grandfathered-group flag dropped (group expired 2026-11-20). Fixes tested against scratch workspaces for every bypass. |
