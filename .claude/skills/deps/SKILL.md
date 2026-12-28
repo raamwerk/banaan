@@ -441,3 +441,10 @@ obsolete. Commit it on its own and list it under **Skill self-updates** with the
   merged branches are deleted on GitHub while a stale `origin/<branch>` ref stays behind locally.
 - 2026-12-23: Actions job logs contain escape sequences, which `gh api` refuses to print: use
   `gh api --allow-escape-sequences repos/<slug>/actions/jobs/<id>/logs` and strip them with `sed`.
+- 2026-12-28: After a lockfile change Vitest 5 wipes the shared `node_modules/.vitest-cache` at start, and
+  parallel package runs can race on it (`ENOTEMPTY`/`EPERM`). Delete that directory, then run the tests.
+- 2026-12-28: When moving too-new crates back, try `main`'s version first: `--precise` to an old release
+  can bring back an old, vulnerable dependency (`field-offset` 0.3.1 → `memoffset` 0.5.6). The
+  `wasm-bindgen`, `js-sys` and `web-sys` crates pin each other exactly and only move together.
+- 2026-12-28: `hono` publishes advisories in its own repository before the global database (and so the
+  scanners) has them: also read `gh api repos/honojs/hono/security-advisories` when choosing a version.
