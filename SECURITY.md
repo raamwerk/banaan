@@ -519,15 +519,17 @@ Reviewed 2026-12-23 (`deps audit`, against the open Dependabot alerts, `pnpm aud
   have ([GHSA-fp85-3h2p-83r3](https://github.com/honojs/hono/security/advisories/GHSA-fp85-3h2p-83r3),
   quadratic `validator()`), and an update may not introduce one. Resolved by 5.0.5, old enough from
   2027-01-05 09:18 UTC; not reachable and not GitHub-reviewed, so no cooldown exception.
-- **glib 0.18.5** ([GHSA-wrw7-89jp-8q8g](https://github.com/advisories/GHSA-wrw7-89jp-8q8g),
-  RUSTSEC-2024-0429, Medium, unsound `VariantStrIter`): via `gtk` 0.18 → `tauri`, `wry`, `tao`,
-  `muda`, only on Linux. The shipped desktop app is Windows-only (`desktop.yml`), where glib is not
-  compiled, and Banaan calls no GVariant API. The fix (glib 0.20) is semver-incompatible and
-  needs Tauri/wry to move to gtk-rs 0.20; resolved by that Tauri update.
-- **chrono 0.4.45** (RUSTSEC-2026-0543) and **proc-macro-error 1.0.4** (RUSTSEC-2024-0370):
-  "unmaintained" notices, no vulnerability. chrono is only an inactive optional feature of
-  `serde_with` (in `Cargo.lock`, not compiled); proc-macro-error is a compile-time macro of
-  `glib-macros` (Linux only). Resolved with the Tauri/gtk-rs update above.
+- **field-offset 0.3.6** (no advisory id yet; a use-after-free reachable from safe code through
+  `apply_mut`, [upstream issue 31](https://github.com/Diggsey/rust-field-offset/issues/31)): via `gtk`
+  0.19 → `tauri`, `wry`, `tao`, `muda`, only on Linux. Found by hand on 2026-12-28: neither scanner nor
+  Dependabot reports it, but the author yanked 0.3.2 to 0.3.7 on 2026-12-27. *Affected?* Not in
+  what we ship: the desktop app is Windows-only (`desktop.yml`), where gtk and field-offset are not
+  compiled, and Banaan does not call field-offset itself. *Decision:* stay on 0.3.6, the version
+  `main` already had (a yanked version keeps working from the lockfile). The fix, 0.3.8, was
+  published 2026-12-27 and has no GitHub-reviewed advisory, so it does not qualify for a cooldown
+  exception (policy §3); 0.3.1, the newest older version that is not yanked, brings back memoffset
+  0.5.6 ([GHSA-wfg4-322g-9vqv](https://github.com/advisories/GHSA-wfg4-322g-9vqv)). Resolved by
+  0.3.8 or later from 2027-01-10 20:13 UTC.
 
 ## 10. Supply chain
 
