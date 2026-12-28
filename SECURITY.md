@@ -686,11 +686,6 @@ Reviewed 2026-12-23 (`deps audit`, against the open Dependabot alerts, `pnpm aud
     field would import changed; we accept that instead of patching kdbxweb further. The importer
     tests (Node, so through xmldom) pin this, the protected-value handling and the rejected inputs;
     the e2e KeePass import passes. Other `@xmldom/xmldom` consumers keep 0.9.12.
-  - `tar` 8.0.4 for `@capacitor/cli` only (`@capacitor/cli>tar`): 8.6.0 allows only `^7`, and the
-    8.x CLI release that moves to tar 8 is younger than the cooldown. Build-time only: the CLI
-    extracts its own bundled templates in `cap add` (and the iOS SPM path), not in `cap sync`.
-    Checked by extracting the Android template with the CLI's own code on tar 8.0.4 (Node ≥ 22
-    required; `.node-version` is 24).
   - `plist` 5.0.1 for `@capacitor/cli`, `native-run` and `simple-plist` (its only consumers), which
     allow only `^3` (GHSA-rwwr-mcmf-whxp, High: a small binary plist exhausts memory). Build-time
     only: the Capacitor CLI calls it for iOS projects and devices, which Banaan does not have, but

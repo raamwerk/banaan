@@ -33,7 +33,7 @@
     "@banaan/importers": "workspace:*",
     "@banaan/protocol": "workspace:*",
     "@capacitor/app": "8.1.2",
-    "@capacitor/core": "8.6.0",
+    "@capacitor/core": "8.7.1",
     "@serenity-kit/opaque": "1.1.0",
     "@xmldom/xmldom": "0.9.12",
     "@zxcvbn-ts/core": "4.2.0",
