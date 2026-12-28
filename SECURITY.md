@@ -710,7 +710,7 @@ Reviewed 2026-12-23 (`deps audit`, against the open Dependabot alerts, `pnpm aud
   prebuilt native binaries (`@tailwindcss/oxide`, `lightningcss`) that execute during the build;
   they arrive as platform-specific packages from the lockfile and need no install scripts, so
   `allowBuilds` stays unchanged. We pick releases that are at least two weeks old.
-- **`eslint-plugin-better-tailwindcss`** (4.10.0, exact, dev-only, MIT, released 2026-10-19) runs
+- **`eslint-plugin-better-tailwindcss`** (4.12.0, exact, dev-only, MIT, released 2026-12-08) runs
   in `pnpm lint` for one rule: `enforce-canonical-classes`, which calls Tailwind's own
   canonicalizer and can rewrite class strings with `--fix`. It never ships to users. It adds 15
   new lockfile entries (e.g. `synckit`, `valibot`, `tailwind-csstree`; others such as `jiti` and
