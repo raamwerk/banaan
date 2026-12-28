@@ -679,8 +679,6 @@ Reviewed 2026-12-23 (`deps audit`, against the open Dependabot alerts, `pnpm aud
     extracts its own bundled templates in `cap add` (and the iOS SPM path), not in `cap sync`.
     Checked by extracting the Android template with the CLI's own code on tar 8.0.4 (Node ≥ 22
     required; `.node-version` is 24).
-  - `ws` 8.23.1 for `miniflare` only (`miniflare>ws`), which pins 8.21.0
-    (GHSA-37g9-w4hg-h9qr). Dev and test only (`wrangler dev`, worker tests).
   - `plist` 5.0.1 for `@capacitor/cli`, `native-run` and `simple-plist` (its only consumers), which
     allow only `^3` (GHSA-rwwr-mcmf-whxp, High: a small binary plist exhausts memory). Build-time
     only: the Capacitor CLI calls it for iOS projects and devices, which Banaan does not have, but

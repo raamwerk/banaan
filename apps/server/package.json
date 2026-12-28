@@ -24,10 +24,10 @@
   },
   "devDependencies": {
     "@banaan/crypto": "workspace:*",
-    "@cloudflare/vitest-plugin": "1.6.0",
-    "@cloudflare/workers-types": "^5.20261104.1",
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "@cloudflare/workers-types": "^5.20261211.1",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2",
-    "wrangler": "4.158.0"
+    "wrangler": "4.173.1"
   }
 }
