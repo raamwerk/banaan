@@ -718,8 +718,8 @@ Reviewed 2026-12-23 (`deps audit`, against the open Dependabot alerts, `pnpm aud
   scripts, so `allowBuilds` stays unchanged. Like every lint plugin it executes
   with the developer's and CI's permissions, which is the accepted cost of a maintained, AST-based
   check over a hand-written regex script. Review autofix diffs like any other change.
-- **Fonts:** `@fontsource-variable/fredoka` and `@fontsource-variable/nunito` (5.3.0, exact,
-  dev-only, SIL OFL 1.1, released 2026-07-19). They contain CSS/SCSS, JSON metadata, an empty type-declaration
+- **Fonts:** `@fontsource-variable/fredoka` and `@fontsource-variable/nunito` (5.3.1, exact,
+  dev-only, SIL OFL 1.1, released 2026-12-06). They contain CSS/SCSS, JSON metadata, an empty type-declaration
   stub and `woff2` files: no JavaScript, no dependencies, no install scripts. Only `wght.css`
   (upright, variable weight) is imported, so 8 `woff2` subsets ship. The build copies the files into the app, so they ship to users
   as static fonts from our own origin. A font file is parsed by the browser engine; that is the
