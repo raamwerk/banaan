@@ -500,13 +500,25 @@ Reviewed 2026-12-23 (`deps audit`, against the open Dependabot alerts, `pnpm aud
   tests. Not in the APK (Android provides its own `org.json`) and those tests are not run by any
   workflow. Resolved when `@capacitor/android` moves to 20260719 or later. Its alert is
   dismissed along with the build-tool alerts above.
-- **hono 4.13.16** ([GHSA-fchq-xxfc-3c5m](https://github.com/advisories/GHSA-fchq-xxfc-3c5m), Low):
-  direct dependency of `apps/server`, shipped. The AWS Lambda and Lambda@Edge adapters build the
-  request URL from an unchecked `Host` header, so a client can change the path Hono routes on. Not
-  reachable: the server is a Cloudflare Worker and imports neither `hono/aws-lambda` nor
-  `hono/lambda-edge`; the request URL comes from the Workers runtime. The fix, 4.13.26, was published
-  2026-12-12, inside the cooldown, and a Low advisory does not qualify for an exception. Adopt
-  4.13.26 from 2026-12-26 13:21 UTC (alerts 115 and 117).
+- **hono 5.0.2**, four advisories from hono's own repository that the global advisory database does
+  not list yet, so no scanner or Dependabot alert reports them; `main`'s 4.13.16 had all four too:
+  - [GHSA-mw99-gmf7-9h45](https://github.com/honojs/hono/security/advisories/GHSA-mw99-gmf7-9h45)
+    (High, fixed in 5.0.5): a `HEAD` request leaves a streaming `GET` body running. Not reachable: no
+    route returns a stream, every `GET` route answers with `c.json(…)`.
+  - [GHSA-c3fr-c59r-vjqg](https://github.com/honojs/hono/security/advisories/GHSA-c3fr-c59r-vjqg)
+    (Medium, fixed in 5.0.5): unescaped output of `renderToReadableStream()`. Not reachable: the
+    server uses no JSX.
+  - [GHSA-j3r2-rrfw-mq2r](https://github.com/honojs/hono/security/advisories/GHSA-j3r2-rrfw-mq2r)
+    (Medium, fixed in 5.0.3): `validator()` skips validation for some `Content-Type` headers. Not
+    reachable: `hono/validator` is not imported; bodies go through zod in `lib/http.ts`.
+  - [GHSA-4g8q-x826-x59j](https://github.com/honojs/hono/security/advisories/GHSA-4g8q-x826-x59j)
+    (Medium, fixed in 5.0.3): `TrieRouter` can miss middleware on a route that ends in a regexp
+    parameter. Not reachable: no route has a regexp parameter, and Hono picks `RegExpRouter` here.
+
+  *Decision:* 5.0.2 rather than 5.0.3, because 5.0.3 (and 4.13.27) adds an advisory `main` does not
+  have ([GHSA-fp85-3h2p-83r3](https://github.com/honojs/hono/security/advisories/GHSA-fp85-3h2p-83r3),
+  quadratic `validator()`), and an update may not introduce one. Resolved by 5.0.5, old enough from
+  2027-01-05 09:18 UTC; not reachable and not GitHub-reviewed, so no cooldown exception.
 - **glib 0.18.5** ([GHSA-wrw7-89jp-8q8g](https://github.com/advisories/GHSA-wrw7-89jp-8q8g),
   RUSTSEC-2024-0429, Medium, unsound `VariantStrIter`): via `gtk` 0.18 → `tauri`, `wry`, `tao`,
   `muda`, only on Linux. The shipped desktop app is Windows-only (`desktop.yml`), where glib is not
